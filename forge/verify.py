@@ -2,14 +2,14 @@
 import re
 import uuid
 
-from .leanrun import ALLOWED_AXIOMS, run_source
+from .leanrun import ALLOWED_AXIOMS, PROJECT, run_source
 from .statement import StatementError, analyse_definition, analyse_submission, closed_form, is_disproof, split_signature
 
 HEADER = 'import Mathlib\nimport Mathlib2\nimport Forge\nset_option autoImplicit false\nset_option relaxedAutoImplicit false\n'
 MODULE = re.compile(r'[A-Za-z_][A-Za-z0-9_]*(\.([A-Za-z_][A-Za-z0-9_]*|«[^«»\n]+»))*')
 
 
-def header(imports=(), library=True):
+def header(imports=(), library=True, project=None):
     """HEADER 加上评测题自带的模块导入（例如 Formal Conjectures 的题目模块，题目里的定义在那里）。
 
     import 必须在文件最前面，所以插在固定的三行 import 之后。模块名只许是普通的点分名字，防止借 import 行注入别的命令。
@@ -20,11 +20,27 @@ def header(imports=(), library=True):
             raise ValueError(f'不合法的模块名：{module!r}')
         extra.append(f'import {module}\n')
     head, _, rest = HEADER.partition('set_option')
+    if project:
+        # 同一份校验器源码由外部工程的 Lean 编译；不加载另一个工具链生成的 olean。
+        checker = (PROJECT / 'Forge.lean').read_text(encoding='utf-8').split('import Lean\n', 1)[1]
+        return 'import Lean\nimport Mathlib\n' + ''.join(extra) + 'section\n' + checker + '\nend\nset_option' + rest
     if not library:
         # 不引用 Mathlib2 的检查（例如组合拆解里评测题的子引理）不导入它：别的进程重建库时不用等入库锁
         head = head.replace('import Mathlib2\n', '')
     return head + ''.join(extra) + 'set_option' + rest
 HEARTBEATS = 400000
+
+
+def task_signature(task):
+    return ': ' + task['statement'] if task.get('statement_format') == 'term' else task['statement']
+
+
+def _proof_prefix(task, wrap=True):
+    opens, preamble = task.get('opens', ''), task.get('preamble', '')
+    return (header(task.get('imports'), task.get('library', True), task.get('lean_project')) +
+            (preamble.rstrip('\n') + '\n' if preamble else '') +
+            f'set_option maxHeartbeats {HEARTBEATS}\n' + ('namespace Mathlib2\nsection\n' if wrap else '') +
+            (f'open {opens}\n' if opens else ''))
 
 # 分诊阶梯：先问库里是否已有（exact?），再试一遍常用自动化。能被自动化关掉的命题不值得花 agent 的预算。
 LADDER = ['exact?', 'rfl', 'decide', 'simp', 'norm_num', 'omega', 'linarith', 'nlinarith', 'positivity', 'ring',
@@ -50,24 +66,30 @@ def check_submission(task, body, disproof=False, timeout=300, closed=None):
     不从任务文件里读：任务文件可以被 agent 改，读它会让一份证明按另一条命题被接受。"""
     name = task['name']
     disproof = disproof or is_disproof(body, name)
+    desk = bool(task.get('task_file') and task.get('lean_project'))
     try:
-        names = analyse_submission(body, name, disproof)
+        if desk:
+            # 研究台的题按研究台自己的提交规则查（允许 def、private、instance，上限 2 MiB），不套库的格式
+            from .goldbach import desk_submission
+            body, names = desk_submission(task, body, disproof)
+        else:
+            names = analyse_submission(body, name, disproof)
     except StatementError as exc:
         # 提交本身格式不合规（主定理不在最后、根本没写主定理等）是一次失败的提交，不是检查出错，所以返回判定而不抛异常。
         # 题目自身的命题有问题时 closed_form 仍然抛异常，让数据错误显出来。
         return dict(ok=False, kind='disproved' if disproof else 'proved', reason=f'提交格式不合规：{exc}')
     nonce = uuid.uuid4().hex
-    # 评测集的题目可能依赖记号设置（例如 miniF2F 的 `open Real Nat …`）；只影响解析，不影响内核里的命题。
     opens = task.get('opens', '')
-    # 评测题可以带前置定义（例如 PutnamBench 的 `abbrev …_solution := 官方答案`）：由数据集给出、放在最前面，agent 不能改
-    preamble = task.get('preamble', '')
-    prefix = header(task.get('imports'), task.get('library', True)) + (preamble.rstrip('\n') + '\n' if preamble else '') + f'set_option maxHeartbeats {HEARTBEATS}\nnamespace Mathlib2\nsection\n' + (f'open {opens}\n' if opens else '')
+    prefix = _proof_prefix(task, wrap=not desk)
     offset = prefix.count('\n')
     main = names[-1]
-    tail = '\nend\nend Mathlib2\n' + ''.join(f'#forge_info "{nonce}" Mathlib2.{n}\n' for n in names)
-    closed = closed or closed_form(task['statement'])
-    tail += f'open Mathlib2 {opens} in\n#forge_match "{nonce}" Mathlib2.{main} "{"disproved" if disproof else "proved"}" ({closed})\n'
-    result = run_source(prefix + body.rstrip('\n') + tail, timeout=timeout, nonce=nonce)
+    ns = '' if desk else 'Mathlib2.'
+    tail = '\n' if desk else '\nend\nend Mathlib2\n'
+    tail += ''.join(f'#forge_info "{nonce}" {ns}{n}\n' for n in names)
+    closed = closed or closed_form(task_signature(task), allow_let=task.get('benchmark', False))
+    tail += f'open {"Mathlib2 " if not desk else ""}{opens} in\n' if (opens or not desk) else ''
+    tail += f'#forge_match "{nonce}" {ns}{main} "{"disproved" if disproof else "proved"}" ({closed})\n'
+    result = run_source(prefix + body.rstrip('\n') + tail, timeout=timeout, nonce=nonce, project=task.get('lean_project'))
     out = dict(ok=False, kind='disproved' if disproof else 'proved', names=names, elapsed=round(result.elapsed, 1))
     if result.timed_out:
         return dict(out, reason=f'编译超时（{timeout} 秒）。把证明拆成更小的辅助引理，或换更直接的策略。')
@@ -76,7 +98,7 @@ def check_submission(task, body, disproof=False, timeout=300, closed=None):
         return dict(out, reason='Lean 报错', errors=_brief(errors, offset), error_count=len(errors))
     infos = {i['name']: i for i in result.tagged('FORGE_INFO')}
     for n in names:
-        info = infos.get('Mathlib2.' + n)
+        info = infos.get(ns + n)
         if not info:
             return dict(out, reason=f'没有拿到 `{n}` 的内核信息')
         if info['kind'] != 'theorem':
@@ -84,18 +106,18 @@ def check_submission(task, body, disproof=False, timeout=300, closed=None):
         bad = sorted(set(info['axioms']) - ALLOWED_AXIOMS)
         if bad:
             return dict(out, reason=f'`{n}` 依赖了不允许的公理：{", ".join(bad)}（出现 sorryAx 说明证明没写完）')
-    match = [m for m in result.tagged('FORGE_MATCH') if m['name'] == 'Mathlib2.' + main]
+    match = [m for m in result.tagged('FORGE_MATCH') if m['name'] == ns + main]
     if not match or not match[0]['ok']:
         want = f'¬ ({closed})' if disproof else task['statement']
         return dict(out, reason=f'主定理 `{main}` 的命题与任务要求不一致。要求：{want}')
-    info = infos['Mathlib2.' + main]
+    info = infos[ns + main]
     deps = set()
     for n in names:
-        deps.update(infos['Mathlib2.' + n]['deps'])
+        deps.update(infos[ns + n]['deps'])
     local = {'Mathlib2.' + n for n in names}
     return dict(out, ok=True, reason='通过：命题匹配，公理合规', type=info['type'], hash=info['hash'],
-                helper_info={n: dict(type=infos['Mathlib2.' + n]['type'], hash=infos['Mathlib2.' + n]['hash']) for n in names[:-1]},
-                axioms=sorted({a for n in names for a in infos['Mathlib2.' + n]['axioms']}),
+                helper_info={n: dict(type=infos[ns + n]['type'], hash=infos[ns + n]['hash']) for n in names[:-1]},
+                axioms=sorted({a for n in names for a in infos[ns + n]['axioms']}),
                 library_deps=sorted(d[len('Mathlib2.'):] for d in deps if d.startswith('Mathlib2.') and d not in local),
                 external_deps=len([d for d in deps if not d.startswith('Mathlib2.')]))
 
@@ -237,19 +259,32 @@ def check_sketch(task, body, timeout=300, closed=None):
     骨架本身必须能编译、命题必须匹配——也就是说，只要这些空洞都成立，父命题就成立。
     """
     from .statement import strip_comments
-    names = analyse_submission(body, task['name'], allow_holes=True)
+    desk = bool(task.get('task_file') and task.get('lean_project'))
+    if desk:
+        # 研究台的题按研究台的提交规则查骨架（允许 def、private 等），和 check_submission 一致；空洞先换成占位词再过它的检查
+        from .goldbach import desk_submission
+        try:
+            stripped, names = desk_submission(task, HOLE.sub('forge_hole_placeholder', body))
+        except StatementError as exc:
+            return dict(ok=False, reason=f'提交格式不合规：{exc}')
+        body = stripped.replace('forge_hole_placeholder', 'sorry')
+    else:
+        names = analyse_submission(body, task['name'], allow_holes=True)
     holes = len(HOLE.findall(strip_comments(body)))
     if not holes:
         return dict(ok=False, reason='骨架里没有 `sorry` 空洞；完整证明请直接 submit')
     nonce = uuid.uuid4().hex
     marked = HOLE.sub(f'forge_hole "{nonce}"', body)
     # 评测题（例如 Formal Conjectures）的骨架：与 check_submission 一样带上题目自己的导入、前置定义和记号设置
-    opens, preamble = task.get('opens', ''), task.get('preamble', '')
-    prefix = (header(task.get('imports'), task.get('library', True)) + (preamble.rstrip('\n') + '\n' if preamble else '') +
-              f'set_option maxHeartbeats {HEARTBEATS}\nnamespace Mathlib2\nsection\n' + (f'open {opens}\n' if opens else ''))
+    opens = task.get('opens', '')
+    prefix = _proof_prefix(task, wrap=not desk)
     offset = prefix.count('\n')
-    tail = f'\nend\nend Mathlib2\nopen Mathlib2 {opens} in\n#forge_match "{nonce}" Mathlib2.{names[-1]} "proved" ({closed or closed_form(task["statement"])})\n'
-    result = run_source(prefix + marked.rstrip('\n') + tail, timeout=timeout, nonce=nonce)
+    closed = closed or closed_form(task_signature(task), allow_let=task.get('benchmark', False))
+    if desk:
+        tail = '\n' + (f'open {opens} in\n' if opens else '') + f'#forge_match "{nonce}" {names[-1]} "proved" ({closed})\n'
+    else:
+        tail = f'\nend\nend Mathlib2\nopen Mathlib2 {opens} in\n#forge_match "{nonce}" Mathlib2.{names[-1]} "proved" ({closed})\n'
+    result = run_source(prefix + marked.rstrip('\n') + tail, timeout=timeout, nonce=nonce, project=task.get('lean_project'))
     if result.timed_out:
         return dict(ok=False, reason=f'骨架编译超时（{timeout} 秒）')
     errors = result.errors()
@@ -361,7 +396,7 @@ def validate_statements(statements, timeout=180):
     return out
 
 
-def statement_hashes(statements, opens='', timeout=900, preambles=None, imports=()):
+def statement_hashes(statements, opens='', timeout=900, preambles=None, imports=(), project=None):
     """一次 Lean 运行里求若干命题（`<绑定> : <结论>` 形式）的结构哈希，与分诊用的是同一个哈希。无效的为 None。
 
     `opens` 只影响记号解析；哈希取自内核里的命题，所以与不带 open 写出的同一命题一致。
@@ -369,22 +404,27 @@ def statement_hashes(statements, opens='', timeout=900, preambles=None, imports=
     nonce = uuid.uuid4().hex
     # opens 可以是全体共用的一个字符串，也可以是与 statements 等长的列表（每题各自的记号设置）
     per_item = opens if isinstance(opens, list) else [opens] * len(statements)
-    lines = header(imports).rstrip('\n').split('\n') + ['namespace ForgeBench', 'open Mathlib2']
+    lines = header(imports, project=project).rstrip('\n').split('\n') + ['namespace ForgeBench']
+    if not project:
+        lines.append('open Mathlib2')
     spans = []
     pre = preambles or [''] * len(statements)
     for index, (statement, item_opens, item_pre) in enumerate(zip(statements, per_item, pre)):
-        binders, conclusion = split_signature(statement)
+        binders, conclusion = split_signature(statement, allow_let=True)
         start = len(lines) + 1
         prefix = f'open {item_opens} in\n' if item_opens else ''
+        # Parse a let conclusion as a term, so a proof assignment cannot become part of the declaration.
+        if ':=' in conclusion:
+            conclusion = f'({conclusion})'
         body = f'{prefix}theorem b{index} {binders} : {conclusion} := by\n  sorry'
         if item_pre:
             body = f'namespace P{index}\n{item_pre.rstrip()}\n{body}\nend P{index}'
         lines.extend(body.split('\n'))
         spans.append((start, len(lines)))
     lines.append('end ForgeBench')
-    names = [f'ForgeBench.P{i}.b{i}' if (pre[i] if i < len(pre) else '') else f'ForgeBench.b{i}' for i in range(len(statements))]
+    names = [f'ForgeBench.P{i}.b{i}' if pre[i] else f'ForgeBench.b{i}' for i in range(len(statements))]
     lines += [f'#forge_info "{nonce}" {name}' for name in names]
-    result = run_source('\n'.join(lines) + '\n', timeout=timeout, nonce=nonce)
+    result = run_source('\n'.join(lines) + '\n', timeout=timeout, nonce=nonce, project=project)
     infos = {i['name']: i['hash'] for i in result.tagged('FORGE_INFO')}
     out = []
     for index, (start, end) in enumerate(spans):
@@ -393,12 +433,42 @@ def statement_hashes(statements, opens='', timeout=900, preambles=None, imports=
     return out
 
 
-def constant_hashes(names, imports=(), timeout=900):
+def constant_hashes(names, imports=(), timeout=900, project=None):
     """若干已有常量（例如 Formal Conjectures 里的原题）的结构哈希：name -> hash，取不到的不出现。"""
     nonce = uuid.uuid4().hex
-    source = header(imports) + ''.join(f'#forge_info "{nonce}" {name}\n' for name in names)
-    result = run_source(source, timeout=timeout, nonce=nonce)
+    source = header(imports, project=project) + ''.join(f'#forge_info "{nonce}" {name}\n' for name in names)
+    result = run_source(source, timeout=timeout, nonce=nonce, project=project)
     return {i['name']: i['hash'] for i in result.tagged('FORGE_INFO')}
+
+
+def check_reference(task, origin, expected_hash, timeout=300):
+    """Check a theorem from a trusted merged module against the bench statement and its standalone hash."""
+    project = task['lean_project']
+    nonce = uuid.uuid4().hex
+    closed = closed_form(task_signature(task), allow_let=True)
+    source = (header([origin, *task.get('imports', [])], project=project) +
+              f'set_option maxHeartbeats {HEARTBEATS}\n' +
+              f'#forge_info "{nonce}" {origin}\n')
+    if task.get('opens'):
+        source += f'open {task["opens"]} in\n'
+    source += f'#forge_match "{nonce}" {origin} "proved" ({closed})\n'
+    result = run_source(source, nonce=nonce, timeout=timeout, project=project)
+    info = next((i for i in result.tagged('FORGE_INFO') if i['name'] == origin), {})
+    match = any(m['name'] == origin and m['ok'] for m in result.tagged('FORGE_MATCH'))
+    actual_hash = info.get('hash')
+    axioms = sorted(info.get('axioms', []))
+    verdict = dict(ok=False, solved=False, origin=origin, expected_hash=expected_hash,
+                   actual_hash=actual_hash, axioms=axioms)
+    if result.returncode != 0 or result.errors():
+        return dict(verdict, reason='Lean could not check the merged statement',
+                    errors=_brief(result.errors(), 0), timed_out=result.timed_out)
+    if info.get('kind') != 'theorem':
+        return dict(verdict, reason='The merged module did not supply the expected theorem')
+    if not match or actual_hash != expected_hash:
+        return dict(verdict, reason='Statement mismatch with the merged theorem', statement_match=match)
+    if set(axioms) - ALLOWED_AXIOMS:
+        return dict(verdict, reason='The merged theorem uses nonstandard axioms')
+    return dict(verdict, ok=True, solved=True, statement_match=True, reason='Merged theorem matches with standard axioms')
 
 
 def describe(names, timeout=600):

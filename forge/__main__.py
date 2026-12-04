@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 from . import insight, library, tasks
+from .scheduler import DEFAULT_TIMEOUT_CHARGE
 from .statement import StatementError
 from .verify import check_submission
 
@@ -83,9 +84,18 @@ def main(argv=None):
     p = sub.add_parser('bench-import', help='导入固定评测集（JSONL，每行 {name, statement}）；评测题从此不能进库')
     p.add_argument('set'); p.add_argument('file', type=Path)
     p.add_argument('--opens', default='', help='题目依赖的记号设置，例如 "BigOperators Real Nat Topology Rat"')
+    p.add_argument('--lean-project', type=Path, help='Lean 工程目录，默认用 forge 自带的 lean/')
+    p.add_argument('--goldbach', action='store_true', help='从 Goldbach research/gaps.json 导入')
+    p.add_argument('--task', action='append', default=[], help='Goldbach 任务 ID，可重复；默认导入全部')
+    p = sub.add_parser('goldbach-eligibility', help='检查 Goldbach 盲测的参考证明泄漏与导入冲突')
+    p.add_argument('bench', nargs='?')
+    p.add_argument('--gaps', type=Path, help='直接扫描 research/gaps.json')
+    p.add_argument('--lean-project', type=Path, help='使用 --gaps 时的 Lean 工程目录')
+    p.add_argument('--out', type=Path, help='完整报告的 JSON 路径；默认输出到 stdout')
     p = sub.add_parser('bench-check', help='对一道评测题校验证明：只判对错，不入库，记入某个轮次')
     p.add_argument('set'); p.add_argument('problem'); p.add_argument('file', type=Path)
-    p.add_argument('--run', required=True, help='轮次名，例如 2026-11-16-a'); p.add_argument('--agent', default='anonymous')
+    p.add_argument('--run', help='轮次名，例如 2026-11-16-a'); p.add_argument('--agent', default='anonymous')
+    p.add_argument('--desk-reference', action='store_true', help='校验 Goldbach 合并证明源文件，不记评测成绩')
     p = sub.add_parser('bench-score', help='评测集各轮次的成绩'); p.add_argument('set')
     p = sub.add_parser('run', help='调度外部 agent（默认本机 Codex）无人值守地清队列或跑评测')
     p.add_argument('--run', required=True, help='轮次名，日志写到 forge/data/runs/<轮次>.jsonl')
@@ -106,8 +116,12 @@ def main(argv=None):
     p.add_argument('--skip-refuted', action='store_true', help='评测模式：去掉以前已被反证（评测集写错）的题')
     p.add_argument('--resume', action='store_true', help='评测模式：在同一轮次里接着跑，已认真做过的题跳过，agent 出错作废的重跑')
     p.add_argument('--all', action='store_true', help='评测模式：所有题都重做（默认跳过以前已解出的），用于在同一设置下测基线')
-    p.add_argument('--workers', type=int, default=2); p.add_argument('--max-tasks', type=int, default=10)
-    p.add_argument('--budget-minutes', type=int, default=60); p.add_argument('--task-minutes', type=int, default=20)
+    p.add_argument('--workers', type=int, default=2); p.add_argument('--max-tasks', type=int)
+    p.add_argument('--budget-minutes', type=int); p.add_argument('--task-minutes', type=int)
+    p.add_argument('--problem-tokens', type=int, help='评测模式：每题 token 上限；独立重试到解出或用完')
+    p.add_argument('--blind', action='store_true', help='对已有参考证明的 Goldbach 任务做离线盲测')
+    p.add_argument('--timeout-charge', type=int, default=DEFAULT_TIMEOUT_CHARGE,
+                   help='无法取得 token 用量时对超时调用的记账值')
     p.add_argument('--max-failures', type=int, default=4, help='连续这么多次没有进展就整体停下')
     p.add_argument('--cooldowns', type=int, default=2, help='agent 连续出错时，先暂停再探测恢复的次数（之后才真正停下）')
     p.add_argument('--cooldown-minutes', type=int, default=10)
@@ -140,12 +154,20 @@ def main(argv=None):
     p.add_argument('--problems', required=True, help='题目名，逗号分隔')
     p.add_argument('--k', type=int, default=6, help='每道题几张 DAG（几个规划者）')
     p.add_argument('--workers', type=int, default=8); p.add_argument('--task-minutes', type=int, default=40)
-    p.add_argument('--lemma-minutes', type=int, default=40); p.add_argument('--lemma-attempts', type=int, default=2)
+    p.add_argument('--lemma-minutes', type=int); p.add_argument('--lemma-attempts', type=int, default=2)
     p.add_argument('--revive', action='store_true', help='接着跑时，把被判没法检查的引理重新开放、只因它们作废的图恢复')
     p.add_argument('--min-free-memory', type=_percent, default=0, metavar='0-90', help='系统空闲内存低于这个百分比时不派新活（0 = 关闭，最大 90），工人数可以开大')
     p.add_argument('--split', type=int, default=0, help='子引理试够次数仍没证出时，再拆成这么多张子图（0 = 不拆）')
     p.add_argument('--depth', type=int, default=1, help='最多再拆几层')
-    p.add_argument('--budget-minutes', type=int, default=720); p.add_argument('--effort', default='xhigh')
+    p.add_argument('--budget-minutes', type=int); p.add_argument('--effort', default='xhigh')
+    p.add_argument('--problem-tokens', type=int, help='每题规划、证明和拼装 agent 的总 token 上限')
+    p.add_argument('--blind', action='store_true', help='对已有参考证明的 Goldbach 任务做离线盲测')
+    p.add_argument('--timeout-charge', type=int, default=DEFAULT_TIMEOUT_CHARGE,
+                   help='无法取得 token 用量时对超时调用的记账值')
+    p.add_argument('--cooldowns', type=int, help='agent 连续出错时允许的冷却次数')
+    p.add_argument('--cooldown-minutes', type=int, default=10)
+    p.add_argument('--model', default='gpt-6.1-sol')
+    p.add_argument('--agent-cmd', help='自定义 agent 命令（提示词从 stdin 传入）；默认 codex exec')
     p = sub.add_parser('portfolio-sketch-check', help='组合拆解：规划者自检骨架'); p.add_argument('run'); p.add_argument('problem'); p.add_argument('file', type=Path)
     p = sub.add_parser('portfolio-lemma-check', help='组合拆解：证明者自检子引理'); p.add_argument('run'); p.add_argument('lemma'); p.add_argument('file', type=Path)
     p = sub.add_parser('portfolio-summary', help='组合拆解：每道题的 DAG 与子引理进展'); p.add_argument('run')
@@ -292,23 +314,52 @@ def main(argv=None):
         emit(dict(ok=True, helpers=len(wanted), indexed=len(infos)))
     elif args.command == 'bench-import':
         from . import bench
-        emit(bench.import_set(args.set, args.file, args.opens))
+        emit(bench.import_set(args.set, args.file, args.opens, args.lean_project, args.goldbach, args.task))
+    elif args.command == 'goldbach-eligibility':
+        from . import bench, goldbach
+        from .importers import goldbach_problems
+        if args.bench and not args.gaps and not args.lean_project:
+            items = bench.load(args.bench)
+        elif args.gaps and args.lean_project and not args.bench:
+            project = str(args.lean_project.resolve())
+            items = [dict(row, lean_project=project) for row in
+                     goldbach_problems(json.loads(args.gaps.read_text(encoding='utf-8')))]
+        else:
+            parser.error('Provide a bench or both --gaps and --lean-project')
+        if not items or any(not row.get('task_file') or not row.get('lean_project') for row in items):
+            parser.error('No Goldbach tasks found')
+        result = goldbach.eligibility(items)
+        if args.out:
+            args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            result.pop('rows')
+            result['file'] = str(args.out)
+        emit(result)
     elif args.command == 'bench-check':
         from . import bench
-        result = bench.check(args.set, args.problem, args.file.read_text(encoding='utf-8'), args.run, args.agent)
+        if args.desk_reference:
+            result = bench.check_desk_reference(args.set, args.problem, args.file)
+        else:
+            if not args.run:
+                parser.error('bench-check requires --run for scored submissions')
+            result = bench.check(args.set, args.problem, args.file.read_text(encoding='utf-8'), args.run, args.agent)
         emit(result); return 0 if result.get('solved') else 1
     elif args.command == 'bench-score':
         from . import bench
         emit(bench.score(args.set))
     elif args.command == 'run':
         from .scheduler import Scheduler
+        if args.problem_tokens is not None and (not args.bench or args.review_paper):
+            parser.error('--problem-tokens requires benchmark mode')
+        if args.blind and (not args.bench or args.review_paper):
+            parser.error('--blind requires benchmark mode')
         runner = Scheduler(args.run, workers=args.workers, max_tasks=args.max_tasks, budget_minutes=args.budget_minutes,
                            task_minutes=args.task_minutes, max_failures=args.max_failures, agent_cmd=args.agent_cmd,
                            model=args.model, effort=args.effort, dry_run=args.dry_run, sandbox=args.sandbox,
                            ladder=[(step.split(':')[0], int(step.split(':')[1])) for step in args.ladder.split(',')] if args.ladder else None,
                            prompt=args.prompt, parity=0 if args.only_even else (1 if args.only_odd else None),
                            cooldowns=args.cooldowns, cooldown_minutes=args.cooldown_minutes,
-                           min_free_memory=args.min_free_memory)
+                           min_free_memory=args.min_free_memory, problem_tokens=args.problem_tokens,
+                           timeout_charge=args.timeout_charge, blind=args.blind)
         shard = None
         if args.shard:
             k, n = (int(x) for x in args.shard.split('/'))
@@ -345,10 +396,17 @@ def main(argv=None):
         emit(summary(args.paper))
     elif args.command == 'portfolio':
         from .portfolio import Portfolio
-        runner = Portfolio(args.run, workers=args.workers, max_tasks=100000, budget_minutes=args.budget_minutes,
-                           task_minutes=args.task_minutes, max_failures=1000, effort=args.effort, agent_error_limit=5, cooldowns=6,
-                           min_free_memory=args.min_free_memory)
-        emit(runner.run_portfolio(args.bench, args.problems.split(','), k=args.k, lemma_minutes=args.lemma_minutes,
+        budget_minutes = args.budget_minutes
+        if budget_minutes is None and args.problem_tokens is None:
+            budget_minutes = 720
+        cooldowns = args.cooldowns if args.cooldowns is not None else (2 if args.problem_tokens else 6)
+        runner = Portfolio(args.run, workers=args.workers, max_tasks=100000, budget_minutes=budget_minutes,
+                           task_minutes=args.task_minutes, max_failures=1000, effort=args.effort, agent_error_limit=5,
+                           cooldowns=cooldowns, cooldown_minutes=args.cooldown_minutes,
+                           min_free_memory=args.min_free_memory, model=args.model, agent_cmd=args.agent_cmd,
+                           problem_tokens=args.problem_tokens, timeout_charge=args.timeout_charge, blind=args.blind)
+        lemma_minutes = args.lemma_minutes if args.lemma_minutes is not None or args.problem_tokens else 40
+        emit(runner.run_portfolio(args.bench, args.problems.split(','), k=args.k, lemma_minutes=lemma_minutes,
                                   lemma_attempts=args.lemma_attempts, revive=args.revive,
                                   split=args.split, depth=args.depth))
     elif args.command == 'portfolio-sketch-check':
@@ -368,7 +426,12 @@ def main(argv=None):
                                           dry_run=args.dry_run, baseline_run=args.baseline_run), ensure_ascii=False, indent=2))
     elif args.command == 'run-compare':
         from .scheduler import compare
-        emit(compare(args.runs, args.problems_from))
+        try:
+            result = compare(args.runs, args.problems_from)
+        except ValueError as error:
+            emit(dict(ok=False, reason=str(error)))
+            return 1
+        emit(result)
     elif args.command == 'upgrade-rehash':
         from .upgrade import rehash
         emit(rehash())

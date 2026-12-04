@@ -12,6 +12,7 @@
 agent 在仓库里有写权限，理论上可以改日志或队列文件，所以：库的真实性由 `forge audit --replay` 兜底
 （内核重放 + 逐条核对命题与公理）；评测成绩只来自调度器自己的校验。提示词也要求 agent 只通过 ./forge.sh 改状态。
 """
+import itertools
 import json
 import os
 import re
@@ -20,12 +21,15 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+import uuid
 from pathlib import Path
 
-from . import bench, tasks
+from . import bench, goldbach, tasks
 from .leanrun import DATA, PROJECT, ROOT, SCRATCH
+from .verify import task_signature
 
 RUNS = DATA / 'runs'
 MAC_CODEX = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex'
@@ -177,6 +181,16 @@ You have about {minutes} minutes. End with one line: RESULT: solved | disproved 
 
 
 BENCH_PROMPTS = {'v1': BENCH_PROMPT_V1, 'v2': BENCH_PROMPT_V2}
+GOLDBACH_PROMPT = '''Prove benchmark problem `{name}` in the current Lean project.
+Statement (Lean signature):
+{statement}
+
+Write the theorem to {proof} as `theorem {name} <same signature> := by ...`, at top level (not inside a namespace).
+If the statement is false, prove its negation instead, in the same file:
+`theorem {name}_disproof : ¬ (<the statement as one closed proposition>) := by ...`.
+{check}
+You have about {minutes} minutes. End with one line: RESULT: solved | disproved | unsolved.
+'''
 PROMPT_DIR = DATA / 'improve' / 'prompts'
 # 评测提示词里必须出现的占位符：缺了就没法告诉 agent 做哪道题、证明写到哪里
 REQUIRED_FIELDS = ('{name}', '{statement}', '{proof}', '{forge}', '{set}', '{practice}')
@@ -258,19 +272,112 @@ Do not edit any files. End with one line: RESULT: faithful | unfaithful | unsure
 '''
 
 
+def _json_events(text):
+    for line in text.splitlines():
+        if not line.lstrip().startswith('{'):
+            continue
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict):
+            yield event
+
+
 def _tokens(text):
+    latest = None
+    for event in _json_events(text):
+        if event.get('type') in ('turn.completed', 'turn.failed'):
+            usage = event.get('usage')
+            if not isinstance(usage, dict):
+                continue
+            counts = [usage.get('input_tokens'), usage.get('output_tokens')]
+        elif event.get('method') == 'thread/tokenUsage/updated':
+            # App Server adapters can expose cumulative snapshots that exec --json keeps internally.
+            usage = event.get('params', {}).get('tokenUsage', {}).get('total', {})
+            counts = [usage.get('totalTokens')]
+        else:
+            continue
+        if all(type(n) is int and n >= 0 for n in counts) and (sum(counts) or latest is None):
+            latest = sum(counts)
+    if latest is not None:
+        return latest
     found = re.findall(r'tokens used\s*\n?\s*([\d,]+)', text)
     return int(found[-1].replace(',', '')) if found else None
 
 
+def _model_output(text):
+    return any(event.get('type', '').startswith('item.') and
+               (event.get('item') or {}).get('type') not in ('error', None)
+               for event in _json_events(text)) or bool(re.search(r'^RESULT:', text, re.M))
+
+
+DEFAULT_TIMEOUT_CHARGE = 500_000
+BENCH_CALL_MINUTES = 40
+
+
+def _add_usage(totals, problem, tokens, estimated=False):
+    item = totals.setdefault(problem, dict(tokens=0, calls=0, missing_usage_calls=0))
+    item['calls'] += 1
+    item['tokens'] += tokens or 0
+    item['missing_usage_calls'] += int(estimated)
+
+
+def _usage_rows(path):
+    calls = {}
+    if path.exists():
+        with path.open(encoding='utf-8') as handle:
+            for line in handle:
+                row = json.loads(line)
+                calls[row['call']] = row
+    return calls.values()
+
+
+def _run_rows(path):
+    if path.exists():
+        with path.open(encoding='utf-8') as handle:
+            return [json.loads(line) for line in handle if line.strip()]
+    return []
+
+
+def _blind_mode(run, *logs):
+    modes = {row['blind'] for log in logs for row in log if 'blind' in row}
+    if len(modes) > 1:
+        raise ValueError(f'Round {run} contains both blind and non-blind records')
+    return next(iter(modes), None)
+
+
+def _usage_totals(rows):
+    totals = {}
+    for row in rows:
+        if not row.get('outage'):
+            tokens = row['tokens']
+            estimate = row.get('estimated', not tokens)
+            _add_usage(totals, row['problem'], row.get('timeout_charge', 0) if tokens is None else tokens, estimate)
+    return totals
+
+
 class Scheduler:
-    def __init__(self, run, workers=2, max_tasks=10, budget_minutes=60, task_minutes=20, max_failures=4,
+    def __init__(self, run, workers=2, max_tasks=None, budget_minutes=None, task_minutes=None, max_failures=4,
                  agent_cmd=None, model='gpt-6.1-sol', effort='xhigh', dry_run=False, sandbox='workspace-write', ladder=None, prompt='v2', parity=None,
-                 cooldowns=2, cooldown_minutes=10, min_free_memory=0, agent_error_limit=None):
+                 cooldowns=2, cooldown_minutes=10, min_free_memory=0, agent_error_limit=None, problem_tokens=None,
+                 timeout_charge=DEFAULT_TIMEOUT_CHARGE, blind=False):
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_@-]{0,60}', run):
             raise ValueError('轮次名只能含字母、数字、-、_ 和 @（例如 mf2f-r2@win）')
-        self.run, self.workers, self.max_tasks = run, workers, max_tasks
+        if problem_tokens is not None and (problem_tokens <= 0 or ladder):
+            raise ValueError('Use a positive --problem-tokens without --ladder')
+        if timeout_charge <= 0 or (task_minutes is not None and task_minutes <= 0):
+            raise ValueError('Use a positive timeout charge and per-call time limit')
+        self.problem_tokens = problem_tokens
+        self.blind = blind
+        self.timeout_charge = timeout_charge
+        self.run, self.workers = run, workers
+        self.max_tasks = max_tasks if max_tasks is not None else (float('inf') if problem_tokens else 10)
+        if budget_minutes is None:
+            budget_minutes = float('inf') if problem_tokens else 60
         self.deadline = time.time() + budget_minutes * 60
+        if task_minutes is None:
+            task_minutes = BENCH_CALL_MINUTES if problem_tokens else 20
         self.task_seconds = task_minutes * 60
         self.max_failures = max_failures
         self.agent_cmd = shlex.split(agent_cmd) if agent_cmd else None
@@ -285,11 +392,13 @@ class Scheduler:
         self.stop_reason = None
         self.records = []
         self.last_raw = {}
+        self.last_model_output = {}
         self.agent_failures_in_a_row = 0
         # 连续这么多次 agent 根本没跑起来（退出码非 0、没用 token）就暂停探测，不等 max_failures：
         # 组合拆解把 max_failures 设得很大（单条引理证不出是常事），以前 Codex 宕机时会一直空转、把尝试次数耗光。
-        self.agent_error_limit, self.agent_errors_in_a_row = agent_error_limit, 0
+        self.agent_error_limit, self.agent_errors_in_a_row = agent_error_limit or (5 if problem_tokens else None), 0
         self.cooldowns_left, self.cooldown_seconds = cooldowns, cooldown_minutes * 60
+        self.retry_in_place = bool(problem_tokens)
         self.paused_until, self.probing, self.events = 0, False, []
         # 内存闸门（百分比，0 = 关闭）：系统空闲内存低于它时不派新活，已经在跑的不受影响。
         # 这样工人数可以开大，内存由闸门兜底，不会把机器挤进交换区（交换会拖慢别人的检查、造成超时）。
@@ -301,21 +410,65 @@ class Scheduler:
         self.began = time.time()  # 抄写检测只把这之前就存在的文件当作来源：本轮自己写的草稿不算
         RUNS.mkdir(parents=True, exist_ok=True)
         self.log = RUNS / f'{run}.jsonl'
+        self.usage_log = RUNS / f'{run}.usage.jsonl'
+        if problem_tokens and self.log.exists() and not self.usage_log.exists() and self.log.stat().st_size:
+            raise ValueError(f'Round {run} has records without a token budget ledger; use a new round name')
+        if not problem_tokens and self.usage_log.exists():
+            raise ValueError(f'Round {run} has a token budget ledger; resume with --problem-tokens')
+        usage_rows = _usage_rows(self.usage_log) if problem_tokens else ()
+        prior_rows = _run_rows(self.log)
+        prior_mode = _blind_mode(run, prior_rows, usage_rows)
+        if prior_mode is not None and prior_mode != self.blind:
+            raise ValueError(f'Round {run} already used a different blind mode; use a new round name')
+        self._unmarked_history = prior_mode is None and bool(prior_rows or usage_rows)
+        for key, value in (('cap', problem_tokens), ('call_seconds', self.task_seconds), ('timeout_charge', timeout_charge)):
+            if any(row.get(key, value) != value for row in usage_rows):
+                raise ValueError('Per-problem token cap changed; use a new round name' if key == 'cap' else
+                                 f'{key} changed; use a new round name')
+        self.problem_usage = _usage_totals(usage_rows)
+        self._prior_calls = sum(usage['calls'] for usage in self.problem_usage.values())
+        self._workspace_lock = threading.Lock()
+        self._workspaces = {}
 
     # ---- 调 agent ----
-    def _command(self, last_message, effort=None):
-        if self.agent_cmd:
+    def _command(self, last_message, effort=None, workspace=None, writable=None):
+        if workspace and self.blind:
+            options = workspace.sandbox_options(writable)
+            if self.agent_cmd:
+                return [find_codex(), 'sandbox', '-P', 'forge-bench', '-C', str(workspace.project),
+                        *options, '--', *self.agent_cmd]
+            cmd = [find_codex(), 'exec', '--ephemeral', '--skip-git-repo-check', '--strict-config',
+                   '--ignore-user-config', '--ignore-rules', '-C', str(workspace.project), '-o', str(last_message),
+                   '-c', 'default_permissions="forge-bench"', '-c', 'approval_policy="never"',
+                   '-c', 'web_search="disabled"', '-c', 'shell_environment_policy.inherit="none"',
+                   '-c', 'allow_login_shell=false', '-c', 'skills.include_instructions=false',
+                   '-c', 'project_doc_max_bytes=0', *options]
+            for key, value in workspace.tool_environment().items():
+                cmd += ['-c', f'shell_environment_policy.set.{key}={json.dumps(value)}']
+        elif self.agent_cmd:
             return self.agent_cmd
+        else:
+            project = workspace.project if workspace else ROOT
+            cmd = [find_codex(), 'exec', '--ephemeral', '--skip-git-repo-check', '-C', str(project),
+                   '-o', str(last_message), '--add-dir', str(self.scratch)]
+            if workspace:
+                cmd += ['-c', 'default_permissions="forge-desk"', '-c', 'permissions.forge-desk.extends=":workspace"',
+                        '-c', 'permissions.forge-desk.network.enabled=true', '-c', 'web_search="live"']
+            else:
+                cmd += ['-s', self.sandbox]
         effort = effort or self.effort
-        cmd = [find_codex(), 'exec', '-s', self.sandbox, '--ephemeral', '--skip-git-repo-check', '-C', str(ROOT),
-               '-o', str(last_message), '--add-dir', str(self.scratch)]  # 草稿目录在仓库外，要单独给写权限
         if self.model:
             cmd += ['-m', self.model]
         if effort:
             cmd += ['-c', f'model_reasoning_effort="{effort}"']
+        if self.problem_tokens:
+            cmd += ['--json']
         return cmd + ['-']
 
-    def _invoke(self, prompt, worker, effort=None, seconds=None):
+    def _call_timeout(self, seconds):
+        return max(60, min(seconds or self.task_seconds, self.deadline - time.time()))
+
+    def _invoke(self, prompt, worker, effort=None, seconds=None, workspace=None, writable=None):
         """运行一次 agent，返回 (退出码, 最后一条消息, token 数, 是否超时)。提示词经 stdin 传入。
         effort / seconds 可以覆盖本轮的默认推理强度和单题时限（分级尝试时用）。"""
         last = self.scratch / f'{worker}.last.txt'
@@ -323,11 +476,15 @@ class Scheduler:
         last.unlink(missing_ok=True)
         if self.dry_run:
             return 0, 'RESULT: dry-run', 0, False
-        timeout = max(60, min(seconds or self.task_seconds, self.deadline - time.time()))
+        timeout = self._call_timeout(seconds)
         # 新进程组：超时时连同 agent 启动的 Lean 子进程一起结束，不留孤儿进程占内存。
         extra = dict(creationflags=subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == 'nt' else dict(start_new_session=True)
-        proc = subprocess.Popen(self._command(last, effort), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                cwd=ROOT, text=True, encoding='utf-8', errors='replace', **extra)
+        if workspace and self.blind and self.agent_cmd:
+            extra['env'] = dict(os.environ, **workspace.tool_environment())
+        proc = subprocess.Popen(self._command(last, effort, workspace, writable), stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                cwd=workspace.project if workspace else ROOT,
+                                text=True, encoding='utf-8', errors='replace', **extra)
         try:
             output, _ = proc.communicate(prompt, timeout=timeout)
             code, slow = proc.returncode, False
@@ -342,11 +499,72 @@ class Scheduler:
         output = output or ''
         message = last.read_text(encoding='utf-8', errors='replace') if last.exists() else output[-2000:]
         self.last_raw[worker] = output[-1500:]
+        self.last_model_output[worker] = (last.exists() and bool(message.strip())) or _model_output(output)
         return code, message.strip(), _tokens(output), slow
+
+    def _problem_workspace(self, item):
+        if not item.get('task_file'):
+            return None
+        if not self.blind:
+            return goldbach.Workspace(Path(item['lean_project']))
+        with self._workspace_lock:
+            if item['name'] not in self._workspaces:
+                self.scratch.mkdir(parents=True, exist_ok=True)
+                temporary = tempfile.TemporaryDirectory(prefix='goldbach-', dir=self.scratch)
+                try:
+                    workspace = goldbach.prepare(item, Path(temporary.name))
+                except BaseException:
+                    temporary.cleanup()
+                    raise
+                self._workspaces[item['name']] = (workspace, temporary)
+            return self._workspaces[item['name']][0]
+
+    def _invoke_for_problem(self, prompt, worker, workspace, writable, *, problem=None, artifact=None, **overrides):
+        if workspace:
+            overrides.update(workspace=workspace, writable=writable)
+        if self.dry_run:
+            return self._invoke(prompt, worker, **overrides)
+        call = uuid.uuid4().hex if self.problem_tokens else None
+        if call:
+            self._journal_usage(call, problem, None)
+        self.last_model_output[worker] = False
+        try:
+            code, message, tokens, slow = self._invoke(prompt, worker, **overrides)
+        except BaseException:
+            if call:
+                with self.lock:
+                    _add_usage(self.problem_usage, problem, self.timeout_charge, estimated=True)
+            raise
+        has_artifact = artifact is not None and artifact.is_file() and not artifact.is_symlink()
+        outage = code != 0 and not slow and not tokens and not self.last_model_output[worker] and not has_artifact
+        estimated = not outage and not tokens and (bool(self.problem_tokens) or slow or code != 0)
+        charged = 0 if outage else self.timeout_charge if estimated else tokens
+        if call:
+            self._journal_usage(call, problem, charged, estimated=estimated, outage=outage)
+        return code, message, charged, slow
+
+    def _journal_usage(self, call, problem, tokens, estimated=False, outage=False):
+        # A pending call without a result after interruption has unknown usage.
+        with self.lock:
+            with self.usage_log.open('a', encoding='utf-8') as handle:
+                row = dict(call=call, problem=problem, tokens=tokens, cap=self.problem_tokens,
+                           timeout_charge=self.timeout_charge, call_seconds=self.task_seconds,
+                           estimated=estimated or tokens is None, outage=outage, blind=self.blind)
+                handle.write(json.dumps(row) + '\n')
+            if tokens is not None and not outage:
+                _add_usage(self.problem_usage, problem, tokens, estimated)
+
+    def _can_use_result(self, problem):
+        usage = self.problem_usage.get(problem)
+        return not usage or usage['tokens'] <= self.problem_tokens
+
+    def _can_call(self, problem):
+        usage = self.problem_usage.get(problem)
+        return not usage or usage['tokens'] < self.problem_tokens
 
     # ---- 记账与熔断 ----
     def _record(self, row):
-        row.update(run=self.run, at=time.strftime('%Y-%m-%dT%H:%M:%S%z'))
+        row.update(run=self.run, blind=self.blind, at=time.strftime('%Y-%m-%dT%H:%M:%S%z'))
         with self.lock:
             self.records.append(row)
             self.tokens += row.get('tokens') or 0
@@ -363,7 +581,8 @@ class Scheduler:
                     self.events.append(dict(at=row['at'], event='cooldown', seconds=self.cooldown_seconds, reason='agent_errors'))
                 else:
                     self.stop_reason = f'熔断：agent 连续 {self.agent_errors_in_a_row} 次没有跑起来'
-            if self.failures_in_a_row >= self.max_failures and not self.stop_reason:
+            metered_outage = self.problem_tokens and row.get('outcome') == 'agent_error'
+            if self.failures_in_a_row >= self.max_failures and not self.stop_reason and not metered_outage:
                 if self.agent_failures_in_a_row >= self.max_failures and self.cooldowns_left > 0:
                     # 冷却后重试：暂停派活，过一段时间探测 agent 是否恢复，恢复了就继续跑
                     self.cooldowns_left -= 1
@@ -410,6 +629,12 @@ class Scheduler:
                 else:
                     probing = False
             if probing:
+                if self.retry_in_place:
+                    with self.lock:
+                        self.probing = False
+                        self.paused_until = 0
+                        self.events.append(dict(at=time.strftime('%Y-%m-%dT%H:%M:%S%z'), event='retry_after_cooldown'))
+                    return
                 healthy = self._probe()
                 with self.lock:
                     self.probing = False
@@ -479,16 +704,17 @@ class Scheduler:
     # ---- 评测模式 ----
     def _bench_worker(self, index, set_name, problems):
         agent = f'{self.run}-w{index}'
-        scratch = self.scratch / agent
-        scratch.mkdir(parents=True, exist_ok=True)
         while True:
             with self.lock:
                 if not problems:
-                    self.stop_reason = self.stop_reason or '评测题都已发出'
                     return
                 item = problems.pop(0)
             if not self._may_start():
                 return
+            workspace = self._problem_workspace(item)
+            scratch = (self.scratch / 'goldbach-drafts' / item['name'] / agent
+                       if workspace else self.scratch / agent)
+            scratch.mkdir(parents=True, exist_ok=True)
             proof = scratch / f'{item["name"]}.lean'
             stamp = time.strftime('%Y%m%d%H%M%S')
             for old in [proof, *scratch.glob(f'{item["name"]}.attempt*.lean')]:
@@ -496,16 +722,36 @@ class Scheduler:
                 if old.exists():
                     old.rename(old.with_name(f'{old.stem}.stale-{stamp}.lean'))
             steps = self.ladder or [(None, None)]
+            if self.problem_tokens and not self.dry_run:
+                steps = itertools.repeat((None, None))
             previous = None
             for attempt, (effort, minutes) in enumerate(steps):
-                prompt = bench_prompt(self.prompt).format(forge=FORGE, root=ROOT, agent=agent, name=item['name'], statement=item['statement'],
+                if self.problem_tokens:
+                    self._wait_out_cooldown()
+                    if self.stop_reason:
+                        break
+                if not self._can_call(item['name']) or (self.problem_tokens and time.time() >= self.deadline):
+                    break
+                attempt_dir = Path(tempfile.mkdtemp(prefix='attempt-', dir=scratch)) if self.problem_tokens else scratch
+                if self.problem_tokens:
+                    proof = attempt_dir / f'{item["name"]}.lean'
+                prompt = bench_prompt(self.prompt).format(forge=FORGE, root=item.get('lean_project', ROOT), agent=agent, name=item['name'], statement=task_signature(item),
                                              opens=item.get('opens', '') or '(nothing)', proof=proof, set=set_name,
-                                             practice=f'{self.run}-practice', scratch=scratch,
+                                             practice=f'{self.run}-practice', scratch=attempt_dir,
                                              minutes=minutes or self.task_seconds // 60)
+                if workspace:
+                    prompt = GOLDBACH_PROMPT.format(name=item['name'], statement=task_signature(item), proof=proof,
+                                                    check=goldbach.local_check(item, proof, blind=self.blind),
+                                                    minutes=minutes or self.task_seconds // 60)
                 if item.get('preamble'):
                     # 评测题自带的前置定义（如 PutnamBench 的官方答案）：检查时放在证明前面，agent 必须知道它们
                     prompt += PREAMBLE_NOTE.format(preamble=item['preamble'])
-                if item.get('imports'):
+                if item.get('lean_project') and not workspace:
+                    prompt += '\nUse the configured Lean project with import Mathlib'
+                    if item.get('imports'):
+                        prompt += ' and ' + ', '.join(item['imports'])
+                    prompt += '.\n'
+                elif item.get('imports') and not workspace:
                     # 例如 Formal Conjectures 的题：定义在导入的模块里，不在前置部分；告诉 agent 去哪里读，以及不能引用原题
                     source = PROJECT / '.lake' / 'packages' / 'formal_conjectures' / item['source'] if item.get('source') else '(not recorded)'
                     prompt += SOURCE_NOTE.format(imports=', '.join(item['imports']), source=source)
@@ -513,24 +759,42 @@ class Scheduler:
                     prompt += RETRY_NOTE.format(**previous)
                 overrides = dict(effort=effort, seconds=minutes * 60) if effort else {}
                 began = time.time()
-                code, message, used, slow = self._invoke(prompt, agent, **overrides)
-                solved, reason, copy = False, '没有交出证明文件', None
-                if proof.exists():  # 正式成绩只来自这里：调度器自己用内核校验 agent 留下的证明
+                code, message, used, slow = self._invoke_for_problem(
+                    prompt, agent, workspace, attempt_dir, problem=item['name'], artifact=proof, **overrides)
+                if self.problem_tokens and code != 0 and not used and not slow:
+                    self._record(dict(mode='bench', task=item['name'], worker=agent, outcome='agent_error',
+                                      progress=False, seconds=round(time.time() - began), tokens=0, exit=code,
+                                      timed_out=False, message=message[-500:], raw=self.last_raw.get(agent, '')[-1200:]))
+                    continue
+                solved, refuted, reason, copy = False, False, '没有交出证明文件', None
+                if not self._can_use_result(item['name']):
+                    reason = 'Per-problem token budget exceeded'
+                elif proof.is_file() and not proof.is_symlink():  # 正式成绩只来自这里：调度器自己用内核校验 agent 留下的证明
                     body = proof.read_text(encoding='utf-8')
                     # 解出的证明顺带做抄写检测：和本轮开始前就有的证明比（改进循环和 bench score 都不把抄来的算解出）
-                    verdict = bench.check(set_name, item['name'], body, self.run, 'scheduler', before=self.began)
+                    copy_check = dict(before=self.began)
+                    if self.blind:
+                        copy_check['blind'] = True
+                    verdict = bench.check(set_name, item['name'], body, self.run, 'scheduler', **copy_check)
                     solved, reason, copy = verdict['solved'], verdict.get('reason', ''), verdict.get('copy')
+                    # 内核通过的反证：题目本身为假（研究台的拆题前提可以被反驳），记为 disproved，不再重试
+                    refuted = bool(verdict.get('ok')) and verdict.get('kind') == 'disproved'
+                    if (workspace or self.problem_tokens) and copy and copy['copied']:
+                        solved = False
                 # 评测里做不出难题是正常的，不算“没有进展”；只有 agent 本身出错、或连证明文件都没交，才计入熔断。
-                attempted = code == 0 and proof.exists()
-                self._record(dict(mode='bench', task=item['name'], worker=agent, outcome='solved' if solved else 'unsolved',
-                                  progress=solved or attempted, seconds=round(time.time() - began), tokens=used, exit=code,
-                                  timed_out=slow, reason=reason[:300], message=message[-500:], attempt=attempt + 1,
+                attempted = (code == 0 and proof.is_file()) if not self.problem_tokens else bool(used)
+                number = self.problem_usage[item['name']]['calls'] if self.problem_tokens and not self.dry_run else attempt + 1
+                self._record(dict(mode='bench', task=item['name'], worker=agent, outcome='solved' if solved else 'disproved' if refuted else 'unsolved',
+                                  progress=solved or refuted or attempted, seconds=round(time.time() - began), tokens=used, exit=code,
+                                  timed_out=slow, reason=reason[:300], message=message[-500:], attempt=number,
                                   effort=effort or self.effort, prompt=self.prompt,
                                   raw=self.last_raw.get(agent, '')[-1200:] if code != 0 else '',
                                   **(dict(copied=copy['copied'], copy_overlap=copy['overlap'], copy_source=copy['source'])
                                      if copy else {})))
-                if solved or self.stop_reason:
+                if solved or refuted or self.stop_reason:
                     break
+                if self.problem_tokens:
+                    continue  # Each attempt starts a new session with its own draft and no retry notes.
                 if code != 0 and not proof.exists() and not item.get('_retried'):
                     # agent 自身出错或卡死、连证明文件都没留下：多半是服务故障，把这题放回队尾重做一次
                     with self.lock:
@@ -538,7 +802,8 @@ class Scheduler:
                         self.started -= 1  # 重做不占任务配额
                     break
                 draft = scratch / f'{item["name"]}.attempt{attempt + 1}.lean'
-                if proof.exists():
+                if proof.is_file() and not proof.is_symlink():
+                    draft.unlink(missing_ok=True)
                     draft.write_text(proof.read_text(encoding='utf-8'), encoding='utf-8')
                 previous = dict(effort=effort or self.effort, draft=draft if draft.exists() else '(no proof file was left)',
                                 reason=reason[:600], message=message[-600:] or '(none)')
@@ -606,10 +871,29 @@ class Scheduler:
             t.start()
         for t in threads:
             t.join()
+        for _, temporary in self._workspaces.values():
+            temporary.cleanup()
+        self._workspaces.clear()
+        if target == self._bench_worker and not self.stop_reason:
+            self.stop_reason = '评测题都已发出'
         return self.summary()
 
     def run_queue(self, prefix=None):
         return self._run_threads(self._queue_worker, (prefix,))
+
+    def _configure_bench_mode(self, items):
+        desk_items = [item for item in items if item.get('task_file')]
+        if self.blind:
+            if len(desk_items) != len(items):
+                raise ValueError('--blind requires Goldbach tasks')
+            open_tasks = [item['name'] for item in desk_items if not goldbach.reference_file(item).is_file()]
+            if open_tasks:
+                raise ValueError('--blind requires solved Goldbach tasks with reference files: ' + ', '.join(open_tasks))
+        if desk_items:
+            if self._unmarked_history:
+                raise ValueError(f'Round {self.run} has no recorded blind mode; use a new round name')
+            self.retry_in_place = True
+        return bool(desk_items)
 
     def run_bench(self, set_name, limit=None, only_unsolved=True, resume=False, shard=None, sample=None, seed=0,
                   skip_refuted=False, problems=None):
@@ -638,11 +922,14 @@ class Scheduler:
             items = [item for index, item in enumerate(items) if index % n == k - 1]
         if only_unsolved:
             solved = set()
+            desk_problems = {item['name'] for item in items if item.get('task_file')}
             for path in (bench.RUNS.glob(f'{set_name}.*.jsonl') if bench.RUNS.exists() else []):
                 if path.name.endswith('-practice.jsonl'):
                     continue
                 for line in path.read_text(encoding='utf-8').splitlines():
                     row = json.loads(line)
+                    if row['problem'] in desk_problems and row.get('blind') is not self.blind:
+                        continue
                     if row['solved'] and not row.get('copied') and row.get('agent') == 'scheduler':  # 抄来的不算，下次照常重做
                         solved.add(row['problem'])
             items = [i for i in items if i['name'] not in solved]
@@ -650,52 +937,96 @@ class Scheduler:
             done = set()
             for line in self.log.read_text(encoding='utf-8').splitlines():
                 row = json.loads(line)
-                if row['outcome'] == 'solved' or row['exit'] == 0 or row['timed_out']:
+                if (row['outcome'] == 'solved' and not row.get('copied')) or (
+                        not self.problem_tokens and (row['exit'] == 0 or row['timed_out'])):
                     done.add(row['task'])
             items = [i for i in items if i['name'] not in done]
+        if self.problem_tokens:
+            items = [i for i in items if self._can_call(i['name'])]
         problems = items[:limit] if limit else items
+        if self.problem_tokens and self.max_tasks != float('inf'):
+            problems = problems[:self.max_tasks]
+        self._configure_bench_mode(problems)
         return self._run_threads(self._bench_worker, (set_name, problems))
 
     def summary(self):
         outcomes = {}
         for row in self.records:
             outcomes[row['outcome']] = outcomes.get(row['outcome'], 0) + 1
-        return dict(run=self.run, calls=len(self.records), outcomes=outcomes, tokens=self.tokens,
-                    stopped=self.stop_reason, events=self.events, log=os.path.relpath(self.log, ROOT))
+        result = dict(run=self.run, blind=self.blind, calls=len(self.records), outcomes=outcomes, tokens=self.tokens,
+                      stopped=self.stop_reason, events=self.events, log=os.path.relpath(self.log, ROOT))
+        if self.problem_tokens:
+            result.update(problem_tokens=self.problem_tokens, problem_usage=self.problem_usage,
+                          call_seconds=self.task_seconds, timeout_charge=self.timeout_charge,
+                          calls=sum(usage['calls'] for usage in self.problem_usage.values()) - self._prior_calls,
+                          tokens=sum(usage['tokens'] for usage in self.problem_usage.values()))
+        return result
 
 
 def report(run):
     """读回某一轮的记账。"""
     path = RUNS / f'{run}.jsonl'
-    if not path.exists():
+    usage_rows = _usage_rows(RUNS / f'{run}.usage.jsonl')
+    usage = _usage_totals(usage_rows)
+    if not path.exists() and not usage_rows:
         return dict(ok=False, reason=f'没有轮次 {run}')
-    rows = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
+    rows = _run_rows(path)
     outcomes = {}
     for row in rows:
         outcomes[row['outcome']] = outcomes.get(row['outcome'], 0) + 1
-    return dict(run=run, calls=len(rows), outcomes=outcomes, tokens=sum(r.get('tokens') or 0 for r in rows),
-                seconds=sum(r['seconds'] for r in rows), rows=[{k: r[k] for k in ('task', 'worker', 'outcome', 'seconds', 'tokens')}
-                                                              for r in rows])
+    result = dict(run=run, blind=_blind_mode(run, rows, usage_rows),
+                  calls=len(rows), outcomes=outcomes, tokens=sum(r.get('tokens') or 0 for r in rows),
+                  seconds=sum(r['seconds'] for r in rows), rows=[{k: r[k] for k in ('task', 'worker', 'outcome', 'seconds', 'tokens')}
+                                                                for r in rows])
+    if usage_rows:
+        result.update(problem_usage=usage, tokens=sum(u['tokens'] for u in usage.values()),
+                      calls=sum(u['calls'] for u in usage.values()))
+    return result
 
 
 def compare(runs, problems_from=None):
     """在同一组题上比较几个轮次：解出数、token、用时。默认取各轮都做过的题的交集，
     也可以指定以某个轮次做过的题为准（problems_from）。同一题在一个轮次里有多次尝试时，token 和用时累加。"""
     import statistics
-    tables = {}
+    tables, limits, blind = {}, {}, {}
     for run in runs:
         path = RUNS / f'{run}.jsonl'
-        if not path.exists():
+        usage_rows = _usage_rows(RUNS / f'{run}.usage.jsonl')
+        usage = _usage_totals(usage_rows)
+        limits[run] = sorted({row['call_seconds'] for row in usage_rows if 'call_seconds' in row})
+        if not path.exists() and not usage:
             raise ValueError(f'没有轮次 {run}')
+        logged = _run_rows(path)
+        blind[run] = _blind_mode(run, logged, usage_rows)
         per = {}
-        for line in path.read_text(encoding='utf-8').splitlines():
-            row = json.loads(line)
-            item = per.setdefault(row['task'], dict(solved=False, tokens=0, seconds=0, attempts=0))
-            item['solved'] = item['solved'] or (row['outcome'] in ('solved', 'proved', 'disproved') and not row.get('copied'))
+        legacy_lemmas = None
+        for row in logged:
+            mode = row.get('mode', '')
+            problem = row.get('problem', row['task'])
+            is_portfolio = mode.startswith('portfolio-')
+            if is_portfolio and 'problem' not in row:
+                if legacy_lemmas is None:
+                    from .portfolio import load_state
+                    legacy_lemmas = load_state(run)['lemmas']
+                head = problem.split('/')[0]
+                problem = legacy_lemmas.get(head, {}).get('problem') or re.sub(r'(?:_d\d+_h\d+)+$', '', head)
+            item = per.setdefault(problem, dict(solved=False, tokens=0, seconds=0, attempts=0))
+            if row['outcome'] == 'agent_error' and limits[run]:
+                continue
+            solve = row['outcome'] == 'solved' if mode == 'bench' or is_portfolio else row['outcome'] in ('solved', 'proved', 'disproved')
+            if solve and (not is_portfolio or mode == 'portfolio-assemble') and not row.get('copied'):
+                item['solved'] = True
             item['tokens'] += row.get('tokens') or 0
             item['seconds'] += row['seconds']
             item['attempts'] += 1
+        for problem, counts in usage.items():
+            item = per.setdefault(problem, dict(solved=False, seconds=0))
+            item.update(tokens=counts['tokens'], attempts=counts['calls'], missing_usage_calls=counts['missing_usage_calls'])
         tables[run] = per
+    if len(set(blind.values())) > 1:
+        if None in blind.values():
+            raise ValueError('Cannot compare a round with unrecorded blind mode against a round with recorded mode')
+        raise ValueError('Cannot compare blind and non-blind rounds')
     if problems_from:
         common = set(tables[problems_from])
     else:
@@ -705,8 +1036,13 @@ def compare(runs, problems_from=None):
         items = [tables[run][p] for p in common if p in tables[run]]
         solved = [i for i in items if i['solved']]
         tokens = sum(i['tokens'] for i in items)
-        rows.append(dict(run=run, problems=len(items), solved=len(solved), tokens=tokens,
+        rows.append(dict(run=run, blind=blind[run], problems=len(items), solved=len(solved), tokens=tokens,
                          tokens_per_solved=round(tokens / len(solved)) if solved else None,
                          median_seconds=statistics.median(i['seconds'] for i in items) if items else None,
-                         unsolved=sorted(p for p in common if p in tables[run] and not tables[run][p]['solved'])))
-    return dict(problems=len(common), runs=rows)
+                         unsolved=sorted(p for p in common if p in tables[run] and not tables[run][p]['solved']),
+                         per_problem={p: tables[run][p] for p in sorted(common) if p in tables[run]}))
+    result = dict(problems=len(common), runs=rows)
+    if len({seconds for values in limits.values() for seconds in values}) > 1:
+        result['warning'] = 'Rounds used different per-call time limits'
+        result['call_seconds'] = limits
+    return result

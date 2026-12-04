@@ -338,6 +338,31 @@ Millin 级数 ∑ 1/F_{2ⁿ} = (7 − √5)/2；e 的无理性；素数 p ≡ 1 
 - 一步推论检查只是“便宜的近似去重”：需要真正证明工作的等价重述仍会被收进来；空真检查也只覆盖自动化能找到的矛盾。
 - 内核重放要同时载入两份 Mathlib 环境，在 16 GB 内存的机器上会很吃紧。
 
+## Goldbach 评测
+
+在研究台工作副本的 `lean/` 中运行 `lake exe cache get`，使用仓库锁定的 Lean 与 Mathlib。
+用 `forge bench-import <集合> <工作副本>/research/gaps.json --goldbach --lean-project <工作副本>/lean --task <ID>`
+导入题目，`--task` 可重复。评测题名把任务 ID 中的连字符换成下划线，原命题和模块导入随题保存。
+已有合并证明的题在导入时核对原命题与合并定理。用 `bench-check <集合> <题名> <合并文件> --desk-reference` 可重新核对，
+并查看公理检查结果。
+开放任务和实际研究使用默认模式。Agent 在完整的研究台检出目录中工作，可以阅读已验证的模块、同类任务和 Mathlib2 源码，
+并可联网。默认模式不做研究台参考证明的抄写检测。
+
+`--blind` 仅用于测量已经解决且有参考证明的题。先用 `forge goldbach-eligibility <集合> --out eligibility.json` 检查参考证明
+重合与导入冲突，选择 `eligible` 和 `with_reference` 都为真的题。盲测副本删去目标证明、其导入者、`research/reference-proofs`、
+重合至少 30% 的文件及其导入者。需要这些文件的题不能盲测。盲测关闭 shell 网络和网页搜索，并检查与已移除的研究台证明的重合。
+
+盲测直接组用 `forge run --bench <集合> --all --blind`，拆解组用 `forge portfolio --bench <集合> --k 3 --split 3 --depth 1 --blind`。
+两组都可使用 `--problem-tokens 3000000 --model gpt-6.2-sol --effort xhigh`。直接组每次从独立会话和草稿开始，解出或用完预算
+就停。拆解组的规划、子引理证明与手工拼装共享预算。两种模式的 token 预算与记账规则相同，默认每次调用 40 分钟，可用
+`--task-minutes` 设置。
+
+Codex 通常在一次调用结束后报告输入与输出 token。超时仍校验证明，优先采用流中最后一次用量。
+没有用量的超时按两组共用的 `--timeout-charge`（默认 500000）计费，估算会标记在账本中。
+服务故障且没有模型输出或用量时走冷却重试，费用和尝试次数均为零。单次调用超出预算时照记费用，超出的证明不计分。
+日志记录是否启用盲测。`forge run-compare <直接组轮次> <拆解组轮次>` 给出同题的解出状态和 token，会拒绝混合比较盲测与默认
+轮次，并提示单次调用时限的差异。
+
 ## 测试
 
 ```bash
