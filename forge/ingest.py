@@ -18,6 +18,10 @@ class ParseWarnings(logging.Handler):
 
 def ingest(path: str) -> dict:
     p = Path(path)
+    if p.stat().st_size > 10_000_000:  # 先看大小再读，免得把超大文件整个读进内存
+        return {'path': str(p.resolve()), 'filename': p.name, 'sha256': '', 'pages': [], 'objects': [],
+                'parser_version': VERSION, 'warnings': [], 'error': 'ValueError: 文件超过 10 MB 限制',
+                'stages': {'file': 'received', 'text': 'failed', 'structure': 'not_run', 'candidates': 'not_run', 'lean': 'not_run'}}
     raw = p.read_bytes()
     source = {'path': str(p.resolve()), 'filename': p.name, 'sha256': hashlib.sha256(raw).hexdigest(),
               'pages': [], 'objects': [], 'parser_version': VERSION, 'warnings': [],
