@@ -8,7 +8,7 @@ description: AI-formal-verification 项目过去的真实成果、失败和教�
 只收录有实跑记录的结论，每条带出处。新结论要先有运行记录（`forge/data/runs/`、PR、审计报告）再写进来；
 推翻旧结论时直接改这里，并写明日期和出处。日期都是 2026 年。
 
-出处里的 `paper/...` 是项目负责人本机 `~/AI4math/paper/` 下的文件（论文稿和审计报告，未入库）；PR 编号指 dabuliudi/RSI-Math。
+出处里的 `paper/...` 是项目负责人本机 `~/AI4math/paper/` 下的文件（论文稿和审计报告，未入库）；PR 编号指 dabuliudi/RSI-Math。PR #28 截至 12-07 还没合并，它的设计文档和提交 1bb9545、3178542 只在该 PR 的分支上；「memory」指负责人本机的 Claude 记忆，别的机器上看不到。
 
 ## 1. 什么时候不该用本项目（直接用 Agent 就行）
 
@@ -28,7 +28,7 @@ description: AI-formal-verification 项目过去的真实成果、失败和教�
 | 引理 DAG 拆解解难题 | Formal Conjectures 17 道难题：直接证明累计 285 次尝试解出 5 道（2580 万 token，每解一题 520 万）；DAG（K=6）解出 8 道（9300 万 token，每解一题 1160 万）。DAG 独有 4 道：Erdős 1038、1057、1099、Green 27；Erdős 100 只有直接证明解出过 | paper/draft_v0.md 表 2，run pf-k6-1 |
 | 同模型对照 | Claude Opus 5.5 上，Erdős 667 直接证明 15 次全失败，DAG 用 1165 万 token 解出。失败的直接尝试平均只用约 22 万 token 就自己放弃了，不是预算不够 | paper/draft_v0.md 表 3 |
 | 双人形式化防误报 | 19 篇论文 199 条命题，两版形式化一致 81.4%。4 处内核确认的分歧都是一个 agent 漏了论文的隐含条件；只做单人形式化的话，这 4 条会被误报成论文错误 | paper/draft_v0.md 4.1；第二次更正邮件 |
-| 发现真实论文错误 | arXiv:2504.09938：素数 p>5 时 Fibonacci 前 p 项和模 p 的余数印错（应为 1 和 −2，原文 3 和 1），库里有 `p3_thm1_disproof` 和 `p3_thm1_corrected`。arXiv:2606.19046（TNPK）：Property IV.1(III)、Lemma B.9、B.10 共 3 处问题由内核反例证实（尚未联系作者确认）。arXiv:1909.06982：凸包络断言缺定义域（低严重度） | forge/README.md「论文三的发现」；paper/audit_2606.19046.md；paper/audit_1909.06982.md |
+| 发现真实论文错误 | arXiv:2504.09938：素数 p>5 时 Fibonacci 前 p 项和模 p 的余数印错（应为 1 和 −2，原文 3 和 1），库里有 `p3_thm1_disproof` 和 `p3_thm1_corrected`。另有 2 篇论文的完整体检各发现了问题（一篇 3 处、一篇 1 处低严重度），尚未联系作者确认，细节先不公开 | forge/README.md「论文三的发现」；paper/ 下的两份审计报告 |
 
 DAG 的代价：贵（每解一题约 1160 万 token），而且规划者拆解前不查库、子引理不跨题复用。降本方向是先查库再拆。
 
