@@ -1608,6 +1608,22 @@ class AuditTests(unittest.TestCase):
         merged = json.loads((root / 'papers' / 'p.json').read_text())
         self.assertEqual(sorted(s['name'] for s in merged['statements']), ['xp_s0', 'xp_s1'])
 
+    def test_a_statement_rejected_during_a_library_rebuild_is_retried_under_the_lock(self):
+        from forge import audit, library
+        calls = []
+        def propose(name, statement, **kw):
+            calls.append(getattr(library._held, 'depth', 0))
+            return dict(status='invalid', reason='命题无法通过 Lean 的类型检查') if len(calls) == 1 else dict(status='open')
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        with mock.patch.object(audit.tasks, 'propose', side_effect=propose), \
+             mock.patch.object(library, 'DATA', Path(tmp.name)), mock.patch.object(library, 'LOCK', Path(tmp.name) / 'l.lock'):
+            r = audit.queue_statement('x_a', dict(lean='(n : ℕ) : n = n'), 'src', 'run')
+        self.assertEqual(r['status'], 'open')
+        self.assertEqual(calls, [0, 1])  # 第二次在入库锁内
+        with mock.patch.object(audit.tasks, 'propose', return_value=dict(status='invalid', reason='名称已被占用，换一个')) as p:
+            audit.queue_statement('x_a', dict(lean='x'), 'src', 'run')
+        self.assertEqual(p.call_count, 1)  # 名称冲突不是重建造成的，不重试
+
     def test_audit_cli_passes_agent_command_model_and_parts(self):
         from forge import __main__ as cli, audit
         seen = {}

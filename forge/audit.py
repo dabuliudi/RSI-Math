@@ -406,9 +406,21 @@ class PaperAudit(Scheduler):
         if not self.propose or tasks.load(name)[0]:
             return
         data, item = self._statement(paper, name)
-        result = tasks.propose(name, item['lean'], informal=item.get('label', ''), origin='paper',
-                               source=data.get('url', paper), proposed_by=self.run, original=item.get('original', ''))
-        self._update(paper, name, queued=result.get('status'))
+        self._update(paper, name, queued=queue_statement(name, item, data.get('url', paper), self.run).get('status'))
+
+
+def queue_statement(name, item, source, run):
+    """把一条命题放进任务队列。类型检查没过时持入库锁再试一次：别的进程正在重建库时 Mathlib2 的 .olean 会短暂消失，
+    已判等价的命题会被误判为无效、永远进不了队列（2026-12-07 一晚丢了 51 条）。"""
+    def go():
+        return tasks.propose(name, item['lean'], informal=item.get('label', ''), origin='paper', source=source,
+                             proposed_by=run, original=item.get('original', ''))
+    result = go()
+    if result.get('status') in ('invalid', 'busy') and result.get('reason') != '名称已被占用，换一个':
+        from .library import locked
+        with locked():
+            result = go()
+    return result
 
 
 # ---- 取论文 ----
