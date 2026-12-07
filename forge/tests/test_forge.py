@@ -2388,3 +2388,26 @@ class AgentOutageTests(unittest.TestCase):
             for _ in range(3):
                 runner._record(dict(mode='x', outcome='agent_error', progress=False, exit=1, tokens=0))
             self.assertIn('没有跑起来', runner.stop_reason)  # 冷却用完就停下，不再空转
+
+
+class PaperIngestTests(unittest.TestCase):
+    """论文解析从旧的 mathlib2 包挪进了 forge：确认 forge paper 用到的提取仍然能工作。"""
+
+    def test_markdown_statements_are_extracted(self):
+        from forge import paper
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / 'p.md'
+            src.write_text('# Note\n\n## Lemma 1 add zero\nFor every natural number n, n + 0 = n.\n\n'
+                           '## Theorem 2 twice\nFor every n, (n + 0) + 0 = n.\n', encoding='utf-8')
+            with mock.patch.object(paper, 'PAPERS', Path(tmp) / 'papers'):
+                worklist = paper.extract(src)
+        kinds = [item['kind'] for item in worklist['statements']]
+        self.assertIn('theorem', kinds)
+        self.assertIn('lemma', kinds)
+
+    def test_unsupported_file_is_reported_not_raised(self):
+        from forge.ingest import ingest
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / 'p.docx'
+            src.write_bytes(b'x')
+            self.assertEqual(ingest(str(src))['stages']['text'], 'failed')
