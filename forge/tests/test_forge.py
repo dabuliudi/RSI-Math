@@ -1520,6 +1520,107 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(len(set(seen)), len(seen))
 
 
+    def test_split_lines_cuts_at_blank_lines_and_drops_references(self):
+        from forge import audit
+        body = []
+        for k in range(8):
+            body += [f'para {k} line {i}' for i in range(19)] + ['']
+        text = '\n'.join(body + ['References'] + [f'[{i}] ref' for i in range(50)])
+        ranges = audit.split_lines(text, 4)
+        lines = text.splitlines()
+        self.assertEqual(len(ranges), 4)
+        self.assertEqual(ranges[0][0], 1)
+        self.assertEqual(ranges[-1][1], len(body))  # 参考文献不进任何一段
+        for (_, b), (a, _) in zip(ranges, ranges[1:]):
+            self.assertEqual(a, b + 1)  # 首尾相接，不漏行
+            self.assertEqual(lines[a - 1], '')  # 在空行处切：下一段从空行开始
+        self.assertEqual(audit.split_lines('short\ntext', 4), [(1, 2)])  # 太短不切
+
+    def test_merge_parts_keeps_first_of_each_name_and_all_skipped(self):
+        from forge import audit
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        parts = [dict(title='T', definitions=[dict(name='d0')], statements=[dict(name='x_a', lean='1'), dict(name='x_b', lean='2')],
+                      skipped=[dict(label='Remark 1', reason='vague')]),
+                 dict(definitions=[], statements=[dict(name='x_b', lean='dup'), dict(name='x_c', lean='3')], skipped=[])]
+        for i, d in enumerate(parts):
+            (root / f'p.part{i}.json').write_text(json.dumps(d))
+        with mock.patch.object(audit, 'PAPERS', root):
+            audit.merge_parts('p', 3)  # 缺一段的文件也不出错（调用方只在各段齐全时合并）
+        merged = json.loads((root / 'p.json').read_text())
+        self.assertEqual([(x['name'], x['lean']) for x in merged['statements']], [('x_a', '1'), ('x_b', '2'), ('x_c', '3')])
+        self.assertEqual(merged['skipped'], [dict(label='Remark 1', reason='vague')])
+        self.assertEqual(merged['title'], 'T')
+        self.assertEqual(sorted(f.name for f in root.iterdir()), ['p.json'])
+
+    def test_parts_mode_formalises_each_part_and_merges_once(self):
+        import re
+        from forge import audit
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / 'texts').mkdir(); (root / 'papers').mkdir()
+        (root / 'texts' / 'p.txt').write_text('\n'.join((['claim'] * 39 + ['']) * 4))
+        after, prompts = [], []
+        with mock.patch.object(audit, 'TEXTS', root / 'texts'), mock.patch.object(audit, 'PAPERS', root / 'papers'), \
+             mock.patch('forge.scheduler.RUNS', root / 'runs'), mock.patch('forge.scheduler.DATA', root):
+            runner = audit.PaperAudit('t-parts', workers=3, max_tasks=1000, dry_run=True)
+            def invoke(prompt, agent):
+                prompts.append(prompt)
+                out = re.search(r'to (\S+\.part(\d)\.json)', prompt)
+                Path(out.group(1)).write_text(json.dumps(dict(statements=[dict(name=f'xp_s{out.group(2)}', lean='x')])))
+                return 0, 'ok', 1, False
+            runner._invoke = invoke
+            runner._after_worklist = lambda agent, paper, *a: after.append(json.loads((root / 'papers' / f'{paper}.json').read_text()))
+            runner.run_audit(['p'], parts=2)
+        self.assertEqual(len(prompts), 2)
+        self.assertTrue(all('no upper limit' in p for p in prompts))
+        self.assertEqual(len(after), 1)
+        self.assertEqual(sorted(s['name'] for s in after[0]['statements']), ['xp_s0', 'xp_s1'])
+
+    def test_a_failed_part_is_not_merged_and_the_rerun_fills_only_the_gap(self):
+        import re
+        from forge import audit
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / 'texts').mkdir(); (root / 'papers').mkdir()
+        (root / 'texts' / 'p.txt').write_text('\n'.join((['claim'] * 39 + ['']) * 4))
+        after, prompts, fail = [], [], {'1'}
+        def invoke(prompt, agent):
+            out = re.search(r'to (\S+\.part(\d)\.json)', prompt)
+            prompts.append(out.group(2))
+            if out.group(2) not in fail:
+                Path(out.group(1)).write_text(json.dumps(dict(statements=[dict(name=f'xp_s{out.group(2)}', lean='x')])))
+            return 0, 'ok', 1, False
+        with mock.patch.object(audit, 'TEXTS', root / 'texts'), mock.patch.object(audit, 'PAPERS', root / 'papers'), \
+             mock.patch('forge.scheduler.RUNS', root / 'runs'), mock.patch('forge.scheduler.DATA', root):
+            for run in ('t-gap1', 't-gap2'):
+                runner = audit.PaperAudit(run, workers=2, max_tasks=1000, dry_run=True)
+                runner._invoke = invoke
+                runner._after_worklist = lambda agent, paper, *a: after.append(paper)
+                runner.run_audit(['p'], parts=2)
+                if run == 't-gap1':
+                    self.assertEqual(after, [])
+                    self.assertTrue((root / 'papers' / 'p.part0.json').exists())
+                    self.assertFalse((root / 'papers' / 'p.json').exists())
+                    fail.clear()
+        self.assertEqual(sorted(prompts), ['0', '1', '1'])  # 第二轮只重做失败的第 1 段
+        self.assertEqual(after, ['p'])
+        merged = json.loads((root / 'papers' / 'p.json').read_text())
+        self.assertEqual(sorted(s['name'] for s in merged['statements']), ['xp_s0', 'xp_s1'])
+
+    def test_audit_cli_passes_agent_command_model_and_parts(self):
+        from forge import __main__ as cli, audit
+        seen = {}
+        class Fake(audit.PaperAudit):
+            def run_audit(self, papers, propose=True, parts=1):
+                seen.update(cmd=self.agent_cmd, model=self.model, parts=parts, papers=papers)
+                return {}
+        with mock.patch.object(audit, 'PaperAudit', Fake), mock.patch.object(audit, 'fetch', return_value=True), \
+             mock.patch.object(cli, 'emit'):
+            cli.main(['audit-papers', '2611.00001', '--run', 't-cli', '--dry-run', '--agent-cmd', 'my-agent --x',
+                      '--model', 'm1', '--parts', '3'])
+        self.assertEqual(seen, dict(cmd=['my-agent', '--x'], model='m1', parts=3, papers=['2611.00001']))
+
 class LockTests(unittest.TestCase):
     def test_lock_is_reentrant_in_one_thread(self):
         from forge import library

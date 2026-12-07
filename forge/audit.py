@@ -27,15 +27,19 @@ TEXTS = DATA / 'staging' / 'papers'
 FORMALISE_PROMPT = '''You are auditing a mathematics paper in a Lean 4 + Mathlib project at {root}. Agent name: `{agent}`.
 The paper's full text (LaTeX formulas inline) is in {text}. Paper id: {paper}.
 
-Task: write a worklist of the paper's main mathematical claims, each formalised as a Lean statement, to {worklist}.
+Task: write a worklist of ALL the paper's mathematical claims, each formalised as a Lean statement, to {worklist}.
 Format (JSON):
 {{"arxiv": "{paper}", "title": "...", "url": "https://arxiv.org/abs/{paper}", "auditor": "{agent}",
   "definitions": [{{"name": "...", "lean": "<the def>", "notes": "..."}}],
   "statements": [{{"label": "Theorem 2.1", "name": "{prefix}thm2_1", "original": "<the claim, copied from the paper>",
-                   "lean": "<binders> : <conclusion>", "notes": "<how you interpreted it>"}}]}}
+                   "lean": "<binders> : <conclusion>", "notes": "<how you interpreted it>"}}],
+  "skipped": [{{"label": "Remark 3.2", "reason": "..."}}]}}
 Rules:
-- Pick at most 12 claims: theorems, propositions, lemmas and corollaries with precise statements, plus explicit numeric
-  claims (tables, examples) that can be checked. Skip claims that need theory far beyond Mathlib; say so in "skipped".
+- Cover every claim, with no upper limit: all theorems, propositions, lemmas and corollaries, and also the checkable
+  assertions in examples, remarks, tables (each row or entry that states a value), conjectures (formalise the statement;
+  label it "Conjecture ...") and algorithms (their claimed output or correctness property). One statement per claim;
+  split a numbered result with several parts into several statements (label "Theorem 2.1(ii)"). Skip only claims that
+  need theory far beyond Mathlib or that are too vague to state; list every skipped claim in "skipped" with the reason.
 - Every name starts with `{prefix}`. "original" must be the paper's own wording (LaTeX allowed), not a paraphrase.
 - Formalise exactly what is printed, including hypotheses. Do not fix the paper; if it looks wrong, formalise it as
   printed and say so in notes.
@@ -63,6 +67,11 @@ hypotheses (including standing assumptions stated earlier in the paper). Check i
 End with one line: RESULT: written.
 '''
 
+SECOND_EQUIV_NOTE = '''
+This is a second attempt: an earlier agent could not decide. Search hard for a concrete instance where they differ
+(small parameters, edge cases) as well as for a proof.
+'''
+
 EQUIV_PROMPT = '''In a Lean 4 + Mathlib project at {root} (agent `{agent}`), two people formalised the same claim from a paper.
 Decide with a kernel-checked proof whether their versions are equivalent.
 
@@ -76,6 +85,55 @@ Check your file with `{forge} equiv-check {name} {proof}` until it says ok. No s
 If after a real attempt you can do neither, leave no file and explain the difference you suspect in one sentence.
 End with one line: RESULT: equivalent | different | unknown.
 '''
+
+
+PART_NOTE = '''
+This paper is being formalised in {total} parts by different agents at the same time. You handle part {index}:
+lines {first}-{last} of the text file (read earlier lines only for notation, definitions and standing assumptions).
+Take every claim stated in your lines (no upper limit). Name new definitions `{prefix}p{index}_<name>` so they
+cannot clash with other parts. If your lines hold no suitable claim, write the worklist with an empty statements list.
+'''
+
+
+def split_lines(text, parts):
+    """按行把论文切成 parts 段（1 起的闭区间行号），尽量在空行处切；去掉参考文献。"""
+    lines = text.splitlines()
+    end = len(lines)
+    for i in range(len(lines) - 1, len(lines) // 2, -1):
+        if re.match(r'\s*(References|Bibliography|REFERENCES)\s*$', lines[i]):
+            end = i
+            break
+    parts = max(1, min(parts, end // 40 or 1))
+    cuts, size = [0], end / parts
+    for k in range(1, parts):
+        j = int(k * size)
+        while j < end - 1 and lines[j].strip():
+            j += 1
+        cuts.append(max(j, cuts[-1] + 1))
+    cuts.append(end)
+    return [(cuts[k] + 1, cuts[k + 1]) for k in range(parts) if cuts[k + 1] > cuts[k]]
+
+
+def merge_parts(paper, total):
+    merged = dict(arxiv=paper, url=f'https://arxiv.org/abs/{paper}', definitions=[], statements=[], skipped=[])
+    names = set()
+    for i in range(total):
+        path = PAPERS / f'{paper}.part{i}.json'
+        try:
+            d = json.loads(path.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError):
+            continue
+        merged.setdefault('title', d.get('title'))
+        merged['definitions'] += d.get('definitions') or []
+        skipped = d.get('skipped')
+        merged['skipped'] += skipped if isinstance(skipped, list) else ([skipped] if skipped else [])
+        for st in d.get('statements') or []:
+            if st.get('name') and st['name'] not in names:
+                names.add(st['name'])
+                merged['statements'].append(st)
+    (PAPERS / f'{paper}.json').write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding='utf-8')
+    for i in range(total):
+        (PAPERS / f'{paper}.part{i}.json').unlink(missing_ok=True)
 
 
 def prefix_for(paper):
@@ -108,6 +166,17 @@ def _checked(task, body):
 
 PAIRS = DATA / 'staging' / 'audit_pairs.json'
 
+# 先不叫 agent：多数“两版不同哈希”只是写法差异，常用自动化策略几秒就能证等价。
+# 每个分支以 done 结尾：simp_all 有进展但没证完时要换下一个分支，而不是带着剩余目标失败。
+CHEAP_EQUIV = '''by
+  first
+  | exact Iff.rfl
+  | (constructor <;> intro h <;> intros <;> simp_all <;> done)
+  | (constructor <;> intro h <;> intros <;> grind <;> done)
+  | (constructor <;> intro h <;> intros <;> aesop <;> done)
+  | (constructor <;> intro h <;> intros <;> simp_all [and_comm, and_left_comm, or_comm, mul_comm, add_comm, ne_comm] <;> done)
+  | (constructor <;> intro h <;> intros <;> (try simp_all) <;> grind <;> done)'''
+
 
 def _pairs():
     return json.loads(PAIRS.read_text(encoding='utf-8')) if PAIRS.exists() else {}
@@ -132,8 +201,10 @@ def _compare(original, twin):
 class PaperAudit(Scheduler):
     """在调度器上加三种工作项。工作项放在一个共享队列里，前一步完成后把下一步放进去。"""
 
-    def run_audit(self, papers, propose=True):
+    def run_audit(self, papers, propose=True, parts=1):
         self.propose = propose
+        self.parts = max(1, parts)
+        self.parts_left = {}
         self.queue = [('formalise', p) for p in papers]
         self.busy = 0
         self.file_lock = __import__('threading').Lock()
@@ -167,6 +238,7 @@ class PaperAudit(Scheduler):
             try:
                 if self._may_start():
                     getattr(self, '_' + item[0])(agent, *item[1:])
+                    self._release_memory_slot()  # 做完了：它的内存要么已经释放、要么已经算进空闲读数，退回预留
             finally:
                 with self.lock:
                     self.busy -= 1
@@ -176,12 +248,55 @@ class PaperAudit(Scheduler):
         text = TEXTS / f'{paper}.txt'
         worklist = PAPERS / f'{paper}.json'
         began = time.time()
+        if not worklist.exists() and getattr(self, 'parts', 1) > 1:
+            # 分段并行：每段一个 agent，各写一份部分清单，最后一段做完时合并
+            ranges = split_lines(text.read_text(encoding='utf-8'), self.parts)
+            with self.lock:
+                self.parts_left[paper] = len(ranges)
+            self._push(*[('formalise_part', paper, i, a, b, len(ranges)) for i, (a, b) in enumerate(ranges)])
+            return
         if not worklist.exists():
             prompt = FORMALISE_PROMPT.format(root=ROOT, agent=agent, text=text, paper=paper, worklist=worklist,
                                              prefix=prefix_for(paper), forge=FORGE, scratch=self.scratch / agent)
             code, message, used, slow = self._invoke(prompt, agent)
         else:
             code, message, used, slow = 0, 'worklist already exists', 0, False
+        self._after_worklist(agent, paper, code, message, used, slow, began)
+
+    def _formalise_part(self, agent, paper, index, first, last, total):
+        part = PAPERS / f'{paper}.part{index}.json'
+        began = time.time()
+        if not part.exists():
+            prompt = FORMALISE_PROMPT.format(root=ROOT, agent=agent, text=TEXTS / f'{paper}.txt', paper=paper, worklist=part,
+                                             prefix=f'{prefix_for(paper)}', forge=FORGE, scratch=self.scratch / agent)
+            prompt += PART_NOTE.format(first=first, last=last, index=index, total=total,
+                                       prefix=prefix_for(paper))
+            code, message, used, slow = self._invoke(prompt, agent)
+        else:
+            code, message, used, slow = 0, 'part already exists', 0, False
+        n = 0
+        try:
+            n = len(json.loads(part.read_text(encoding='utf-8')).get('statements', [])) if part.exists() else 0
+        except json.JSONDecodeError:
+            pass
+        self._record(dict(mode='audit-formalise-part', task=f'{paper}#{index}', worker=agent, outcome=f'{n} statements',
+                          progress=bool(n), seconds=round(time.time() - began), tokens=used, exit=code, timed_out=slow,
+                          message=message[-500:]))
+        with self.lock:
+            self.parts_left[paper] -= 1
+            done = self.parts_left[paper] == 0
+        if not done:
+            return
+        missing = [i for i in range(total) if not (PAPERS / f'{paper}.part{i}.json').exists()]
+        if missing:  # 有段失败：不合并，留着已完成的段，重跑时只补缺的段
+            self._record(dict(mode='audit-formalise', task=paper, worker=agent, outcome=f'parts missing: {missing}',
+                              progress=False, seconds=0, tokens=0, exit=0, timed_out=False, message='not merged'))
+            return
+        merge_parts(paper, total)
+        self._after_worklist(agent, paper, 0, 'merged parts', 0, False, time.time())
+
+    def _after_worklist(self, agent, paper, code, message, used, slow, began):
+        worklist = PAPERS / f'{paper}.json'
         statements = []
         if worklist.exists():
             try:
@@ -256,9 +371,21 @@ class PaperAudit(Scheduler):
         proof = self.scratch / agent / f'{eq}.lean'
         proof.unlink(missing_ok=True)
         task = equiv_task(eq, a, b)
+        began = time.time()
+        cheap = f"theorem {eq} : {task['statement'][2:]} := {CHEAP_EQUIV}"
+        from .verify import check_submission
+        # 直接查一次、不持库锁重查：这一步多半不通过，持锁重查会让每对命题都在入库锁后面排队
+        if not self.dry_run and check_submission(task, cheap)['ok']:
+            self._update(paper, name, verdict='equivalent', equivalence_proof=cheap, note='tactic-only')
+            self._record(dict(mode='audit-equiv', task=name, worker=agent, outcome='equivalent', progress=True,
+                              seconds=round(time.time() - began), tokens=0, exit=0, timed_out=False, message='tactic-only'))
+            self._accept(paper, name)
+            return
         prompt = EQUIV_PROMPT.format(root=ROOT, agent=agent, a=a, b=b, proof=proof, name=eq,
                                      closed=task['statement'][2:], forge=FORGE)
-        began = time.time()
+        if (item.get('fidelity') or {}).get('verdict') == 'unknown':
+            # 第二次尝试：agent 命令可以据此换一个模型（两家模型擅长的难题不同）
+            prompt += SECOND_EQUIV_NOTE
         code, message, used, slow = self._invoke(prompt, agent)
         verdict, reason = 'unknown', message[-300:]
         if proof.exists():
