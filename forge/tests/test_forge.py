@@ -1608,6 +1608,37 @@ class AuditTests(unittest.TestCase):
         merged = json.loads((root / 'papers' / 'p.json').read_text())
         self.assertEqual(sorted(s['name'] for s in merged['statements']), ['xp_s0', 'xp_s1'])
 
+    def test_prompts_ask_for_implicit_assumptions_and_the_twin_keeps_them(self):
+        import re
+        from forge import audit
+        self.assertIn('implicit_assumptions', audit.FORMALISE_PROMPT)
+        self.assertIn('q/2 means q even', audit.FORMALISE_PROMPT)
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / 'papers').mkdir(); (root / 'texts').mkdir()
+        (root / 'papers' / 'p.json').write_text(json.dumps(dict(definitions=[], statements=[
+            dict(name='x_a', label='Thm 1', original='claim', lean='(q : ℕ) (hq : Even q) : q = q')])))
+        with mock.patch.object(audit, 'PAPERS', root / 'papers'), mock.patch.object(audit, 'TEXTS', root / 'texts'), \
+             mock.patch('forge.scheduler.RUNS', root / 'runs'), mock.patch('forge.scheduler.DATA', root):
+            runner = audit.PaperAudit('t-assume', workers=1, max_tasks=10, dry_run=True)
+            runner.scratch = root / 'scratch'
+            import threading
+            runner.file_lock = threading.Lock()
+            def invoke(prompt, agent, effort=None):
+                self.assertIn('q/2 means q even', prompt)
+                out = Path(re.search(r'one line `<binders> : <conclusion>` to (\S+)\.', prompt).group(1))
+                listed = Path(re.search(r'where it comes from, in (\S+)\.', prompt).group(1))
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text('(q : ℕ) (hq : Even q) : q = q')
+                listed.write_text('- q even (the formula uses q/2)\n')
+                return 0, 'ok', 1, False
+            runner._invoke = invoke
+            runner._after_compare = lambda *a: None
+            with mock.patch.object(audit, '_compare', return_value='same'):
+                runner._twin('w', 'p', 'x_a')
+        fid = json.loads((root / 'papers' / 'p.json').read_text())['statements'][0]['fidelity']
+        self.assertEqual(fid['twin_assumptions'], ['q even (the formula uses q/2)'])
+
     def test_a_statement_rejected_during_a_library_rebuild_is_retried_under_the_lock(self):
         from forge import audit, library
         calls = []

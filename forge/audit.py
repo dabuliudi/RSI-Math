@@ -32,7 +32,8 @@ Format (JSON):
 {{"arxiv": "{paper}", "title": "...", "url": "https://arxiv.org/abs/{paper}", "auditor": "{agent}",
   "definitions": [{{"name": "...", "lean": "<the def>", "notes": "..."}}],
   "statements": [{{"label": "Theorem 2.1", "name": "{prefix}thm2_1", "original": "<the claim, copied from the paper>",
-                   "lean": "<binders> : <conclusion>", "notes": "<how you interpreted it>"}}],
+                   "lean": "<binders> : <conclusion>", "notes": "<how you interpreted it>",
+                   "implicit_assumptions": ["<condition the paper takes for granted> (<where it comes from>)"]}}],
   "skipped": [{{"label": "Remark 3.2", "reason": "..."}}]}}
 Rules:
 - Cover every claim, with no upper limit: all theorems, propositions, lemmas and corollaries, and also the checkable
@@ -43,6 +44,13 @@ Rules:
 - Every name starts with `{prefix}`. "original" must be the paper's own wording (LaTeX allowed), not a paraphrase.
 - Formalise exactly what is printed, including hypotheses. Do not fix the paper; if it looks wrong, formalise it as
   printed and say so in notes.
+- Implicit assumptions: papers leave conditions unstated that their formulas or setting need. For each statement list
+  them in "implicit_assumptions" and ALSO put them in the Lean statement as hypotheses: global conventions
+  ("throughout", "we always assume", notation sections, the section's setting), divisibility (q/2 means q even),
+  non-zero denominators, positive dimension / length / exponent, a prime exponent >= 1, the characteristic (0 or odd
+  when the paper divides by 2 or works over the reals), non-degenerate / non-trivial / non-empty objects. Each entry says
+  where it comes from (a quoted sentence or the formula that needs it); do not add a condition the paper does not
+  intend. A claim that is false only in such a degenerate case is a formalisation gap, not a paper error.
 - If a statement needs a new definition, add it with `{forge} define <name> <file> --agent {agent}` (file containing one
   `def`; write it under {scratch}). Prefer Mathlib's existing notions; check with `{forge} lookup "<fragment>"`.
 - Check every statement typechecks: `{forge} check-statement "<binders> : <conclusion>"`.
@@ -62,7 +70,10 @@ Library definitions made for this paper (use them where the paper uses that noti
 {definitions}
 
 Write the statement as one line `<binders> : <conclusion>` to {out}. Formalise exactly what is printed, with all
-hypotheses (including standing assumptions stated earlier in the paper). Check it with
+hypotheses (including standing assumptions stated earlier in the paper). Also include the conditions the paper takes
+for granted without stating them in the claim: divisibility (q/2 means q even), non-zero denominators, positive
+dimension / length / exponent, the characteristic (0 or odd when the paper divides by 2), non-degenerate / non-trivial /
+non-empty objects. List each such condition, one per line with where it comes from, in {assumptions}. Check it with
 `{forge} check-statement "<binders> : <conclusion>"` until it typechecks. Do not prove it. Do not edit other files.
 End with one line: RESULT: written.
 '''
@@ -335,14 +346,19 @@ class PaperAudit(Scheduler):
         data, item = self._statement(paper, name)
         out = self.scratch / agent / f'{name}.twin.txt'
         out.unlink(missing_ok=True)
+        assumptions = self.scratch / agent / f'{name}.assumptions.txt'
+        assumptions.unlink(missing_ok=True)
         defs = '\n'.join(f'- {d["name"]}: {d.get("notes", "")}' for d in data.get('definitions', [])) or '(none)'
         prompt = TWIN_PROMPT.format(root=ROOT, agent=agent, text=TEXTS / f'{paper}.txt', label=item.get('label', ''),
-                                    original=item.get('original', ''), definitions=defs, forge=FORGE, out=out)
+                                    original=item.get('original', ''), definitions=defs, forge=FORGE, out=out,
+                                    assumptions=assumptions)
         began = time.time()
         code, message, used, slow = self._invoke(prompt, agent, effort='high')
         twin = out.read_text(encoding='utf-8').strip() if out.exists() else ''
         verdict = _compare(item['lean'], twin) if twin else 'no_twin'
-        self._update(paper, name, twin=twin, twin_by=agent, verdict=verdict)
+        listed = assumptions.read_text(encoding='utf-8').strip() if assumptions.exists() else ''
+        self._update(paper, name, twin=twin, twin_by=agent, verdict=verdict,
+                     twin_assumptions=[l.strip('- ').strip() for l in listed.splitlines() if l.strip()])
         self._record(dict(mode='audit-twin', task=name, worker=agent, outcome=verdict, progress=bool(twin),
                           seconds=round(time.time() - began), tokens=used, exit=code, timed_out=slow, message=message[-500:]))
         self._after_compare(paper, name, verdict)
