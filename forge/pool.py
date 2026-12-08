@@ -204,7 +204,12 @@ def remove(ref):
 
 # ---- 领取：GitHub issue 当登记簿 ----
 def _gh(*args):
-    out = subprocess.run(['gh', *args], capture_output=True, text=True, timeout=60)
+    try:
+        out = subprocess.run(['gh', *args], capture_output=True, text=True, timeout=60)
+    except FileNotFoundError:
+        raise RuntimeError('没装 gh：见 https://cli.github.com ，装好后运行 gh auth login') from None
+    except subprocess.TimeoutExpired:
+        raise RuntimeError('gh 60 秒没响应，检查网络') from None
     if out.returncode:
         raise RuntimeError(out.stderr.strip() or 'gh 失败：先装 gh 并运行 gh auth login')
     return out.stdout
@@ -219,9 +224,10 @@ def _parse_time(text):
 
 
 def active_claims(now=None):
-    """{编号: 领取}：标题 `claim <编号>`、开着、24 小时内的 issue。同一篇多人领，取最早的。"""
+    """{编号: 领取}：标题 `claim <编号>`、开着、24 小时内的 issue。同一篇多人领，取最早的。
+    不用 --search：搜索索引要滞后几秒，刚开的领取会看不见，两人可能同时领到同一篇。"""
     now = now or datetime.now(timezone.utc)
-    issues = json.loads(_gh('issue', 'list', '-R', REPO, '--state', 'open', '--search', 'claim in:title',
+    issues = json.loads(_gh('issue', 'list', '-R', REPO, '--state', 'open',
                             '--limit', '1000', '--json', 'number,title,author,createdAt,url'))
     claims = {}
     for issue in sorted(issues, key=lambda i: (i['createdAt'], i['number'])):
@@ -232,7 +238,7 @@ def active_claims(now=None):
         expires = created + timedelta(hours=CLAIM_HOURS)
         if expires <= now or match.group(1) in claims:
             continue
-        claims[match.group(1)] = dict(by=issue['author']['login'], number=issue['number'], url=issue['url'],
+        claims[match.group(1)] = dict(by=(issue.get('author') or {}).get('login') or 'ghost', number=issue['number'], url=issue['url'],
                                       created=issue['createdAt'], expires=expires.strftime('%Y-%m-%dT%H:%M:%SZ'))
     return claims
 
@@ -247,11 +253,15 @@ def claim(ref=None):
     """领一篇；不给编号就领最早加入、还没人领的那篇。"""
     me = whoami()
     claims = active_claims()
-    mine = sorted(p for p, c in claims.items() if c['by'] == me and not worklist(p))
+    for p, c in list(claims.items()):
+        if c['by'] == me and worklist(p):  # 体检已入库：关掉自己的领取 issue，不占名额
+            _gh('issue', 'close', str(c['number']), '-R', REPO, '--comment', f'命题清单 forge/data/papers/{p}.json 已入库，领取结束。')
+            del claims[p]
+    mine = sorted(p for p, c in claims.items() if c['by'] == me)
     if ref is None:
         free = entries('queued', claims=claims)
         if not free:
-            return dict(ok=False, reason='empty', detail='论文池里没有可以领的论文了；可以用 forge pool add 加')
+            return dict(ok=False, reason='empty', detail='本地论文池里没有可以领的论文了；先 git pull 拉别人新加的，或用 forge pool add 加')
         paper = free[0]['arxiv']
     else:
         try:
@@ -265,7 +275,7 @@ def claim(ref=None):
         return dict(ok=False, paper=paper, reason='claimed', detail=f'{c["by"]} 已领，{c["expires"]} 过期：{c["url"]}')
     record = _load(POOL / f'{paper}.json') if (POOL / f'{paper}.json').exists() else None
     if record is None:
-        return dict(ok=False, paper=paper, reason='not_in_pool', detail='论文池里没有这篇（或文件损坏）；先 forge pool add')
+        return dict(ok=False, paper=paper, reason='not_in_pool', detail='本地论文池里没有这篇（或文件损坏）。别人刚加的要先 git pull 拉到本地；没人加过就先 forge pool add')
     found = worklist(paper)
     if found:
         return dict(ok=False, paper=paper, reason='audited', detail=f'已体检过，见 forge/data/papers/{found.name}')
@@ -279,8 +289,10 @@ def claim(ref=None):
     if winner and winner['by'] != me:
         _gh('issue', 'close', url, '-R', REPO, '--comment', f'{winner["by"]} 先领了（{winner["url"]}），这条作废。')
         return dict(ok=False, paper=paper, reason='claimed', detail=f'{winner["by"]} 比你早一步：{winner["url"]}')
+    number = url.rstrip('/').rsplit('/', 1)[-1]
     return dict(ok=True, paper=paper, issue=url, expires=(winner or {}).get('expires'),
-                next=f'forge audit-papers {paper} --run <名字>，体检完把 forge/data/papers/{paper}.json 开 PR 提交')
+                next=f'forge audit-papers {paper} --run <名字>，体检完把 forge/data/papers/{paper}.json 开 PR 提交，'
+                     f'PR 描述里写 Closes #{number}')
 
 
 def release(ref):

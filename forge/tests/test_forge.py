@@ -1632,6 +1632,7 @@ class PoolClaimTests(unittest.TestCase):
         (root / 'papers').mkdir()
         self.pool, self.root, self.issues, self.me = pool, root, [], 'alice'
         self.clock = 0
+        self.real_gh = pool._gh
         patcher = mock.patch.object(pool, '_gh', side_effect=self.fake_gh)
         patcher.start(); self.addCleanup(patcher.stop)
         for paper in ('2611.00001', '2611.00002', '2611.00003', '2611.00004', '2611.00005'):
@@ -1653,6 +1654,7 @@ class PoolClaimTests(unittest.TestCase):
         if args[:2] == ('api', 'user'):
             return self.me + '\n'
         if args[:2] == ('issue', 'list'):
+            assert '--search' not in args, '搜索索引滞后，不能用 --search 查领取'
             return json.dumps([i for i in self.issues if i['state'] == 'open'])
         if args[:2] == ('issue', 'create'):
             return self.open_issue(args[args.index('--title') + 1], self.me) + '\n'
@@ -1685,7 +1687,27 @@ class PoolClaimTests(unittest.TestCase):
             self.assertTrue(self.pool.claim()['ok'])
         self.assertEqual(self.pool.claim()['reason'], 'limit')
         (self.root / 'papers' / '2611.00001.json').write_text('{}')
-        self.assertTrue(self.pool.claim()['ok'])
+        result = self.pool.claim()
+        self.assertTrue(result['ok'])
+        self.assertIn('Closes #4', result['next'])
+        self.assertEqual([i['state'] for i in self.issues if i['title'] == 'claim 2611.00001'], ['closed'])
+
+    def test_null_author_and_missing_gh(self):
+        self.open_issue('claim 2611.00001', 'bob')
+        self.issues[-1]['author'] = None
+        self.assertEqual(self.pool.active_claims()['2611.00001']['by'], 'ghost')
+        patcher_gh = mock.patch.object(self.pool, '_gh', self.real_gh)
+        patcher_gh.start(); self.addCleanup(patcher_gh.stop)
+        with mock.patch('forge.pool.subprocess.run', side_effect=FileNotFoundError('gh')):
+            with self.assertRaisesRegex(RuntimeError, '没装 gh'):
+                self.pool.whoami()
+        import subprocess as sp
+        with mock.patch('forge.pool.subprocess.run', side_effect=sp.TimeoutExpired('gh', 60)):
+            with self.assertRaisesRegex(RuntimeError, '60 秒'):
+                self.pool.active_claims()
+
+    def test_not_in_pool_says_git_pull(self):
+        self.assertIn('git pull', self.pool.claim('2612.00009')['detail'])
 
     def test_lost_race_closes_own_issue(self):
         real = self.fake_gh
