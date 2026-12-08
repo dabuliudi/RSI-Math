@@ -1573,6 +1573,50 @@ class PoolTests(unittest.TestCase):
         self.assertTrue(self.pool.remove('2611.00004')['ok'])
         self.assertEqual(self.pool.remove('2611.00004')['reason'], 'not_in_pool')
 
+    def test_versioned_worklist_counts_as_audited(self):
+        self.pool.add('2611.00006', by='erin', check_remote=False)
+        (self.root / 'papers' / '2611.00006v1.json').write_text('{}')
+        self.assertEqual(self.pool.entries('queued'), [])
+        self.assertEqual([e['arxiv'] for e in self.pool.entries('audited')], ['2611.00006'])
+
+    def test_offline_warning_says_offline(self):
+        result = self.pool.add('2611.00007', by='fay', check_remote=False)
+        self.assertIn('--offline', result['warning'])
+        self.assertNotIn('断网', result['warning'])
+        with mock.patch.object(self.pool, 'in_deepmind', return_value=False):
+            self.assertNotIn('warning', self.pool.add('2611.00008', by='fay'))
+
+    def test_unchecked_entries_are_rechecked_before_audit(self):
+        for paper in ('2611.00009', '2611.00010', '2611.00011'):
+            self.pool.add(paper, by='gus', check_remote=False)
+        answers = {'2611.00009': True, '2611.00010': False, '2611.00011': None}
+        with mock.patch.object(self.pool, 'in_deepmind', side_effect=answers.get) as remote:
+            ids, skipped = self.pool.ready_for_audit()
+        self.assertEqual(ids, ['2611.00010', '2611.00011'])
+        self.assertEqual([s['paper'] for s in skipped], ['2611.00009'])
+        checked = {e['arxiv']: e['deepmind_checked'] for e in self.pool.entries()}
+        self.assertEqual(checked, {'2611.00009': False, '2611.00010': True, '2611.00011': False})
+        with mock.patch.object(self.pool, 'in_deepmind', return_value=None) as remote:
+            self.pool.ready_for_audit()
+        self.assertEqual(sorted(c.args[0] for c in remote.call_args_list), ['2611.00009', '2611.00011'])
+
+    def test_broken_file_does_not_break_the_pool(self):
+        self.pool.add('2611.00012', by='hal', check_remote=False)
+        (self.root / 'pool' / '2611.00013.json').write_text('<<<<<<< HEAD\n{"arxiv": "2611.00013"}\n=======\n')
+        rows = {e['arxiv']: e['status'] for e in self.pool.entries()}
+        self.assertEqual(rows, {'2611.00012': 'queued', '2611.00013': 'broken'})
+        self.assertEqual([e['arxiv'] for e in self.pool.entries('queued')], ['2611.00012'])
+        again = self.pool.add('2611.00013', check_remote=False)
+        self.assertEqual(again['reason'], 'in_pool')
+        self.assertIn('损坏', again['detail'])
+
+    def test_no_html_is_recorded(self):
+        self.pool.add('2611.00014', by='ivy', check_remote=False)
+        self.pool.mark_no_html(['2611.00014', '2611.99999'])
+        [entry] = self.pool.entries()
+        self.assertIn('no_html_at', entry)
+        self.assertEqual(entry['status'], 'queued')
+
 
 class LockTests(unittest.TestCase):
     def test_lock_is_reentrant_in_one_thread(self):

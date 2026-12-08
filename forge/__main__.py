@@ -142,7 +142,7 @@ def main(argv=None):
     q.add_argument('--note', default='', help='为什么值得审，例如"表 2 的数值可疑"')
     q.add_argument('--by', help='加入人（默认 git user.name）')
     q.add_argument('--offline', action='store_true', help='不联网查 DeepMind formal-papers')
-    q = pool_sub.add_parser('list', help='列出池里的论文'); q.add_argument('--status', choices=['queued', 'audited'])
+    q = pool_sub.add_parser('list', help='列出池里的论文'); q.add_argument('--status', choices=['queued', 'audited', 'broken'])
     q = pool_sub.add_parser('remove', help='从池里移除一篇'); q.add_argument('paper')
     p = sub.add_parser('portfolio', help='组合拆解：每道难题拆成 K 张引理 DAG，各组并行证子引理，先拼完整的算解出')
     p.add_argument('--run', required=True); p.add_argument('--bench', required=True)
@@ -342,13 +342,21 @@ def main(argv=None):
         emit(equiv_check(args.name, args.file))
     elif args.command == 'audit-papers':
         from .audit import PaperAudit, fetch
-        if args.papers == 'pool':
-            from .pool import entries
-            ids = [e['arxiv'] for e in entries('queued')]
+        from_pool = args.papers == 'pool'
+        if from_pool:
+            from .pool import mark_no_html, ready_for_audit
+            ids, skipped = ready_for_audit()
+            for s in skipped:
+                print(f'跳过 {s["paper"]}：DeepMind formal-papers 已整篇形式化 {s["detail"]}', flush=True)
         else:
             ids = Path(args.papers).read_text().split() if Path(args.papers).exists() else args.papers.split(',')
         ready = [p for p in ids if fetch(p)]
         print(f'有 HTML 全文的论文 {len(ready)}/{len(ids)}：{",".join(ready)}', flush=True)
+        missing = [p for p in ids if p not in ready]
+        if missing:
+            print(f'没有 HTML 全文、这次跳过：{",".join(missing)}', flush=True)
+            if from_pool and not args.dry_run:
+                mark_no_html(missing)
         runner = PaperAudit(args.run, workers=args.workers, max_tasks=100000, budget_minutes=args.budget_minutes,
                             task_minutes=args.task_minutes, max_failures=max(8, len(ready)), effort=args.effort,
                             dry_run=args.dry_run, min_free_memory=args.min_free_memory)
