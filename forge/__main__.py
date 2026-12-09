@@ -351,7 +351,14 @@ def main(argv=None):
             for p in skipped:
                 print(f'没有 HTML 全文、不领：{p}', flush=True)
             for p in new:
-                print(f'{"（dry-run 不领）" if args.dry_run else "领取"} {p}' + ('' if args.dry_run else f'：{desk.claim(p)}'), flush=True)
+                if args.dry_run:
+                    print(f'（dry-run 不领）{p}', flush=True); continue
+                try:
+                    print(f'领取 {p}：{desk.claim(p)}', flush=True)
+                except RuntimeError as error:  # 领到一半失败：只体检已经领到的，没领到的不碰
+                    print(f'领取 {p} 失败（{error}），这次不再领新的', flush=True)
+                    ready = ready[:ready.index(p)]
+                    break
             print(f'这次体检：{",".join(ready) or "无"}', flush=True)
         else:
             ids = Path(args.papers).read_text().split() if Path(args.papers).exists() else args.papers.split(',')

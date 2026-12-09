@@ -6,8 +6,6 @@
 
 论文从[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)领（`forge desk tasks` / `forge audit-papers desk`），本仓库不再有自己的论文池；推荐论文也去审计台。
 
-论文从[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)领（`forge desk tasks` / `forge audit-papers desk`），本仓库不再有自己的论文池；推荐论文也去审计台。
-
 ## 开发流程
 
 按 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) 做。要点：
