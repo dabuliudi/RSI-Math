@@ -3,6 +3,8 @@ import contextlib
 import hashlib
 import json
 import os
+import shlex
+import sys
 import tempfile
 import threading
 import time
@@ -128,6 +130,19 @@ class QueueTests(unittest.TestCase):
         self.assertTrue(tasks.retire('alpha', 'owner', '命题有误')['ok'])
         self.assertEqual(tasks.load('alpha')[1]['status'], 'retired')
 
+    def test_a_task_released_during_the_check_does_not_stay_open_after_submit(self):
+        self._task('alpha')
+        tasks.claim('owner')
+        def check(task, body, disproof=False):
+            tasks.release('alpha', 'owner', '调度器在校验期间代为归还')  # 例如进程被停、领取被回收
+            return dict(ok=True, kind='proved', hash='h', helper_info={}, library_deps=[])
+        with mock.patch.object(tasks, 'check_submission', side_effect=check), \
+             mock.patch.object(tasks.library, 'commit', return_value=dict(ok=True, entry=dict(name='alpha'))), \
+             mock.patch.object(tasks.bench, 'reserved', return_value={}):
+            self.assertTrue(tasks.submit('alpha', 'theorem alpha : True := trivial\n', 'owner')['ok'])
+        self.assertEqual(tasks.load('alpha')[0], 'done')
+        self.assertIsNone(tasks.claim('again'))
+
     def test_prefix_filter_and_queue_listing(self):
         self._task('ab_one')
         self._task('r3_one')
@@ -151,6 +166,68 @@ class QueueTests(unittest.TestCase):
                                 sketches=[dict(children=[dict(task='child')])]))
         self.assertEqual(tasks.claim('a')['name'], 'child')
         self.assertIsNone(tasks.claim('b'))  # 子任务还在进行，父任务不发出
+
+    def test_all_tasks_skips_files_locked_during_rename(self):
+        self._task('alpha')
+        self._task('beta')
+        orig_read = Path.read_text
+
+        def flaky_read(path, *args, **kwargs):
+            if path.name == 'alpha.json':
+                raise PermissionError('locked during concurrent rename')
+            return orig_read(path, *args, **kwargs)
+
+        with mock.patch.object(Path, 'read_text', flaky_read), mock.patch.object(tasks.os, 'name', 'nt'):
+            self.assertEqual([t['name'] for t in tasks.all_tasks('open')], ['beta'])
+        with mock.patch.object(Path, 'read_text', flaky_read), mock.patch.object(tasks.os, 'name', 'posix'):
+            with self.assertRaises(PermissionError):
+                tasks.all_tasks('open')
+
+    def test_save_retries_transient_permission_error_and_cleans_tmp_on_failure(self):
+        orig_replace = os.replace
+        calls = [0]
+
+        def flaky_replace(src, dst):
+            calls[0] += 1
+            if calls[0] < 3:
+                raise PermissionError('transient lock')
+            return orig_replace(src, dst)
+
+        with mock.patch.object(tasks.os, 'name', 'nt'), mock.patch.object(tasks.os, 'replace', flaky_replace), \
+                mock.patch.object(tasks.time, 'sleep'):
+            self._task('retried')
+        self.assertEqual(calls[0], 3)
+        self.assertEqual(tasks.load('retried')[0], 'open')
+
+        with mock.patch.object(tasks.os, 'name', 'nt'), mock.patch.object(tasks.os, 'replace', side_effect=PermissionError('stuck')), \
+                mock.patch.object(tasks.time, 'sleep'):
+            with self.assertRaises(PermissionError):
+                self._task('doomed')
+        self.assertEqual(list((tasks.TASKS / 'open').glob('doomed.*.tmp')), [])
+
+    def test_claim_lock_retries_contention_and_propagates_other_oserror(self):
+        import errno
+        import types
+        calls = [0]
+
+        def flaky_lock(fd, mode, nbytes):
+            calls[0] += 1
+            if mode == 2 and calls[0] < 3:
+                raise OSError(errno.EACCES, 'busy')
+
+        fake_msvcrt = types.SimpleNamespace(LK_NBLCK=2, LK_UNLCK=0, locking=flaky_lock)
+        with mock.patch.object(tasks.os, 'name', 'nt'), mock.patch.dict(sys.modules, {'msvcrt': fake_msvcrt}), \
+                mock.patch.object(tasks.time, 'sleep'):
+            with tasks._claim_locked():
+                pass
+        self.assertEqual(calls[0], 4)  # 2 retries + 1 lock + 1 unlock
+
+        bad_msvcrt = types.SimpleNamespace(LK_NBLCK=2, LK_UNLCK=0, locking=mock.Mock(side_effect=OSError(errno.EINVAL, 'bad')))
+        with mock.patch.object(tasks.os, 'name', 'nt'), mock.patch.dict(sys.modules, {'msvcrt': bad_msvcrt}):
+            with self.assertRaises(OSError) as caught:
+                with tasks._claim_locked():
+                    pass
+        self.assertEqual(caught.exception.errno, errno.EINVAL)
 
 
 class InsightTests(unittest.TestCase):
@@ -657,6 +734,239 @@ with mock.patch.object(library, 'lake_build', side_effect=hang):
             verify.triage('t', ': 1 = 1')
             self.assertFalse(any(l.startswith('vac:') for l in ran['labels']))
 
+    def test_ladder_run_rejects_all_probes_on_preamble_postamble_or_global_error(self):
+        from forge import leanrun, verify
+        probes = [('vac:omega', '(n : ℕ) (h : 2 ≤ n) : False', 'omega'),
+                  ('vac:simp_all', '(n : ℕ) (h : 2 ≤ n) : False', 'simp_all')]
+
+        def _sentinel_msg(source, nonce, **overrides):
+            lines = source.splitlines()
+            self.assertIn('theorem _forge_ladder_done : _root_.True := _root_.True.intro', lines)
+            info_line = lines.index(f'#forge_info "{nonce}" ForgeTriage._forge_ladder_done') + 1
+            payload = dict(nonce=nonce, name='ForgeTriage._forge_ladder_done', kind='theorem', axioms=[], deps=[])
+            payload.update(overrides)
+            return dict(severity='information', line=info_line, column=0, data='FORGE_INFO ' + json.dumps(payload))
+
+        def import_error(source, timeout=180, nonce=None, keep=False):
+            msgs = [dict(severity='error', line=2, column=0, data="failed to read file 'IndepFun.olean.private'")]
+            return leanrun.Result(1, msgs, '', 0.1, False, nonce)
+
+        with mock.patch.object(verify, 'run_source', side_effect=import_error):
+            passed, _, inconclusive = verify._ladder_run('(n : ℕ) : True', probes, 60)
+            self.assertEqual(passed, set())
+            self.assertTrue(inconclusive)
+            passed_n, _, inconclusive_n, deps = verify._ladder_run('(n : ℕ) : True', probes, 60, named=True)
+            self.assertEqual(passed_n, set())
+            self.assertTrue(inconclusive_n)
+            self.assertEqual(deps, {})
+
+        # 全局报错（line=0）、哨兵行报错（last_end+1）和 `end ForgeTriage` 报错（未闭合 section），即使哨兵输出了也必须整批拒判
+        for bad_line_fn in (
+            lambda lines: 0,
+            lambda lines: lines.index('theorem _forge_ladder_done : _root_.True := _root_.True.intro') + 1,
+            lambda lines: lines.index('end ForgeTriage') + 1,
+        ):
+            def error_with_sentinel(source, timeout=180, nonce=None, keep=False, _fn=bad_line_fn):
+                lines = source.splitlines()
+                msgs = [dict(severity='error', line=_fn(lines), column=0, data='structural error'),
+                        _sentinel_msg(source, nonce)]
+                return leanrun.Result(1, msgs, '', 0.1, False, nonce)
+
+            with mock.patch.object(verify, 'run_source', side_effect=error_with_sentinel):
+                passed, _, inconclusive = verify._ladder_run('(n : ℕ) : True', probes, 60)
+                self.assertEqual(passed, set())
+                self.assertTrue(inconclusive)
+
+    def test_ladder_run_rejects_all_probes_on_silent_or_mid_file_crash(self):
+        from forge import leanrun, verify
+        probes = [('omega', '(n : ℕ) : n = 0', 'omega'), ('grind', '(n : ℕ) : n = 0', 'grind')]
+
+        def silent_crash(source, timeout=180, nonce=None, keep=False):
+            return leanrun.Result(137, [], '', 0.1, False, nonce)
+
+        with mock.patch.object(verify, 'run_source', side_effect=silent_crash):
+            passed, _, inconclusive = verify._ladder_run('(n : ℕ) : n = 0', probes, 60)
+            self.assertEqual(passed, set())
+            self.assertTrue(inconclusive)
+
+        def mid_file_crash(source, timeout=180, nonce=None, keep=False):
+            # 第一个探针报错后 Lean 异常退出，第二个探针从未执行、哨兵也未输出
+            first_probe_line = next(i for i, line in enumerate(source.splitlines(), 1) if line.startswith('example '))
+            msgs = [dict(severity='error', line=first_probe_line + 1, column=2, data='omega failed')]
+            return leanrun.Result(137, msgs, '', 0.1, False, nonce)
+
+        with mock.patch.object(verify, 'run_source', side_effect=mid_file_crash):
+            passed, _, inconclusive = verify._ladder_run('(n : ℕ) : n = 0', probes, 60)
+            self.assertEqual(passed, set())
+            self.assertTrue(inconclusive)
+
+    def test_ladder_run_validates_sentinel_sorry_warnings_and_named_probes(self):
+        from forge import leanrun, verify
+        probes = [
+            ('vac:omega', '(n : ℕ) (h : n < 0) : False', 'omega'),
+            ('vac:sorry', '(n : ℕ) (h : n < 0) : False', 'aesop'),
+            ('lib:0:missing', '(n : ℕ) : n = n', 'simp_all [Mathlib2.a]'),
+            ('lib:1:err', '(n : ℕ) : n = n', 'grind [Mathlib2.b]'),
+            ('lib:2:badkind', '(n : ℕ) : n = n', 'rfl'),
+            ('lib:3:noaxioms', '(n : ℕ) : n = n', 'rfl'),
+        ]
+
+        def fake_named(source, timeout=180, nonce=None, keep=False):
+            lines = source.splitlines()
+            probe_lines = [i for i, line in enumerate(lines, 1) if line.startswith('theorem probe')]
+            sentinel_info_line = lines.index(f'#forge_info "{nonce}" ForgeTriage._forge_ladder_done') + 1
+            for i in range(len(probes)):
+                self.assertIn(f'#forge_info "{nonce}" ForgeTriage.probe{i}', lines)
+            msgs = [
+                # 探针 3 既有块内报错又有干净 FORGE_INFO，仍必须拒判
+                dict(severity='error', line=probe_lines[3] + 1, column=2, data='grind failed'),
+                dict(severity='information', line=sentinel_info_line - 6, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeTriage.probe0', kind='theorem', axioms=['propext'], deps=['Nat.add_comm']))),
+                dict(severity='information', line=sentinel_info_line - 5, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeTriage.probe1', kind='theorem', axioms=['sorryAx'], deps=[]))),
+                dict(severity='information', line=sentinel_info_line - 3, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeTriage.probe3', kind='theorem', axioms=[], deps=['Mathlib2.b']))),
+                dict(severity='information', line=sentinel_info_line - 2, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeTriage.probe4', kind='axiom', axioms=[], deps=[]))),
+                dict(severity='information', line=sentinel_info_line - 1, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeTriage.probe5', kind='theorem', deps=[]))),
+                dict(severity='information', line=sentinel_info_line, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeTriage._forge_ladder_done', kind='theorem', axioms=[], deps=[]))),
+            ]
+            return leanrun.Result(1, msgs, '', 0.1, False, nonce)
+
+        with mock.patch.object(verify, 'run_source', side_effect=fake_named):
+            passed, _, inconclusive, deps = verify._ladder_run('(n : ℕ) : n = n', probes, 60, named=True)
+        self.assertFalse(inconclusive)
+        self.assertEqual(passed, {'vac:omega'})
+        self.assertEqual(deps['vac:omega'], {'Nat.add_comm'})
+        self.assertEqual(deps['lib:0:missing'], set())
+
+        # 伪造 nonce、带 sorryAx、错误 kind 或缺少 axioms 的哨兵都必须整批拒判
+        for bad_sentinel in (
+            dict(nonce='wrong-nonce', name='ForgeTriage._forge_ladder_done', kind='theorem', axioms=[], deps=[]),
+            dict(name='ForgeTriage._forge_ladder_done', kind='theorem', axioms=['sorryAx'], deps=[]),
+            dict(name='ForgeTriage._forge_ladder_done', kind='axiom', axioms=[], deps=[]),
+            dict(name='ForgeTriage._forge_ladder_done', kind='theorem', deps=[]),
+        ):
+            def bad_sentinel_run(source, timeout=180, nonce=None, keep=False, _bad=bad_sentinel):
+                lines = source.splitlines()
+                info_line = lines.index(f'#forge_info "{nonce}" ForgeTriage._forge_ladder_done') + 1
+                payload = dict(_bad)
+                payload.setdefault('nonce', nonce)
+                return leanrun.Result(0, [dict(severity='information', line=info_line, column=0,
+                                               data='FORGE_INFO ' + json.dumps(payload))], '', 0.1, False, nonce)
+
+            with mock.patch.object(verify, 'run_source', side_effect=bad_sentinel_run):
+                passed, _, inconclusive = verify._ladder_run(': True', [('rfl', ': True', 'rfl')], 60)
+                self.assertEqual(passed, set())
+                self.assertTrue(inconclusive)
+
+        # named=False 正常场景：探针 0 报错、探针 1 带 sorry 警告、探针 2 干净通过且哨兵到位
+        def fake_unnamed(source, timeout=180, nonce=None, keep=False):
+            lines = source.splitlines()
+            probe_lines = [i for i, line in enumerate(lines, 1) if line.startswith('example ')]
+            sentinel_info_line = lines.index(f'#forge_info "{nonce}" ForgeTriage._forge_ladder_done') + 1
+            msgs = [
+                dict(severity='error', line=probe_lines[0] + 1, column=2, data='rfl failed'),
+                dict(severity='warning', line=probe_lines[1], column=0, data="declaration uses 'sorry'"),
+                dict(severity='information', line=sentinel_info_line, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeTriage._forge_ladder_done', kind='theorem', axioms=[], deps=[]))),
+            ]
+            return leanrun.Result(1, msgs, '', 0.1, False, nonce)
+
+        with mock.patch.object(verify, 'run_source', side_effect=fake_unnamed):
+            passed, _, inconclusive = verify._ladder_run(
+                ': True', [('rfl', ': True', 'rfl'), ('exact?', ': True', 'exact?'), ('omega', ': True', 'omega')], 60)
+        self.assertFalse(inconclusive)
+        self.assertEqual(passed, {'omega'})
+        # 空探针列表不调用 Lean
+        with mock.patch.object(verify, 'run_source', side_effect=AssertionError('should not run')):
+            self.assertEqual(verify._ladder_run(': True', [], 60), (set(), {}, False))
+            self.assertEqual(verify._ladder_run(': True', [], 60, named=True), (set(), {}, False, {}))
+
+    def test_triage_does_not_report_false_vacuity_when_relations_import_fails(self):
+        from forge import leanrun, verify
+
+        def fake_run(source, timeout=180, nonce=None, keep=False):
+            lines = source.splitlines()
+            if 'theorem t ' in source:
+                info_line = lines.index(f'#forge_info "{nonce}" ForgeTriage.t') + 1
+                info = json.dumps(dict(nonce=nonce, name='ForgeTriage.t', kind='theorem', type='T', hash='h', axioms=['sorryAx'], deps=[]))
+                return leanrun.Result(0, [dict(severity='information', line=info_line, column=0, data='FORGE_INFO ' + info)], '', 0.1, False, nonce)
+            if 'theorem probe0 ' in source:
+                return leanrun.Result(1, [dict(severity='error', line=2, column=0, data="failed to read file 'x.olean.private'")], '', 0.1, False, nonce)
+            # symbolic / evaluating 正常结束但无一关闭目标
+            sentinel_info_line = lines.index(f'#forge_info "{nonce}" ForgeTriage._forge_ladder_done') + 1
+            msgs = [dict(severity='error', line=i + 1, column=2, data='failed')
+                    for i, line in enumerate(lines, 1) if line.startswith('example ')]
+            msgs.append(dict(severity='information', line=sentinel_info_line, column=0, data='FORGE_INFO ' + json.dumps(
+                dict(nonce=nonce, name='ForgeTriage._forge_ladder_done', kind='theorem', axioms=[], deps=[]))))
+            return leanrun.Result(1, msgs, '', 0.1, False, nonce)
+
+        with mock.patch.object(verify, 'run_source', side_effect=fake_run), \
+                mock.patch('forge.insight.search', return_value=[]):
+            out = verify.triage('t', '(n : ℕ) (h : 2 ≤ n) : ¬ (n ^ 2 = 2)')
+        self.assertTrue(out['valid'])
+        self.assertNotIn('vacuous', out)
+        self.assertIn('relations', out['inconclusive'])
+
+    def test_validate_statements_and_statement_hashes_fail_closed(self):
+        from forge import leanrun, verify
+        with mock.patch.object(verify, 'run_source', side_effect=AssertionError('should not run')):
+            self.assertEqual(verify.validate_statements([]), [])
+            self.assertEqual(verify.statement_hashes([]), [])
+
+        # 导入报错与静默崩溃：validate_statements 不得把命题误判为 None（通过）
+        for result_fn in (
+            lambda s, n: leanrun.Result(1, [dict(severity='error', line=2, column=0, data="failed to read file 'x.olean'")], '', 0.1, False, n),
+            lambda s, n: leanrun.Result(137, [], '', 0.1, False, n),
+        ):
+            with mock.patch.object(verify, 'run_source', side_effect=lambda s, timeout=180, nonce=None, keep=False, _f=result_fn: _f(s, nonce)):
+                problems = verify.validate_statements(['True', '1 = 1'])
+                self.assertEqual(len(problems), 2)
+                self.assertTrue(all(problems))
+                self.assertEqual(verify.statement_hashes([': True', ': 1 = 1']), [None, None])
+
+        # 正常批处理：v0 通过、v1 缺失 FORGE_INFO、v2 块内报错
+        def fake_validate(source, timeout=180, nonce=None, keep=False):
+            lines = source.splitlines()
+            v_lines = [i for i, line in enumerate(lines, 1) if line.startswith('theorem v')]
+            sentinel_line = lines.index(f'#forge_info "{nonce}" ForgeValidate._forge_validate_done') + 1
+            for i in range(3):
+                self.assertIn(f'#forge_info "{nonce}" ForgeValidate.v{i}', lines)
+            msgs = [
+                dict(severity='error', line=v_lines[2], column=0, data='unknown identifier'),
+                dict(severity='information', line=sentinel_line - 3, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeValidate.v0', kind='theorem', axioms=['sorryAx'], deps=[]))),
+                dict(severity='information', line=sentinel_line, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeValidate._forge_validate_done', kind='theorem', axioms=[], deps=[]))),
+            ]
+            return leanrun.Result(1, msgs, '', 0.1, False, nonce)
+
+        with mock.patch.object(verify, 'run_source', side_effect=fake_validate):
+            problems = verify.validate_statements(['True', '1 = 1', 'bad'])
+        self.assertIsNone(problems[0])
+        self.assertIsNotNone(problems[1])
+        self.assertEqual(problems[2], 'unknown identifier')
+
+        # statement_hashes 在 end ForgeBench 报错时即使有 FORGE_INFO 也整批返回 None
+        def fake_hashes_end_err(source, timeout=180, nonce=None, keep=False):
+            lines = source.splitlines()
+            end_line = lines.index('end ForgeBench') + 1
+            sentinel_line = lines.index(f'#forge_info "{nonce}" ForgeBench._forge_bench_done') + 1
+            msgs = [
+                dict(severity='error', line=end_line, column=0, data="expected 'ForgeBench'"),
+                dict(severity='information', line=sentinel_line - 1, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeBench.b0', kind='theorem', hash='h0', axioms=['sorryAx'], deps=[]))),
+                dict(severity='information', line=sentinel_line, column=0, data='FORGE_INFO ' + json.dumps(
+                    dict(nonce=nonce, name='ForgeBench._forge_bench_done', kind='theorem', axioms=[], deps=[]))),
+            ]
+            return leanrun.Result(1, msgs, '', 0.1, False, nonce)
+
+        with mock.patch.object(verify, 'run_source', side_effect=fake_hashes_end_err):
+            self.assertEqual(verify.statement_hashes([': True']), [None])
+
 
 class ImporterTests(unittest.TestCase):
     def test_big_operator_bodies_keep_their_old_scope(self):
@@ -852,7 +1162,7 @@ class SchedulerTests(unittest.TestCase):
 
     def test_invoke_creates_its_scratch_directory(self):
         # 事故：并行修复给每个分片建了新的调度器，临时目录不存在，Codex 写不了最后一条消息就直接退出
-        s = self.scheduler.Scheduler('fresh-dir', workers=1, agent_cmd='true')
+        s = self.scheduler.Scheduler('fresh-dir', workers=1, agent_cmd=f'{shlex.quote(Path(sys.executable).as_posix())} -c pass')
         self.assertFalse(s.scratch.exists())
         code, _, _, _ = s._invoke('hello', 'worker')
         self.assertEqual(code, 0)
@@ -861,6 +1171,11 @@ class SchedulerTests(unittest.TestCase):
     def test_token_count_is_read_from_agent_output(self):
         self.assertEqual(self.scheduler._tokens('...\ntokens used\n18,291\n684'), 18291)
         self.assertIsNone(self.scheduler._tokens('no usage here'))
+
+    def test_summary_handles_log_on_different_drive(self):
+        s = self.scheduler.Scheduler('cross-drive', workers=1)
+        with mock.patch('forge.scheduler.os.path.relpath', side_effect=ValueError('different mount')):
+            self.assertEqual(s.summary()['log'], str(s.log))
 
     def test_unfinished_tasks_are_released_and_the_breaker_trips(self):
         s = self.scheduler.Scheduler('t1', workers=1, max_tasks=10, max_failures=2)
@@ -948,7 +1263,7 @@ class SchedulerTests(unittest.TestCase):
                 mock.patch('forge.bench.load', return_value=items):
             s.run_bench('demo', only_unsolved=False)
         self.assertIn('FormalConjectures.ErdosProblems.«9»', prompts[0])
-        self.assertIn('formal_conjectures/FormalConjectures/ErdosProblems/9.lean', prompts[0])
+        self.assertIn(os.path.join('formal_conjectures', 'FormalConjectures', 'ErdosProblems', '9.lean'), prompts[0])
         self.assertIn('sorryAx', prompts[0])
 
     def test_ladder_escalates_only_when_unsolved_and_passes_the_draft_on(self):
@@ -1204,7 +1519,13 @@ class CopyIsolationTests(unittest.TestCase):
         os.utime(old, (time.time() - 2 * leanrun.CHECK_MAX_AGE,) * 2)
         with mock.patch.object(leanrun, 'CHECKS', checks), mock.patch.object(leanrun, '_swept', [0.0]):
             leanrun._sweep_checks()
-        self.assertEqual(sorted(p.name for p in checks.iterdir()), sorted([live.name, new.name] + [p.name for p in odd]))
+        expected = [live.name, new.name] + ([dead.name] if os.name == 'nt' else []) + [p.name for p in odd]
+        self.assertEqual(sorted(p.name for p in checks.iterdir()), sorted(expected))
+        if os.name == 'nt':
+            os.utime(dead, (time.time() - 2 * leanrun.CHECK_MAX_AGE,) * 2)
+            with mock.patch.object(leanrun, 'CHECKS', checks), mock.patch.object(leanrun, '_swept', [0.0]):
+                leanrun._sweep_checks()
+            self.assertEqual(sorted(p.name for p in checks.iterdir()), sorted([live.name, new.name] + [p.name for p in odd]))
 
     def test_lean_check_files_are_not_copy_sources(self):
         from forge import provenance
@@ -1546,12 +1867,24 @@ class AuditTests(unittest.TestCase):
         for i, d in enumerate(parts):
             (root / f'p.part{i}.json').write_text(json.dumps(d))
         with mock.patch.object(audit, 'PAPERS', root):
-            audit.merge_parts('p', 3)  # 缺一段的文件也不出错（调用方只在各段齐全时合并）
+            self.assertEqual(audit.merge_parts('p', 3), [2])  # 缺一段：不合并、不删
+            self.assertFalse((root / 'p.json').exists())
+            self.assertEqual(audit.merge_parts('p', 2), [])
         merged = json.loads((root / 'p.json').read_text())
         self.assertEqual([(x['name'], x['lean']) for x in merged['statements']], [('x_a', '1'), ('x_b', '2'), ('x_c', '3')])
         self.assertEqual(merged['skipped'], [dict(label='Remark 1', reason='vague')])
         self.assertEqual(merged['title'], 'T')
         self.assertEqual(sorted(f.name for f in root.iterdir()), ['p.json'])
+
+    def test_merge_parts_keeps_every_file_when_a_part_is_not_valid_json(self):
+        from forge import audit
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / 'p.part0.json').write_text(json.dumps(dict(statements=[dict(name='x_a', lean='1')])))
+        (root / 'p.part1.json').write_text('{"statements": [')  # agent 写到一半
+        with mock.patch.object(audit, 'PAPERS', root):
+            self.assertEqual(audit.merge_parts('p', 2), [1])
+        self.assertEqual(sorted(f.name for f in root.iterdir()), ['p.part0.json', 'p.part1.json'])
 
     def test_parts_mode_formalises_each_part_and_merges_once(self):
         import re
@@ -1667,6 +2000,225 @@ class AuditTests(unittest.TestCase):
             cli.main(['audit-papers', '2611.00001', '--run', 't-cli', '--dry-run', '--agent-cmd', 'my-agent --x',
                       '--model', 'm1', '--parts', '3'])
         self.assertEqual(seen, dict(cmd=['my-agent', '--x'], model='m1', parts=3, papers=['2611.00001']))
+
+
+class PoolTests(unittest.TestCase):
+    """论文池：认编号、做过的不收（池里已有、本项目已体检、DeepMind 已形式化），不联网。"""
+
+    def setUp(self):
+        from forge import pool
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for name, value in (('POOL', root / 'pool'), ('PAPERS', root / 'papers')):
+            patcher = mock.patch.object(pool, name, value)
+            patcher.start(); self.addCleanup(patcher.stop)
+        (root / 'papers').mkdir()
+        self.pool, self.root = pool, root
+
+    def test_normalise(self):
+        for ref in ('2611.07141', '2611.07141v2', 'arXiv:2611.07141', 'https://arxiv.org/abs/2611.07141v1',
+                    'arxiv.org/pdf/2611.07141.pdf', 'https://arxiv.org/html/2611.07141v3/'):
+            self.assertEqual(self.pool.normalise(ref), '2611.07141')
+        with self.assertRaises(ValueError):
+            self.pool.normalise('math/0601001')
+
+    def test_add_rejects_work_already_done(self):
+        with mock.patch.object(self.pool, 'in_deepmind', return_value=False):
+            first = self.pool.add('2611.00001', note='表 2 可疑', by='alice')
+            again = self.pool.add('https://arxiv.org/abs/2611.00001v2', by='bob')
+        self.assertTrue(first['ok'])
+        self.assertEqual((again['ok'], again['reason']), (False, 'in_pool'))
+        self.assertIn('alice', again['detail'])
+        (self.root / 'papers' / '2611.00002.json').write_text('{}')
+        self.assertEqual(self.pool.add('2611.00002', check_remote=False)['reason'], 'audited')
+        with mock.patch.object(self.pool, 'in_deepmind', return_value=True):
+            result = self.pool.add('2101.01113')
+        self.assertEqual(result['reason'], 'deepmind')
+        self.assertIn('formal-papers-2021/tree/main/arxiv/2101.01113', result['detail'])
+        self.assertEqual(self.pool.add('not-an-id')['reason'], 'bad_id')
+        self.assertEqual([e['arxiv'] for e in self.pool.entries()], ['2611.00001'])
+
+    def test_unreachable_check_still_adds_with_warning(self):
+        with mock.patch.object(self.pool, 'in_deepmind', return_value=None):
+            result = self.pool.add('2611.00003', by='carol')
+        self.assertTrue(result['ok'])
+        self.assertFalse(result['record']['deepmind_checked'])
+        self.assertIn('warning', result)
+
+    def test_status_follows_worklist(self):
+        for paper in ('2611.00004', '2611.00005'):
+            self.pool.add(paper, by='dan', check_remote=False)
+        (self.root / 'papers' / '2611.00005.json').write_text('{}')
+        self.assertEqual([e['arxiv'] for e in self.pool.entries('queued')], ['2611.00004'])
+        self.assertEqual([e['arxiv'] for e in self.pool.entries('audited')], ['2611.00005'])
+        self.assertTrue(self.pool.remove('2611.00004')['ok'])
+        self.assertEqual(self.pool.remove('2611.00004')['reason'], 'not_in_pool')
+
+    def test_versioned_worklist_counts_as_audited(self):
+        self.pool.add('2611.00006', by='erin', check_remote=False)
+        (self.root / 'papers' / '2611.00006v1.json').write_text('{}')
+        self.assertEqual(self.pool.entries('queued'), [])
+        self.assertEqual([e['arxiv'] for e in self.pool.entries('audited')], ['2611.00006'])
+
+    def test_offline_warning_says_offline(self):
+        result = self.pool.add('2611.00007', by='fay', check_remote=False)
+        self.assertIn('--offline', result['warning'])
+        self.assertNotIn('断网', result['warning'])
+        with mock.patch.object(self.pool, 'in_deepmind', return_value=False):
+            self.assertNotIn('warning', self.pool.add('2611.00008', by='fay'))
+
+    def test_unchecked_entries_are_rechecked_before_audit(self):
+        for paper in ('2611.00009', '2611.00010', '2611.00011'):
+            self.pool.add(paper, by='gus', check_remote=False)
+        answers = {'2611.00009': True, '2611.00010': False, '2611.00011': None}
+        with mock.patch.object(self.pool, 'in_deepmind', side_effect=answers.get) as remote:
+            ids, skipped = self.pool.ready_for_audit()
+        self.assertEqual(ids, ['2611.00010', '2611.00011'])
+        self.assertEqual([s['paper'] for s in skipped], ['2611.00009'])
+        checked = {e['arxiv']: e['deepmind_checked'] for e in self.pool.entries()}
+        self.assertEqual(checked, {'2611.00009': False, '2611.00010': True, '2611.00011': False})
+        with mock.patch.object(self.pool, 'in_deepmind', return_value=None) as remote:
+            self.pool.ready_for_audit()
+        self.assertEqual(sorted(c.args[0] for c in remote.call_args_list), ['2611.00009', '2611.00011'])
+
+    def test_broken_file_does_not_break_the_pool(self):
+        self.pool.add('2611.00012', by='hal', check_remote=False)
+        (self.root / 'pool' / '2611.00013.json').write_text('<<<<<<< HEAD\n{"arxiv": "2611.00013"}\n=======\n')
+        rows = {e['arxiv']: e['status'] for e in self.pool.entries()}
+        self.assertEqual(rows, {'2611.00012': 'queued', '2611.00013': 'broken'})
+        self.assertEqual([e['arxiv'] for e in self.pool.entries('queued')], ['2611.00012'])
+        again = self.pool.add('2611.00013', check_remote=False)
+        self.assertEqual(again['reason'], 'in_pool')
+        self.assertIn('损坏', again['detail'])
+
+    def test_no_html_is_recorded(self):
+        self.pool.add('2611.00014', by='ivy', check_remote=False)
+        self.pool.mark_no_html(['2611.00014', '2611.99999'])
+        [entry] = self.pool.entries()
+        self.assertIn('no_html_at', entry)
+        self.assertEqual(entry['status'], 'queued')
+
+
+class PoolClaimTests(unittest.TestCase):
+    """论文池领取：用假的 gh（内存里的 issue 列表）代替 GitHub。"""
+
+    def setUp(self):
+        from forge import pool
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for name, value in (('POOL', root / 'pool'), ('PAPERS', root / 'papers')):
+            patcher = mock.patch.object(pool, name, value)
+            patcher.start(); self.addCleanup(patcher.stop)
+        (root / 'papers').mkdir()
+        self.pool, self.root, self.issues, self.me = pool, root, [], 'alice'
+        self.clock = 0
+        self.real_gh = pool._gh
+        patcher = mock.patch.object(pool, '_gh', side_effect=self.fake_gh)
+        patcher.start(); self.addCleanup(patcher.stop)
+        for paper in ('2611.00001', '2611.00002', '2611.00003', '2611.00004', '2611.00005'):
+            pool.add(paper, by='seed', check_remote=False)
+
+    def stamp(self, hours_ago=0):
+        from datetime import datetime, timedelta, timezone
+        self.clock += 1
+        t = datetime.now(timezone.utc) - timedelta(hours=hours_ago) + timedelta(seconds=self.clock - 3600)
+        return t.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    def open_issue(self, title, by, hours_ago=0):
+        number = len(self.issues) + 1
+        self.issues.append(dict(number=number, title=title, author=dict(login=by), createdAt=self.stamp(hours_ago),
+                                url=f'https://github.com/x/y/issues/{number}', state='open'))
+        return self.issues[-1]['url']
+
+    def fake_gh(self, *args):
+        if args[:2] == ('api', 'user'):
+            return self.me + '\n'
+        if args[:2] == ('issue', 'list'):
+            assert '--search' not in args, '搜索索引滞后，不能用 --search 查领取'
+            return json.dumps([i for i in self.issues if i['state'] == 'open'])
+        if args[:2] == ('issue', 'create'):
+            return self.open_issue(args[args.index('--title') + 1], self.me) + '\n'
+        if args[:2] == ('issue', 'close'):
+            ref = args[2]
+            for i in self.issues:
+                if ref in (i['url'], str(i['number'])):
+                    i['state'] = 'closed'
+            return ''
+        raise AssertionError(args)
+
+    def test_claim_next_and_named(self):
+        first = self.pool.claim()
+        self.assertTrue(first['ok']); self.assertEqual(first['paper'], '2611.00001')
+        self.assertEqual(self.pool.claim('2611.00003')['paper'], '2611.00003')
+        self.assertEqual([t['arxiv'] for t in self.pool.tasks()], ['2611.00002', '2611.00004', '2611.00005'])
+        listed = {e['arxiv']: e for e in self.pool.entries(claims=self.pool.active_claims())}
+        self.assertEqual((listed['2611.00001']['status'], listed['2611.00001']['claimed_by']), ('claimed', 'alice'))
+        self.assertIn('已经领了', self.pool.claim('2611.00001')['detail'])
+
+    def test_someone_elses_claim_blocks_until_it_expires(self):
+        self.open_issue('claim 2611.00002', 'bob')
+        self.open_issue('claim 2611.00004', 'carol', hours_ago=25)
+        self.assertEqual(self.pool.claim('2611.00002')['reason'], 'claimed')
+        self.assertTrue(self.pool.claim('2611.00004')['ok'])
+        self.assertEqual(self.pool.claim()['paper'], '2611.00001')
+
+    def test_limit_of_three(self):
+        for _ in range(3):
+            self.assertTrue(self.pool.claim()['ok'])
+        self.assertEqual(self.pool.claim()['reason'], 'limit')
+        (self.root / 'papers' / '2611.00001.json').write_text('{}')
+        result = self.pool.claim()
+        self.assertTrue(result['ok'])
+        self.assertIn('Closes #4', result['next'])
+        self.assertEqual([i['state'] for i in self.issues if i['title'] == 'claim 2611.00001'], ['closed'])
+
+    def test_null_author_and_missing_gh(self):
+        self.open_issue('claim 2611.00001', 'bob')
+        self.issues[-1]['author'] = None
+        self.assertEqual(self.pool.active_claims()['2611.00001']['by'], 'ghost')
+        patcher_gh = mock.patch.object(self.pool, '_gh', self.real_gh)
+        patcher_gh.start(); self.addCleanup(patcher_gh.stop)
+        with mock.patch('forge.pool.subprocess.run', side_effect=FileNotFoundError('gh')):
+            with self.assertRaisesRegex(RuntimeError, '没装 gh'):
+                self.pool.whoami()
+        import subprocess as sp
+        with mock.patch('forge.pool.subprocess.run', side_effect=sp.TimeoutExpired('gh', 60)):
+            with self.assertRaisesRegex(RuntimeError, '60 秒'):
+                self.pool.active_claims()
+
+    def test_not_in_pool_says_git_pull(self):
+        self.assertIn('git pull', self.pool.claim('2612.00009')['detail'])
+
+    def test_lost_race_closes_own_issue(self):
+        real = self.fake_gh
+        def racing(*args):
+            if args[:2] == ('issue', 'create'):
+                self.open_issue('claim 2611.00005', 'bob')
+            return real(*args)
+        self.pool._gh.side_effect = racing
+        result = self.pool.claim('2611.00005')
+        self.assertEqual((result['ok'], result['reason']), (False, 'claimed'))
+        mine = [i for i in self.issues if i['author']['login'] == 'alice']
+        self.assertEqual([i['state'] for i in mine], ['closed'])
+
+    def test_release_and_not_in_pool(self):
+        self.pool.claim('2611.00002')
+        self.assertEqual(self.pool.release('2611.00003')['reason'], 'not_yours')
+        self.assertTrue(self.pool.release('2611.00002')['ok'])
+        self.assertIn('2611.00002', [t['arxiv'] for t in self.pool.tasks()])
+        self.assertEqual(self.pool.claim('2612.00009')['reason'], 'not_in_pool')
+
+    def test_audit_skips_papers_claimed_by_others(self):
+        self.open_issue('claim 2611.00001', 'bob')
+        self.open_issue('claim 2611.00002', 'alice')
+        with mock.patch.object(self.pool, 'in_deepmind', return_value=False):
+            ids, skipped = self.pool.ready_for_audit(self.pool.active_claims(), 'alice')
+        self.assertEqual(ids, ['2611.00002', '2611.00003', '2611.00004', '2611.00005'])
+        self.assertEqual([(s['paper'], s['reason']) for s in skipped], [('2611.00001', 'claimed')])
+        self.assertNotIn('claimed_by', json.loads((self.root / 'pool' / '2611.00002.json').read_text()))
+
 
 class LockTests(unittest.TestCase):
     def test_lock_is_reentrant_in_one_thread(self):
@@ -1847,9 +2399,9 @@ class SnapshotPublishTests(unittest.TestCase):
 import json, sys
 from pathlib import Path
 store, log = Path(sys.argv[0]).with_name('prs.json'), Path(sys.argv[0]).with_name('gh.log')
-with open(log, 'a') as f:
+with open(log, 'a', encoding='utf-8') as f:
     f.write(' '.join(sys.argv[1:]) + '\n')
-prs = json.loads(store.read_text()) if store.exists() else {}
+prs = json.loads(store.read_text(encoding='utf-8')) if store.exists() else {}
 args = sys.argv[1:]
 if args[:2] == ['pr', 'create']:
     head = args[args.index('--head') + 1]
@@ -1870,7 +2422,7 @@ elif args[:2] == ['pr', 'merge']:
     for pr in prs.values():
         if pr['url'] == args[2]:
             pr['autoMergeRequest'] = dict(mergeMethod='SQUASH')
-store.write_text(json.dumps(prs))
+store.write_text(json.dumps(prs), encoding='utf-8')
 """
 
     def setUp(self):
@@ -1890,13 +2442,18 @@ store.write_text(json.dumps(prs))
         git('add', '-A'); git('commit', '-q', '-m', 'init'); git('push', '-q', 'origin', 'main')
         bin_dir.mkdir()
         gh = bin_dir / 'gh'
-        gh.write_text(self.GH); gh.chmod(0o755)
+        gh.write_text(self.GH, encoding='utf-8'); gh.chmod(0o755)
         self.prs, self.log = bin_dir / 'prs.json', bin_dir / 'gh.log'
         from forge import leanrun, library
         self.root_patch = mock.patch.object(leanrun, 'ROOT', self.root)
         self.patches = [self.root_patch, mock.patch.object(library, 'LOCK', self.base / 'lock'),
                         mock.patch('forge.regressions.consistency', return_value=dict(missing_in_shards=[], missing_in_ledger=[])),
                         mock.patch.dict(os.environ, PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}')]
+        if os.name == 'nt':
+            def fake_gh(*args):
+                return subprocess.run([sys.executable, str(gh), *args], cwd=leanrun.ROOT,
+                                      capture_output=True, text=True, encoding='utf-8', errors='replace')
+            self.patches.append(mock.patch.object(library, '_gh', side_effect=fake_gh))
         for p in self.patches:
             p.start()
         self.library = library
@@ -1948,7 +2505,7 @@ store.write_text(json.dumps(prs))
         self.assertEqual(self._show(result['branch'], 'forge/data/ledger.jsonl'), 'a\nb\n')
         self.assertEqual(self._show(result['branch'], 'app.py'), 'x = 1\n')  # 代码改动没被带进快照
         self.assertEqual(self.git('rev-parse', 'main', cwd=self.origin), self.git('rev-parse', 'HEAD~1'))  # main 没被直接推
-        self.assertIn('--auto --squash', self.log.read_text())
+        self.assertIn('--auto --squash', self.log.read_text(encoding='utf-8'))
 
     def test_snapshot_refuses_when_local_main_has_unreviewed_code(self):
         self._write('app.py', 'x = 3\n')
@@ -1973,7 +2530,7 @@ store.write_text(json.dumps(prs))
         self._write('forge/data/ledger.jsonl', 'a\nb\nc\n'); second = self.library.snapshot('two')
         self.assertTrue(second['updated_existing_pr'], second)
         self.assertEqual(first['branch'], second['branch'])
-        self.assertEqual(self.log.read_text().count('pr create'), 1)
+        self.assertEqual(self.log.read_text(encoding='utf-8').count('pr create'), 1)
         self.assertEqual(self._show(second['branch'], 'forge/data/ledger.jsonl'), 'a\nb\nc\n')
 
     def test_after_its_pr_merges_the_next_snapshot_opens_a_new_one(self):
@@ -2029,7 +2586,7 @@ store.write_text(json.dumps(prs))
         self._set_pr(first['branch'], autoMergeRequest=None)  # 自动合并被取消或当初没开成
         self._write('forge/data/ledger.jsonl', 'a\nb\nc\n'); second = self.library.snapshot('two')
         self.assertTrue(second['auto_merge'], second)
-        self.assertEqual(self.log.read_text().count('--auto --squash'), 2)
+        self.assertEqual(self.log.read_text(encoding='utf-8').count('--auto --squash'), 2)
 
     def test_push_refuses_to_overwrite_a_branch_changed_by_someone_else(self):
         self._write('forge/data/ledger.jsonl', 'a\nb\n'); first = self.library.snapshot('one')
@@ -2636,3 +3193,23 @@ class PaperIngestTests(unittest.TestCase):
             self.assertEqual(ingest(str(path))['stages']['text'], 'needs_ocr')
             path.write_bytes(b'not a pdf')
             self.assertEqual(ingest(str(path))['stages']['text'], 'failed')
+
+
+class LeanSlotTests(unittest.TestCase):
+    def test_at_most_n_checks_run_at_once_and_a_slot_is_freed_on_exit(self):
+        from forge import leanrun
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        active, peak, lock = [0], [0], threading.Lock()
+        def check():
+            with leanrun.lean_slot():
+                with lock:
+                    active[0] += 1; peak[0] = max(peak[0], active[0])
+                time.sleep(0.3)
+                with lock:
+                    active[0] -= 1
+        with mock.patch.object(leanrun, 'LEAN_SLOTS', 2), mock.patch.object(leanrun, 'LEAN_SLOT_DIR', Path(tmp.name)):
+            threads = [threading.Thread(target=check) for _ in range(5)]
+            for t in threads: t.start()
+            for t in threads: t.join(10)
+        self.assertEqual(peak[0], 2)
+        self.assertEqual(active[0], 0)

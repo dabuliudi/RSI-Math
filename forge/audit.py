@@ -125,15 +125,24 @@ def split_lines(text, parts):
     return [(cuts[k] + 1, cuts[k + 1]) for k in range(parts) if cuts[k + 1] > cuts[k]]
 
 
+def read_part(paper, index):
+    """读一份部分清单；不存在或不是合法 JSON 对象时返回 None。"""
+    try:
+        d = json.loads((PAPERS / f'{paper}.part{index}.json').read_text(encoding='utf-8'))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return d if isinstance(d, dict) else None
+
+
 def merge_parts(paper, total):
+    """所有部分都能读时才合并并删掉部分文件；有任何一份读不了就什么都不写、不删，返回读不了的编号。"""
+    parts = [read_part(paper, i) for i in range(total)]
+    bad = [i for i, d in enumerate(parts) if d is None]
+    if bad:
+        return bad
     merged = dict(arxiv=paper, url=f'https://arxiv.org/abs/{paper}', definitions=[], statements=[], skipped=[])
     names = set()
-    for i in range(total):
-        path = PAPERS / f'{paper}.part{i}.json'
-        try:
-            d = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, json.JSONDecodeError):
-            continue
+    for d in parts:
         merged.setdefault('title', d.get('title'))
         merged['definitions'] += d.get('definitions') or []
         skipped = d.get('skipped')
@@ -145,6 +154,7 @@ def merge_parts(paper, total):
     (PAPERS / f'{paper}.json').write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding='utf-8')
     for i in range(total):
         (PAPERS / f'{paper}.part{i}.json').unlink(missing_ok=True)
+    return []
 
 
 def prefix_for(paper):
@@ -277,7 +287,9 @@ class PaperAudit(Scheduler):
     def _formalise_part(self, agent, paper, index, first, last, total):
         part = PAPERS / f'{paper}.part{index}.json'
         began = time.time()
-        if not part.exists():
+        if read_part(paper, index) is None:
+            if part.exists():  # 上次写坏的段：留一份证据再重做
+                part.replace(part.with_suffix('.invalid.json'))
             prompt = FORMALISE_PROMPT.format(root=ROOT, agent=agent, text=TEXTS / f'{paper}.txt', paper=paper, worklist=part,
                                              prefix=f'{prefix_for(paper)}', forge=FORGE, scratch=self.scratch / agent)
             prompt += PART_NOTE.format(first=first, last=last, index=index, total=total,
@@ -298,12 +310,11 @@ class PaperAudit(Scheduler):
             done = self.parts_left[paper] == 0
         if not done:
             return
-        missing = [i for i in range(total) if not (PAPERS / f'{paper}.part{i}.json').exists()]
-        if missing:  # 有段失败：不合并，留着已完成的段，重跑时只补缺的段
-            self._record(dict(mode='audit-formalise', task=paper, worker=agent, outcome=f'parts missing: {missing}',
+        missing = merge_parts(paper, total)
+        if missing:  # 有段缺失或不是合法 JSON：不合并、不删任何部分文件，重跑时补
+            self._record(dict(mode='audit-formalise', task=paper, worker=agent, outcome=f'parts missing or invalid: {missing}',
                               progress=False, seconds=0, tokens=0, exit=0, timed_out=False, message='not merged'))
             return
-        merge_parts(paper, total)
         self._after_worklist(agent, paper, 0, 'merged parts', 0, False, time.time())
 
     def _after_worklist(self, agent, paper, code, message, used, slow, began):
