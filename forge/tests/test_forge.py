@@ -1,6 +1,7 @@
 """forge 的测试。纯逻辑部分总是运行；需要真实 Lean 的部分设置 FORGE_INTEGRATION=1 才运行，且不修改库和队列。"""
 import contextlib
 import hashlib
+import io
 import json
 import os
 import shlex
@@ -2000,6 +2001,23 @@ class AuditTests(unittest.TestCase):
             cli.main(['audit-papers', '2611.00001', '--run', 't-cli', '--dry-run', '--agent-cmd', 'my-agent --x',
                       '--model', 'm1', '--parts', '3'])
         self.assertEqual(seen, dict(cmd=['my-agent', '--x'], model='m1', parts=3, papers=['2611.00001']))
+
+    def test_audit_cli_skips_papers_already_audited_unless_forced(self):
+        from forge import __main__ as cli, audit
+        seen = []
+        class Fake(audit.PaperAudit):
+            def run_audit(self, papers, propose=True, parts=1):
+                seen.append(papers)
+                return {}
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        (Path(tmp.name) / '2611.00002.json').write_text('{}')
+        with mock.patch.object(audit, 'PaperAudit', Fake), mock.patch.object(audit, 'fetch', return_value=True), \
+             mock.patch.object(audit, 'PAPERS', Path(tmp.name)), mock.patch.object(cli, 'emit'), \
+             contextlib.redirect_stdout(io.StringIO()) as out:
+            cli.main(['audit-papers', '2611.00001,2611.00002', '--run', 't-cli', '--dry-run'])
+            cli.main(['audit-papers', '2611.00001,2611.00002', '--run', 't-cli', '--dry-run', '--force'])
+        self.assertEqual(seen, [['2611.00001'], ['2611.00001', '2611.00002']])
+        self.assertIn('跳过（要重跑或续跑加 --force）：2611.00002', out.getvalue())
 
 
 class LockTests(unittest.TestCase):

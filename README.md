@@ -76,13 +76,13 @@ Windows 用 `forge.cmd` 代替 `./forge.sh`，步骤见 [forge/WINDOWS.md](forge
 | `./forge.sh run --run 名字 --workers 3` | 让 Codex 清队列（需要本机装好并登录 Codex） |
 | `./forge.sh audit --replay` | 用 Lean 内核把整个库从头检查一遍 |
 | `./forge.sh regress` | 跑事故回归集 |
-| `./forge.sh audit-papers 2611.07141 --run 名字` | 用 Lean 体检论文（arXiv 编号逗号分隔，或每行一个编号的文件） |
+| `./forge.sh audit-papers 2611.07141 --run 名字` | 用 Lean 体检论文（arXiv 编号逗号分隔，或每行一个编号的文件）；本地已有体检结果的默认跳过，加 `--force` 才重跑或续跑 |
 
 ## 论文从哪里来
 
 本仓库不依赖任何外部项目：给 `audit-papers` 任意 arXiv 编号即可，论文可以来自任何地方。开跑前按 `.claude/skills/project-lessons/SKILL.md` 查别处有没有人做过。
 
-[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)是独立的项目，本仓库的代码不读也不写它。想把结果贡献给审计台，就像普通参与者一样用审计台自己的命令行 `desk.py` 提交。
+[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)是独立的项目，本仓库的代码不读也不写它（审计台那边对应的解耦改动在 lizaixi01/paper-audit-desk#1683）。想把结果贡献给审计台，就像普通参与者一样用审计台自己的命令行 `desk.py` 提交。
 
 ## 目录
 

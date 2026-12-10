@@ -129,6 +129,7 @@ def main(argv=None):
     p = sub.add_parser('equiv-check', help='论文体检：校验两版命题的等价证明或反例'); p.add_argument('name'); p.add_argument('file', type=Path)
     p = sub.add_parser('audit-papers', help='批量论文体检：两个 agent 独立形式化，内核判定两版是否等价，一致的进队列')
     p.add_argument('papers', help='arXiv 编号，逗号分隔；或一个每行一个编号的文件')
+    p.add_argument('--force', action='store_true', help='本地已有 forge/data/papers/<编号>.json 的也体检（重跑或续跑）；默认跳过')
     p.add_argument('--run', required=True); p.add_argument('--workers', type=int, default=4)
     p.add_argument('--budget-minutes', type=int, default=600); p.add_argument('--task-minutes', type=int, default=40)
     p.add_argument('--no-propose', action='store_true', help='只判定忠实度，不把一致的命题放进队列')
@@ -335,8 +336,12 @@ def main(argv=None):
         from .audit import equiv_check
         emit(equiv_check(args.name, args.file))
     elif args.command == 'audit-papers':
-        from .audit import PaperAudit, fetch
+        from .audit import PAPERS, PaperAudit, fetch
         ids = Path(args.papers).read_text().split() if Path(args.papers).exists() else args.papers.split(',')
+        done = [p for p in ids if (PAPERS / f'{p}.json').exists()]
+        if done and not args.force:
+            print(f'本地已有体检结果、这次跳过（要重跑或续跑加 --force）：{",".join(done)}', flush=True)
+            ids = [p for p in ids if p not in done]
         ready = [p for p in ids if fetch(p)]
         print(f'有 HTML 全文的论文 {len(ready)}/{len(ids)}：{",".join(ready)}', flush=True)
         missing = [p for p in ids if p not in ready]
