@@ -2671,4 +2671,51 @@ theorem x2107_11599_lem5_disproof :
   simp [Fin.sum_univ_two, Fin.sum_univ_three] at h01
 end
 
+-- forge:entry x1501_03129_completePartite kind=definition origin=definition
+section
+/- Complete p-partite graph on Fin n induced by a partition c : Fin n → Fin p (Füredi 1501.03129, Sec. 1). -/
+def x1501_03129_completePartite {n p : ℕ} (c : Fin n → Fin p) : SimpleGraph (Fin n) :=
+  SimpleGraph.comap c ⊤
+end
+
+-- forge:entry x1501_03129_turanEdges kind=definition origin=definition
+section
+/- Maximum number of edges of a p-partite graph on n vertices, e(T_{n,p}) (Füredi 1501.03129, Sec. 2). -/
+noncomputable def x1501_03129_turanEdges (n p : ℕ) : ℕ :=
+  open Classical in
+  Finset.univ.sup (fun c : Fin n → Fin p => (x1501_03129_completePartite c).edgeFinset.card)
+end
+
+-- forge:entry x1606_08827_hasEH kind=definition origin=definition
+section
+/- The Erdős-Hajnal property for a finite simple graph H (Chudnovsky 1606.08827, Sec. 1). -/
+def x1606_08827_hasEH {k : ℕ} (H : SimpleGraph (Fin k)) : Prop :=
+  ∃ δ : ℝ, 0 < δ ∧ ∀ (n : ℕ) (G : SimpleGraph (Fin n)), IsEmpty (H ↪g G) →
+    ∃ S : Finset (Fin n), (G.IsClique (S : Set (Fin n)) ∨ G.IsIndepSet (S : Set (Fin n))) ∧
+      (n : ℝ) ^ δ ≤ (S.card : ℝ)
+end
+
+-- forge:entry x1606_08827_isPerfect kind=definition origin=definition
+section
+/- A finite simple graph G is perfect if every induced subgraph has χ = ω (Chudnovsky 1606.08827, Sec. 1). -/
+def x1606_08827_isPerfect {n : ℕ} (G : SimpleGraph (Fin n)) : Prop :=
+  ∀ S : Finset (Fin n), ∃ k : ℕ,
+    Nonempty ((G.induce (S : Set (Fin n))).Coloring (Fin k)) ∧
+    ∃ C : Finset (Fin n), C ⊆ S ∧ G.IsClique (C : Set (Fin n)) ∧ C.card = k
+end
+
+-- forge:entry x1010_4909_hasTriangle kind=definition origin=definition
+section
+/- A graph G on Fin n contains a triangle (Ellis-Filmus-Friedgut 1010.4909, Def. 1.1). -/
+def x1010_4909_hasTriangle {n : ℕ} (G : SimpleGraph (Fin n)) : Prop :=
+  ∃ u v w : Fin n, G.Adj u v ∧ G.Adj v w ∧ G.Adj w u
+end
+
+-- forge:entry x1010_4909_triIntersecting kind=definition origin=definition
+section
+/- A family F of graphs on Fin n is triangle-intersecting (Ellis-Filmus-Friedgut 1010.4909, Def. 1.1). -/
+def x1010_4909_triIntersecting {n : ℕ} (F : Finset (SimpleGraph (Fin n))) : Prop :=
+  ∀ G ∈ F, ∀ H ∈ F, x1010_4909_hasTriangle (G ⊓ H)
+end
+
 end Mathlib2

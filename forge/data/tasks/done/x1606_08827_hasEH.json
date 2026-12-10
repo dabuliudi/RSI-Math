@@ -1,0 +1,16 @@
+{
+  "name": "x1606_08827_hasEH",
+  "statement": "def x1606_08827_hasEH {k : ℕ} (H : SimpleGraph (Fin k)) : Prop :=\n  ∃ δ : ℝ, 0 < δ ∧ ∀ (n : ℕ) (G : SimpleGraph (Fin n)), IsEmpty (H ↪g G) →\n    ∃ S : Finset (Fin n), (G.IsClique (S : Set (Fin n)) ∨ G.IsIndepSet (S : Set (Fin n))) ∧\n      (n : ℝ) ^ δ ≤ (S.card : ℝ)",
+  "informal": "The Erdős-Hajnal property for a finite simple graph H (Chudnovsky 1606.08827, Sec. 1).",
+  "origin": "definition",
+  "source": "arxiv:1606.08827",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-10T07:54:16-0600",
+  "status": "defined",
+  "closed_by": "audit-batch3",
+  "finished_at": "2026-12-10T07:55:22-0600",
+  "type": "{k : ℕ} → SimpleGraph (Fin k) → Prop"
+}

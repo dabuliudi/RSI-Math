@@ -1,0 +1,15 @@
+{
+  "name": "x1005_1392_thm1_3",
+  "statement": "(ε : ℝ) (hε : 0 < ε) : ∃ k : ℕ, ∀ N : ℕ, ∃ (n : ℕ) (E : Finset (Finset (Fin n))), N ≤ n ∧ E.Nonempty ∧ (∀ e ∈ E, e.card = 3) ∧ (∀ v : Fin n, (E.filter (fun e => v ∈ e)).card ≤ k) ∧ @x1005_1392_overlapGe n 2 E (2 / 9 - ε)",
+  "closed": "∀ (ε : ℝ) (hε : 0 < ε), ∃ k : ℕ, ∀ N : ℕ, ∃ (n : ℕ) (E : Finset (Finset (Fin n))), N ≤ n ∧ E.Nonempty ∧ (∀ e ∈ E, e.card = 3) ∧ (∀ v : Fin n, (E.filter (fun e => v ∈ e)).card ≤ k) ∧ @x1005_1392_overlapGe n 2 E (2 / 9 - ε)",
+  "informal": "Theorem 1.3: bounded-degree 3-uniform hypergraphs achieving overlap ≥ 2/9 - ε.",
+  "origin": "conjecture",
+  "source": "arxiv:1005.1392",
+  "original": "For any ε > 0, there exists k = k(ε) and arbitrarily large 3-uniform hypergraphs H_n of maximum degree at most k with overlap number at least 2/9 - ε.",
+  "proposed_by": "audit-batch3",
+  "hash": "313004143",
+  "type": "∀ (ε : ℝ), 0 < ε → ∃ k, ∀ (N : ℕ), ∃ n E, N ≤ n ∧ E.Nonempty ∧ (∀ e ∈ E, e.card = 3) ∧ (∀ (v : Fin n), {e ∈ E | v ∈ e}.card ≤ k) ∧ Mathlib2.x1005_1392_overlapGe E (2 / 9 - ε)",
+  "attempts": [],
+  "created_at": "2026-12-10T09:23:19-0600",
+  "status": "open"
+}

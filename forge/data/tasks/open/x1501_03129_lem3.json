@@ -1,0 +1,15 @@
+{
+  "name": "x1501_03129_lem3",
+  "statement": "(α : ℝ) (hα : 0 < α) (k : ℕ) (F : SimpleGraph (Fin k)) : ∃ n1 : ℕ, ∀ (n : ℕ), n1 < n → ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.Adj], (∀ φ : F →g G, ¬ Function.Injective φ) → ∃ (H : SimpleGraph (Fin n)) (_ : DecidableRel H.Adj), H ≤ G ∧ IsEmpty (F →g H) ∧ (G.edgeFinset.card : ℝ) - α * (n : ℝ) ^ 2 < (H.edgeFinset.card : ℝ)",
+  "closed": "∀ (α : ℝ) (hα : 0 < α) (k : ℕ) (F : SimpleGraph (Fin k)), ∃ n1 : ℕ, ∀ (n : ℕ), n1 < n → ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.Adj], (∀ φ : F →g G, ¬ Function.Injective φ) → ∃ (H : SimpleGraph (Fin n)) (_ : DecidableRel H.Adj), H ≤ G ∧ IsEmpty (F →g H) ∧ (G.edgeFinset.card : ℝ) - α * (n : ℝ) ^ 2 < (H.edgeFinset.card : ℝ)",
+  "informal": "Simple form of the Graph Removal Lemma (Sec. 3, Lemma 3).",
+  "origin": "conjecture",
+  "source": "arxiv:1501.03129",
+  "original": "For every α > 0 and graph F there is an n_1 such that if n > n_1 and G is an n-vertex, F-free graph then it contains a hom(F)-free subgraph H with e(H) > e(G) - α n^2.",
+  "proposed_by": "audit-batch3",
+  "hash": "1601981377",
+  "type": "∀ (α : ℝ), 0 < α → ∀ (k : ℕ) (F : SimpleGraph (Fin k)), ∃ n1, ∀ (n : ℕ), n1 < n → ∀ (G : SimpleGraph (Fin n)) [inst : DecidableRel G.Adj], (∀ (φ : F →g G), ¬Function.Injective ⇑φ) → ∃ H x, H ≤ G ∧ IsEmpty (F →g H) ∧ ↑G.edgeFinset.card - α * ↑n ^ 2 < ↑H.edgeFinset.card",
+  "attempts": [],
+  "created_at": "2026-12-10T08:37:29-0600",
+  "status": "open"
+}

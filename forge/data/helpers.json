@@ -4548,5 +4548,10 @@
   "owner": "x2210_12249_thm2_4_ii_1_disproof",
   "type": "∀ {F : Type u_1} [inst : Field F] [inst_1 : Fintype F] [inst_2 : DecidableEq F] (k : ℕ) (c : F) (i : ℕ), Mathlib2.x2210_12249_omega (fun x => x ^ k) { down := c } i = {b | {x | (x + 1) ^ k - c * x ^ k = b}.card = i}.card",
   "hash": "3041633617"
+ },
+ "x1501_03129_thm1_aux_ind": {
+  "owner": "x1501_03129_thm1",
+  "type": "∀ (p : ℕ) (V : Type) [inst : Fintype V] [DecidableEq V] (G : SimpleGraph V) [inst_2 : DecidableRel G.Adj], G.CliqueFree (p + 1) → ∃ c, 2 * ∑ v, G.degree v ≤ ∑ v, (SimpleGraph.comap c ⊤).degree v + ∑ v, (G ⊓ SimpleGraph.comap c ⊤).degree v",
+  "hash": "3350555779"
  }
 }

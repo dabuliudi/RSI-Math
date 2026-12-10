@@ -1,0 +1,16 @@
+{
+  "name": "x1010_4909_hasTriangle",
+  "statement": "def x1010_4909_hasTriangle {n : ℕ} (G : SimpleGraph (Fin n)) : Prop :=\n  ∃ u v w : Fin n, G.Adj u v ∧ G.Adj v w ∧ G.Adj w u",
+  "informal": "A graph G on Fin n contains a triangle (Ellis-Filmus-Friedgut 1010.4909, Def. 1.1).",
+  "origin": "definition",
+  "source": "arxiv:1010.4909",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-10T07:57:18-0600",
+  "status": "defined",
+  "closed_by": "audit-batch3",
+  "finished_at": "2026-12-10T07:58:28-0600",
+  "type": "{n : ℕ} → SimpleGraph (Fin n) → Prop"
+}

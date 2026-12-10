@@ -1,0 +1,16 @@
+{
+  "name": "x1010_4909_triIntersecting",
+  "statement": "def x1010_4909_triIntersecting {n : ℕ} (F : Finset (SimpleGraph (Fin n))) : Prop :=\n  ∀ G ∈ F, ∀ H ∈ F, x1010_4909_hasTriangle (G ⊓ H)",
+  "informal": "A family F of graphs on Fin n is triangle-intersecting (Ellis-Filmus-Friedgut 1010.4909, Def. 1.1).",
+  "origin": "definition",
+  "source": "arxiv:1010.4909",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-10T07:58:59-0600",
+  "status": "defined",
+  "closed_by": "audit-batch3",
+  "finished_at": "2026-12-10T08:00:08-0600",
+  "type": "{n : ℕ} → Finset (SimpleGraph (Fin n)) → Prop"
+}

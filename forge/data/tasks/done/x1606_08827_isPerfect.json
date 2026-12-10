@@ -1,0 +1,16 @@
+{
+  "name": "x1606_08827_isPerfect",
+  "statement": "def x1606_08827_isPerfect {n : ℕ} (G : SimpleGraph (Fin n)) : Prop :=\n  ∀ S : Finset (Fin n), ∃ k : ℕ,\n    Nonempty ((G.induce (S : Set (Fin n))).Coloring (Fin k)) ∧\n    ∃ C : Finset (Fin n), C ⊆ S ∧ G.IsClique (C : Set (Fin n)) ∧ C.card = k",
+  "informal": "A finite simple graph G is perfect if every induced subgraph has χ = ω (Chudnovsky 1606.08827, Sec. 1).",
+  "origin": "definition",
+  "source": "arxiv:1606.08827",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-10T07:55:49-0600",
+  "status": "defined",
+  "closed_by": "audit-batch3",
+  "finished_at": "2026-12-10T07:56:52-0600",
+  "type": "{n : ℕ} → SimpleGraph (Fin n) → Prop"
+}

@@ -1,0 +1,81 @@
+{
+  "arxiv": "1501.03129",
+  "title": "A proof of the stability of extremal graphs, Simonovits' stability from Szemerédi's regularity",
+  "url": "https://arxiv.org/abs/1501.03129",
+  "auditor": "audit-batch3",
+  "definitions": [
+    {
+      "name": "x1501_03129_completePartite",
+      "lean": "def x1501_03129_completePartite {n p : ℕ} (c : Fin n → Fin p) : SimpleGraph (Fin n) :=\n  SimpleGraph.comap c ⊤",
+      "notes": "Complete p-partite graph K(V_1,...,V_p) induced by partition c : Fin n → Fin p (Sec. 1)."
+    },
+    {
+      "name": "x1501_03129_turanEdges",
+      "lean": "noncomputable def x1501_03129_turanEdges (n p : ℕ) : ℕ :=\n  open Classical in\n  Finset.univ.sup (fun c : Fin n → Fin p => (x1501_03129_completePartite c).edgeFinset.card)",
+      "notes": "Maximum number of edges of a p-partite graph on n vertices, e(T_{n,p}) (Sec. 2)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Theorem 1",
+      "name": "x1501_03129_thm1",
+      "original": "Suppose that K_{p+1} ⊄ G, |V(G)| = n, t ≥ 0, and e(G) = e(T_{n,p}) - t. Then there exists an (at most) p-chromatic subgraph H_0, E(H_0) ⊂ E(G) such that e(H_0) ≥ e(G) - t.",
+      "lean": "(n p t : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hfree : G.CliqueFree (p + 1)) (he : x1501_03129_turanEdges n p ≤ G.edgeFinset.card + t) : ∃ (c : Fin n → Fin p) (H0 : SimpleGraph (Fin n)) (_ : DecidableRel H0.Adj), H0 ≤ G ∧ H0 ≤ x1501_03129_completePartite c ∧ G.edgeFinset.card ≤ H0.edgeFinset.card + t",
+      "notes": "Main theorem (Sec. 2): every K_{p+1}-free graph with e(G) ≥ e(T_{n,p}) - t has a p-partite subgraph H_0 ≤ G with at least e(G) - t edges.",
+      "fidelity": {
+        "twin": "(n p t : ℕ) (G : SimpleGraph (Fin n)) : open Classical in G.CliqueFree (p + 1) → x1501_03129_turanEdges n p ≤ G.edgeFinset.card + t → ∃ H0 : SimpleGraph (Fin n), H0 ≤ G ∧ Nonempty (H0.Coloring (Fin p)) ∧ G.edgeFinset.card ≤ H0.edgeFinset.card + t",
+        "twin_by": "twin-batch3",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1501_03129_thm1 : (∀ (n p t : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hfree : G.CliqueFree (p + 1)) (he : x1501_03129_turanEdges n p ≤ G.edgeFinset.card + t), ∃ (c : Fin n → Fin p) (H0 : SimpleGraph (Fin n)) (_ : DecidableRel H0.Adj), H0 ≤ G ∧ H0 ≤ x1501_03129_completePartite c ∧ G.edgeFinset.card ≤ H0.edgeFinset.card + t) ↔ (∀ (n p t : ℕ) (G : SimpleGraph (Fin n)), open Classical in G.CliqueFree (p + 1) → x1501_03129_turanEdges n p ≤ G.edgeFinset.card + t → ∃ H0 : SimpleGraph (Fin n), H0 ≤ G ∧ Nonempty (H0.Coloring (Fin p)) ∧ G.edgeFinset.card ≤ H0.edgeFinset.card + t) := by\n  constructor\n  · intro hA n p t G hfree he\n    classical\n    obtain ⟨c, H0, instH0, hle, hpart, hcard⟩ := hA n p t G hfree he\n    refine ⟨H0, hle, ⟨SimpleGraph.Coloring.mk c (fun {u v} huv => hpart huv)⟩, ?_⟩\n    convert hcard\n  · intro hB n p t G instG hfree he\n    obtain ⟨H0, hle, ⟨col⟩, hcard⟩ := hB n p t G hfree (by convert he)\n    refine ⟨col, H0, Classical.decRel H0.Adj, hle, fun {u v} huv => col.valid huv, ?_⟩\n    convert hcard\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Corollary 2 (Stability of ex(n, K_{p+1}))",
+      "name": "x1501_03129_cor2",
+      "original": "Suppose that G is K_{p+1}-free with e(G) ≥ e(T_{n,p}) - t. Then there is a complete p-chromatic graph K := K(V_1,...,V_p) with V(K) = V(G), such that |E(G) Δ E(K)| ≤ 3t.",
+      "lean": "(n p t : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hfree : G.CliqueFree (p + 1)) (he : x1501_03129_turanEdges n p ≤ G.edgeFinset.card + t) : ∃ c : Fin n → Fin p, open Classical in (symmDiff G.edgeFinset (x1501_03129_completePartite c).edgeFinset).card ≤ 3 * t",
+      "notes": "Stability corollary (Sec. 2): edit distance from G to some complete p-partite graph K is at most 3t.",
+      "fidelity": {
+        "twin": "(n p t : ℕ) (G : SimpleGraph (Fin n)) : open Classical in G.CliqueFree (p + 1) → x1501_03129_turanEdges n p ≤ G.edgeFinset.card + t → ∃ c : Fin n → Fin p, (symmDiff G.edgeFinset (x1501_03129_completePartite c).edgeFinset).card ≤ 3 * t",
+        "twin_by": "twin-batch3",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1501_03129_cor2 : (∀ (n p t : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hfree : G.CliqueFree (p + 1)) (he : x1501_03129_turanEdges n p ≤ G.edgeFinset.card + t), ∃ c : Fin n → Fin p, open Classical in (symmDiff G.edgeFinset (x1501_03129_completePartite c).edgeFinset).card ≤ 3 * t) ↔ (∀ (n p t : ℕ) (G : SimpleGraph (Fin n)), open Classical in G.CliqueFree (p + 1) → x1501_03129_turanEdges n p ≤ G.edgeFinset.card + t → ∃ c : Fin n → Fin p, (symmDiff G.edgeFinset (x1501_03129_completePartite c).edgeFinset).card ≤ 3 * t) := by\n  constructor\n  · intro hA n p t G hfree he\n    classical\n    exact hA n p t G hfree he\n  · intro hB n p t G instG hfree he\n    obtain ⟨c, hc⟩ := hB n p t G hfree (by convert he)\n    refine ⟨c, ?_⟩\n    convert hc\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 2 complete multipartite edge identity",
+      "name": "x1501_03129_complete_partite_edges",
+      "original": "For a partition (V_1,...,V_p) of V with |V| = n, 2 e(K(V_1,...,V_p)) + ∑_i |V_i|^2 = n^2.",
+      "lean": "(n p : ℕ) (c : Fin n → Fin p) : open Classical in 2 * (x1501_03129_completePartite c).edgeFinset.card + ∑ i : Fin p, (Finset.univ.filter (fun v : Fin n => c v = i)).card ^ 2 = n ^ 2",
+      "notes": "Exact edge count identity underlying eq. (3) in Sec. 2.",
+      "fidelity": {
+        "twin": "(n p : ℕ) (c : Fin n → Fin p) : open Classical in 2 * (x1501_03129_completePartite c).edgeFinset.card + ∑ i : Fin p, (Finset.univ.filter (fun v : Fin n => c v = i)).card ^ 2 = n ^ 2",
+        "twin_by": "twin-batch3",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 3 (Graph Removal Lemma)",
+      "name": "x1501_03129_lem3",
+      "original": "For every α > 0 and graph F there is an n_1 such that if n > n_1 and G is an n-vertex, F-free graph then it contains a hom(F)-free subgraph H with e(H) > e(G) - α n^2.",
+      "lean": "(α : ℝ) (hα : 0 < α) (k : ℕ) (F : SimpleGraph (Fin k)) : ∃ n1 : ℕ, ∀ (n : ℕ), n1 < n → ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.Adj], (∀ φ : F →g G, ¬ Function.Injective φ) → ∃ (H : SimpleGraph (Fin n)) (_ : DecidableRel H.Adj), H ≤ G ∧ IsEmpty (F →g H) ∧ (G.edgeFinset.card : ℝ) - α * (n : ℝ) ^ 2 < (H.edgeFinset.card : ℝ)",
+      "notes": "Simple form of the Graph Removal Lemma (Sec. 3, Lemma 3).",
+      "fidelity": {
+        "twin": "(α : ℝ) (hα : 0 < α) (k : ℕ) (F : SimpleGraph (Fin k)) : open Classical in ∃ n1 : ℕ, ∀ (n : ℕ), n1 < n → ∀ (G : SimpleGraph (Fin n)), (¬ ∃ φ : F →g G, Function.Injective φ) → ∃ H : SimpleGraph (Fin n), H ≤ G ∧ IsEmpty (F →g H) ∧ (G.edgeFinset.card : ℝ) - α * (n : ℝ) ^ 2 < (H.edgeFinset.card : ℝ)",
+        "twin_by": "twin-batch3",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1501_03129_lem3 : (∀ (α : ℝ) (hα : 0 < α) (k : ℕ) (F : SimpleGraph (Fin k)), ∃ n1 : ℕ, ∀ (n : ℕ), n1 < n → ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.Adj], (∀ φ : F →g G, ¬ Function.Injective φ) → ∃ (H : SimpleGraph (Fin n)) (_ : DecidableRel H.Adj), H ≤ G ∧ IsEmpty (F →g H) ∧ (G.edgeFinset.card : ℝ) - α * (n : ℝ) ^ 2 < (H.edgeFinset.card : ℝ)) ↔ (∀ (α : ℝ) (hα : 0 < α) (k : ℕ) (F : SimpleGraph (Fin k)), open Classical in ∃ n1 : ℕ, ∀ (n : ℕ), n1 < n → ∀ (G : SimpleGraph (Fin n)), (¬ ∃ φ : F →g G, Function.Injective φ) → ∃ H : SimpleGraph (Fin n), H ≤ G ∧ IsEmpty (F →g H) ∧ (G.edgeFinset.card : ℝ) - α * (n : ℝ) ^ 2 < (H.edgeFinset.card : ℝ)) := by\n  constructor\n  · intro hA α hα k F\n    classical\n    obtain ⟨n1, hn1⟩ := hA α hα k F\n    refine ⟨n1, fun n hn G hfree => ?_⟩\n    obtain ⟨H, instH, hle, hempty, hcard⟩ := hn1 n hn G (fun φ hinj => hfree ⟨φ, hinj⟩)\n    refine ⟨H, hle, hempty, ?_⟩\n    convert hcard\n  · intro hB α hα k F\n    obtain ⟨n1, hn1⟩ := hB α hα k F\n    refine ⟨n1, fun n hn G instG hfree => ?_⟩\n    obtain ⟨H, hle, hempty, hcard⟩ := hn1 n hn G (fun ⟨φ, hinj⟩ => hfree φ hinj)\n    refine ⟨H, Classical.decRel H.Adj, hle, hempty, ?_⟩\n    convert hcard\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    }
+  ]
+}

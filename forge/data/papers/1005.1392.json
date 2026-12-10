@@ -1,0 +1,83 @@
+{
+  "arxiv": "1005.1392",
+  "title": "Overlap properties of geometric expanders",
+  "url": "https://arxiv.org/abs/1005.1392",
+  "auditor": "audit-batch3",
+  "definitions": [
+    {
+      "name": "x1005_1392_overlapGe",
+      "lean": "def x1005_1392_overlapGe {n d : ℕ} (E : Finset (Finset (Fin n))) (c : ℝ) : Prop :=\n  ∀ f : Fin n → (Fin d → ℝ), ∃ p : Fin d → ℝ, ∃ S : Finset (Finset (Fin n)),\n    S ⊆ E ∧ c * (E.card : ℝ) ≤ (S.card : ℝ) ∧\n    ∀ e ∈ S, p ∈ convexHull ℝ (f '' (e : Set (Fin n)))",
+      "notes": "Geometric overlap number c(H) ≥ c for a hypergraph E on Fin n mapped into ℝ^d (Def. 1.1)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Sec. 1 1D median overlap lemma",
+      "name": "x1005_1392_intro_1d",
+      "original": "Let G = (V, E) be an n-vertex graph. Assume that for every subset S ⊆ V of size ⌊n/2⌋ the number of edges joining S and V \\ S is at least α |E|. Then for every f : V → ℝ, there exists a point x ∈ ℝ covered by at least α |E| intervals f(e).",
+      "lean": "(n : ℕ) (E : Finset (Finset (Fin n))) (h2 : ∀ e ∈ E, e.card = 2) (α : ℝ) (hcut : ∀ A : Finset (Fin n), A.card = n / 2 → α * (E.card : ℝ) ≤ ((E.filter (fun e => (∃ u ∈ e, u ∈ A) ∧ (∃ v ∈ e, v ∉ A))).card : ℝ)) : @x1005_1392_overlapGe n 1 E α",
+      "notes": "Opening 1D geometric overlap argument via the median of f(V) (Sec. 1, paragraph 1).",
+      "fidelity": {
+        "twin": "(n : ℕ) (E : Finset (Finset (Fin n))) (α : ℝ) (hE : ∀ e ∈ E, e.card = 2) (hcut : ∀ A : Finset (Fin n), A.card = n / 2 → α * (E.card : ℝ) ≤ ((E.filter (fun e => (∃ u ∈ e, u ∈ A) ∧ (∃ v ∈ e, v ∉ A))).card : ℝ)) : @x1005_1392_overlapGe n 1 E α",
+        "twin_by": "twin-batch3",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1005_1392_intro_1d : (∀ (n : ℕ) (E : Finset (Finset (Fin n))) (h2 : ∀ e ∈ E, e.card = 2) (α : ℝ) (hcut : ∀ A : Finset (Fin n), A.card = n / 2 → α * (E.card : ℝ) ≤ ((E.filter (fun e => (∃ u ∈ e, u ∈ A) ∧ (∃ v ∈ e, v ∉ A))).card : ℝ)), @x1005_1392_overlapGe n 1 E α) ↔ (∀ (n : ℕ) (E : Finset (Finset (Fin n))) (α : ℝ) (hE : ∀ e ∈ E, e.card = 2) (hcut : ∀ A : Finset (Fin n), A.card = n / 2 → α * (E.card : ℝ) ≤ ((E.filter (fun e => (∃ u ∈ e, u ∈ A) ∧ (∃ v ∈ e, v ∉ A))).card : ℝ)), @x1005_1392_overlapGe n 1 E α) := by\n  constructor\n  · intro hA n E α h2 hcut\n    exact hA n E h2 α hcut\n  · intro hB n E h2 α hcut\n    exact hB n E α h2 hcut\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Def. 1.1 overlap upper bound c(H) ≤ 1",
+      "name": "x1005_1392_overlap_le_one",
+      "original": "The overlap number of a finite nonempty (d+1)-uniform hypergraph H satisfies c(H) ≤ 1.",
+      "lean": "(n d : ℕ) (E : Finset (Finset (Fin n))) (c : ℝ) (hE : E.Nonempty) (hov : @x1005_1392_overlapGe n d E c) : c ≤ 1",
+      "notes": "Immediate upper bound from Def. 1.1.",
+      "fidelity": {
+        "twin": "(n d : ℕ) (E : Finset (Finset (Fin n))) (c : ℝ) (hE : E.Nonempty) (h : @x1005_1392_overlapGe n d E c) : c ≤ 1",
+        "twin_by": "twin-batch3",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 1.1 (Boros-Füredi)",
+      "name": "x1005_1392_thm1_1",
+      "original": "For every set P of n points in the plane, there is a point that belongs to at least (2/9 - o(1)) C(n,3) closed triangles induced by P.",
+      "lean": "(ε : ℝ) (hε : 0 < ε) : ∃ n0 : ℕ, ∀ n : ℕ, n0 ≤ n → @x1005_1392_overlapGe n 2 (Finset.powersetCard 3 (Finset.univ : Finset (Fin n))) (2 / 9 - ε)",
+      "notes": "Theorem 1.1 (Boros-Füredi 1984), re-proved topologically in Sec. 2.",
+      "fidelity": {
+        "twin": "(ε : ℝ) (hε : 0 < ε) : ∃ n0 : ℕ, ∀ n : ℕ, n0 ≤ n → @x1005_1392_overlapGe n 2 (Finset.powersetCard 3 (Finset.univ : Finset (Fin n))) ((2 : ℝ) / 9 - ε)",
+        "twin_by": "twin-batch3",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 1.3 (bounded-degree 3-uniform expanders)",
+      "name": "x1005_1392_thm1_3",
+      "original": "For any ε > 0, there exists k = k(ε) and arbitrarily large 3-uniform hypergraphs H_n of maximum degree at most k with overlap number at least 2/9 - ε.",
+      "lean": "(ε : ℝ) (hε : 0 < ε) : ∃ k : ℕ, ∀ N : ℕ, ∃ (n : ℕ) (E : Finset (Finset (Fin n))), N ≤ n ∧ E.Nonempty ∧ (∀ e ∈ E, e.card = 3) ∧ (∀ v : Fin n, (E.filter (fun e => v ∈ e)).card ≤ k) ∧ @x1005_1392_overlapGe n 2 E (2 / 9 - ε)",
+      "notes": "Theorem 1.3: bounded-degree 3-uniform hypergraphs achieving overlap ≥ 2/9 - ε.",
+      "fidelity": {
+        "twin": "(ε : ℝ) (hε : 0 < ε) : ∃ k : ℕ, ∀ N : ℕ, ∃ (n : ℕ) (E : Finset (Finset (Fin n))), N ≤ n ∧ E.Nonempty ∧ (∀ e ∈ E, e.card = 3) ∧ (∀ v : Fin n, (E.filter (fun e => v ∈ e)).card ≤ k) ∧ @x1005_1392_overlapGe n 2 E ((2 : ℝ) / 9 - ε)",
+        "twin_by": "twin-batch3",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 1.4 (bounded-degree (d+1)-uniform expanders)",
+      "name": "x1005_1392_thm1_4",
+      "original": "For every integer d ≥ 2, there exist positive constants c_d and k_d and arbitrarily large (d+1)-uniform hypergraphs H_n of degree at most k_d with overlap number at least c_d.",
+      "lean": "(d : ℕ) (hd : 2 ≤ d) : ∃ (c : ℝ) (k : ℕ), 0 < c ∧ ∀ N : ℕ, ∃ (n : ℕ) (E : Finset (Finset (Fin n))), N ≤ n ∧ E.Nonempty ∧ (∀ e ∈ E, e.card = d + 1) ∧ (∀ v : Fin n, (E.filter (fun e => v ∈ e)).card ≤ k) ∧ @x1005_1392_overlapGe n d E c",
+      "notes": "Theorem 1.4: higher-dimensional bounded-degree geometric expanders.",
+      "fidelity": {
+        "twin": "(d : ℕ) (hd : 2 ≤ d) : ∃ (c : ℝ) (k : ℕ), 0 < c ∧ ∀ N : ℕ, ∃ (n : ℕ) (E : Finset (Finset (Fin n))), N ≤ n ∧ E.Nonempty ∧ (∀ e ∈ E, e.card = d + 1) ∧ (∀ v : Fin n, (E.filter (fun e => v ∈ e)).card ≤ k) ∧ @x1005_1392_overlapGe n d E c",
+        "twin_by": "twin-batch3",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

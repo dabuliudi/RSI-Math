@@ -1,0 +1,17 @@
+{
+  "name": "x1606_08827_eh_compl",
+  "statement": "(k : ℕ) (H : SimpleGraph (Fin k)) : x1606_08827_hasEH H ↔ x1606_08827_hasEH Hᶜ",
+  "closed": "∀ (k : ℕ) (H : SimpleGraph (Fin k)), x1606_08827_hasEH H ↔ x1606_08827_hasEH Hᶜ",
+  "informal": "Complement symmetry of the Erdős-Hajnal property (Sec. 1).",
+  "origin": "conjecture",
+  "source": "arxiv:1606.08827",
+  "original": "Clearly, H has the Erdös-Hajnal property if and only if H^c does.",
+  "proposed_by": "audit-batch3",
+  "hash": "145936167",
+  "type": "∀ (k : ℕ) (H : SimpleGraph (Fin k)), Mathlib2.x1606_08827_hasEH H ↔ Mathlib2.x1606_08827_hasEH Hᶜ",
+  "attempts": [],
+  "created_at": "2026-12-10T08:41:06-0600",
+  "status": "proved",
+  "closed_by": "audit-batch3",
+  "finished_at": "2026-12-10T09:27:50-0600"
+}

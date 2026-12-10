@@ -1,0 +1,15 @@
+{
+  "name": "x1005_1392_thm1_1",
+  "statement": "(ε : ℝ) (hε : 0 < ε) : ∃ n0 : ℕ, ∀ n : ℕ, n0 ≤ n → @x1005_1392_overlapGe n 2 (Finset.powersetCard 3 (Finset.univ : Finset (Fin n))) (2 / 9 - ε)",
+  "closed": "∀ (ε : ℝ) (hε : 0 < ε), ∃ n0 : ℕ, ∀ n : ℕ, n0 ≤ n → @x1005_1392_overlapGe n 2 (Finset.powersetCard 3 (Finset.univ : Finset (Fin n))) (2 / 9 - ε)",
+  "informal": "Theorem 1.1 (Boros-Füredi 1984), re-proved topologically in Sec. 2.",
+  "origin": "conjecture",
+  "source": "arxiv:1005.1392",
+  "original": "For every set P of n points in the plane, there is a point that belongs to at least (2/9 - o(1)) C(n,3) closed triangles induced by P.",
+  "proposed_by": "audit-batch3",
+  "hash": "3373641200",
+  "type": "∀ (ε : ℝ), 0 < ε → ∃ n0, ∀ (n : ℕ), n0 ≤ n → Mathlib2.x1005_1392_overlapGe (Finset.powersetCard 3 Finset.univ) (2 / 9 - ε)",
+  "attempts": [],
+  "created_at": "2026-12-10T09:20:02-0600",
+  "status": "open"
+}

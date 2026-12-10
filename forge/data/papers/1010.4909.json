@@ -1,0 +1,77 @@
+{
+  "arxiv": "1010.4909",
+  "title": "Triangle-intersecting Families of Graphs",
+  "url": "https://arxiv.org/abs/1010.4909",
+  "auditor": "audit-batch3",
+  "definitions": [
+    {
+      "name": "x1010_4909_hasTriangle",
+      "lean": "def x1010_4909_hasTriangle {n : ℕ} (G : SimpleGraph (Fin n)) : Prop :=\n  ∃ u v w : Fin n, G.Adj u v ∧ G.Adj v w ∧ G.Adj w u",
+      "notes": "Graph G contains a triangle (Def. 1.1)."
+    },
+    {
+      "name": "x1010_4909_triIntersecting",
+      "lean": "def x1010_4909_triIntersecting {n : ℕ} (F : Finset (SimpleGraph (Fin n))) : Prop :=\n  ∀ G ∈ F, ∀ H ∈ F, x1010_4909_hasTriangle (G ⊓ H)",
+      "notes": "Triangle-intersecting family of graphs on Fin n (Def. 1.1)."
+    },
+    {
+      "name": "x1010_4909_triAgreeing",
+      "lean": "def x1010_4909_triAgreeing {n : ℕ} (F : Finset (SimpleGraph (Fin n))) : Prop :=\n  ∀ G ∈ F, ∀ H ∈ F, ∃ u v w : Fin n,\n    u ≠ v ∧ v ≠ w ∧ w ≠ u ∧\n    (G.Adj u v ↔ H.Adj u v) ∧ (G.Adj v w ↔ H.Adj v w) ∧ (G.Adj w u ↔ H.Adj w u)",
+      "notes": "Triangle-agreeing family of graphs on Fin n (Def. 1.3)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Theorem 1.2 (Simonovits-Sós conjecture)",
+      "name": "x1010_4909_thm1_2",
+      "original": "Let F be a triangle-intersecting family of graphs on n vertices. Then |F| ≤ (1/8) 2^{C(n,2)}.",
+      "lean": "(n : ℕ) (hn : 3 ≤ n) (F : Finset (SimpleGraph (Fin n))) (hF : x1010_4909_triIntersecting F) : 8 * F.card ≤ 2 ^ (n.choose 2)",
+      "notes": "Main theorem (Theorem 1.2): upper bound for triangle-intersecting families of graphs on n ≥ 3 vertices.",
+      "fidelity": {
+        "twin": "(n : ℕ) (hn : 3 ≤ n) (F : Finset (SimpleGraph (Fin n))) (hF : x1010_4909_triIntersecting F) : 8 * F.card ≤ 2 ^ (n.choose 2)",
+        "twin_by": "twin-batch3",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1.1 triangle-intersecting implies triangle-agreeing",
+      "name": "x1010_4909_inter_implies_agree",
+      "original": "Note that G ∩ H is contained in (G ⊕ H)^c, so a triangle-intersecting family is also triangle-agreeing.",
+      "lean": "(n : ℕ) (F : Finset (SimpleGraph (Fin n))) (hF : x1010_4909_triIntersecting F) : x1010_4909_triAgreeing F",
+      "notes": "Observation after Def. 1.3.",
+      "fidelity": {
+        "twin": "(n : ℕ) (F : Finset (SimpleGraph (Fin n))) (hF : x1010_4909_triIntersecting F) : x1010_4909_triAgreeing F",
+        "twin_by": "twin-batch3",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1 extremal family (triangleumvirate)",
+      "name": "x1010_4909_extremal_exists",
+      "original": "Fixing a specific triangle and taking all graphs containing it results in a triangle-intersecting family of size (1/8) 2^{C(n,2)}.",
+      "lean": "(n : ℕ) (hn : 3 ≤ n) : ∃ F : Finset (SimpleGraph (Fin n)), x1010_4909_triIntersecting F ∧ 8 * F.card = 2 ^ (n.choose 2)",
+      "notes": "Tightness construction (Abstract & Theorem 1.2).",
+      "fidelity": {
+        "twin": "(n : ℕ) (hn : 3 ≤ n) : ∃ F : Finset (SimpleGraph (Fin n)), x1010_4909_triIntersecting F ∧ 8 * F.card = 2 ^ (n.choose 2)",
+        "twin_by": "twin-batch3",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 1.4 (triangle-agreeing uniform bound)",
+      "name": "x1010_4909_thm1_4_agree",
+      "original": "In the case p = 1/2, if F is triangle-agreeing then μ(F) ≤ 1/8.",
+      "lean": "(n : ℕ) (hn : 3 ≤ n) (F : Finset (SimpleGraph (Fin n))) (hF : x1010_4909_triAgreeing F) : 8 * F.card ≤ 2 ^ (n.choose 2)",
+      "notes": "Special case of Theorem 1.4 (p = 1/2) for triangle-agreeing families.",
+      "fidelity": {
+        "twin": "(n : ℕ) (hn : 3 ≤ n) (F : Finset (SimpleGraph (Fin n))) (hF : x1010_4909_triAgreeing F) : 8 * F.card ≤ 2 ^ (n.choose 2)",
+        "twin_by": "twin-batch3",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

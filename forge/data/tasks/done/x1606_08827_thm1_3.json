@@ -1,0 +1,17 @@
+{
+  "name": "x1606_08827_thm1_3",
+  "statement": "(n : ℕ) (G : SimpleGraph (Fin n)) (hperf : x1606_08827_isPerfect G) : ∃ S : Finset (Fin n), (G.IsClique (S : Set (Fin n)) ∨ G.IsIndepSet (S : Set (Fin n))) ∧ Real.sqrt (n : ℝ) ≤ (S.card : ℝ)",
+  "closed": "∀ (n : ℕ) (G : SimpleGraph (Fin n)) (hperf : x1606_08827_isPerfect G), ∃ S : Finset (Fin n), (G.IsClique (S : Set (Fin n)) ∨ G.IsIndepSet (S : Set (Fin n))) ∧ Real.sqrt (n : ℝ) ≤ (S.card : ℝ)",
+  "informal": "Theorem 1.3: every perfect graph on n vertices has a clique or stable set of size at least √n.",
+  "origin": "conjecture",
+  "source": "arxiv:1606.08827",
+  "original": "If G is perfect, then either ω(G) ≥ √|V(G)|, or α(G) ≥ √|V(G)|.",
+  "proposed_by": "audit-batch3",
+  "hash": "3565907545",
+  "type": "∀ (n : ℕ) (G : SimpleGraph (Fin n)), Mathlib2.x1606_08827_isPerfect G → ∃ S, (G.IsClique ↑S ∨ G.IsIndepSet ↑S) ∧ √↑n ≤ ↑S.card",
+  "attempts": [],
+  "created_at": "2026-12-10T08:44:38-0600",
+  "status": "proved",
+  "closed_by": "audit-batch3",
+  "finished_at": "2026-12-10T09:34:55-0600"
+}
