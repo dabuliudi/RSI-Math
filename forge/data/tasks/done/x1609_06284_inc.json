@@ -1,0 +1,16 @@
+{
+  "name": "x1609_06284_inc",
+  "statement": "noncomputable def x1609_06284_inc {α : Type*} (P : Finset α) (L : Finset (Set α)) : ℕ :=\n  letI := Classical.decPred (fun ql : α × Set α => ql.1 ∈ ql.2)\n  ((P ×ˢ L).filter (fun ql => ql.1 ∈ ql.2)).card",
+  "informal": "Number of incidences I(P, L) = |{(p, l) in P x L : p in l}|",
+  "origin": "definition",
+  "source": "https://arxiv.org/abs/1609.06284",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-10T06:39:17-0600",
+  "status": "defined",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-10T06:40:23-0600",
+  "type": "{α : Type u_1} → Finset α → Finset (Set α) → ℕ"
+}

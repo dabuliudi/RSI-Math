@@ -1,0 +1,95 @@
+{
+  "arxiv": "1609.06284",
+  "title": "An improved point-line incidence bound over arbitrary fields",
+  "authors": [
+    "Sophie Stevens",
+    "Frank de Zeeuw"
+  ],
+  "url": "https://arxiv.org/abs/1609.06284",
+  "auditor": "antigravity-a",
+  "definitions": [
+    {
+      "name": "x1609_06284_isLine",
+      "lean": "def x1609_06284_isLine {F : Type*} [Field F] (l : Set (F × F)) : Prop :=\n  ∃ a b c : F, (a ≠ 0 ∨ b ≠ 0) ∧ l = {q : F × F | a * q.1 + b * q.2 + c = 0}",
+      "notes": "Affine line in F^2."
+    },
+    {
+      "name": "x1609_06284_inc",
+      "lean": "noncomputable def x1609_06284_inc {α : Type*} (P : Finset α) (L : Finset (Set α)) : ℕ :=\n  letI := Classical.decPred (fun ql : α × Set α => ql.1 ∈ ql.2)\n  ((P ×ˢ L).filter (fun ql => ql.1 ∈ ql.2)).card",
+      "notes": "Number of incidences I(P, L) = |{(q, l) ∈ P × L : q ∈ l}|."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Lemma 1",
+      "name": "x1609_06284_lem1",
+      "original": "Let $\\mathcal{P}$ be a set of $m$ points in $\\mathbb{F}^{2}$ and $\\mathcal{L}$ a set of $n$ lines in $\\mathbb{F}^{2}$ . Then $\\mathcal{I}(\\mathcal{P},\\mathcal{L})\\leq\\min\\left\\{m^{1/2}n+m,mn^{1/2}+n\\right\\}.$",
+      "lean": "(F : Type) [Field F] (P : Finset (F × F)) (L : Finset (Set (F × F))) (hL : ∀ l ∈ L, x1609_06284_isLine l) : (x1609_06284_inc P L : ℝ) ≤ Real.sqrt (P.card : ℝ) * (L.card : ℝ) + (P.card : ℝ) ∧ (x1609_06284_inc P L : ℝ) ≤ (P.card : ℝ) * Real.sqrt (L.card : ℝ) + (L.card : ℝ)",
+      "notes": "Cauchy-Schwarz combinatorial incidence bound over any field F.",
+      "fidelity": {
+        "twin": "{F : Type} [Field F] (P : Finset (F × F)) (L : Finset (Set (F × F))) (hL : ∀ l ∈ L, x1609_06284_isLine l) : (x1609_06284_inc P L : ℝ) ≤ Real.sqrt (P.card : ℝ) * (L.card : ℝ) + (P.card : ℝ) ∧ (x1609_06284_inc P L : ℝ) ≤ (P.card : ℝ) * Real.sqrt (L.card : ℝ) + (L.card : ℝ)",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Example 5",
+      "name": "x1609_06284_ex5",
+      "original": "Let $a,c$ be integers. If $\\mathbb{F}$ has positive characteric $p$ , assume that $2ac<p$ . We define a point set by $\\mathcal{P}=\\{(i,j):i=1,\\dots,a,~j=1,\\dots,2ac\\}$ and a line set by $\\mathcal{L}=\\{y=sx+t:s=1,\\dots,c,~t=1,\\dots,ac\\}\\,.$ Using the condition $2ac<p$ , we have $|\\mathcal{P}|=2a^{2}c$ and $|\\mathcal{L}|=ac^{2}$ . Every line in $\\mathcal{L}$ contains $a$ points of $\\mathcal{P}$ , so $\\mathcal{I}(\\mathcal{P},\\mathcal{L})=a^{2}c^{2}$ .",
+      "lean": "(F : Type) [Field F] (a c : ℕ) (ha : 1 ≤ a) (hc : 1 ≤ c) (hchar : ringChar F = 0 ∨ 2 * a * c < ringChar F) : ∃ (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) ∧ P.card = 2 * a ^ 2 * c ∧ L.card = a * c ^ 2 ∧ x1609_06284_inc P L = a ^ 2 * c ^ 2",
+      "notes": "Elekes construction showing sharpness of Theorem 4.",
+      "fidelity": {
+        "twin": "{F : Type} [Field F] (a c : ℕ) (ha : 0 < a) (hc : 0 < c) (hchar : ringChar F = 0 ∨ 2 * a * c < ringChar F) : ∃ (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) ∧ P.card = 2 * a ^ 2 * c ∧ L.card = a * c ^ 2 ∧ x1609_06284_inc P L = a ^ 2 * c ^ 2",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1609_06284_ex5_eqv :\n    (∀ (F : Type) [Field F] (a c : ℕ) (ha : 1 ≤ a) (hc : 1 ≤ c) (hchar : ringChar F = 0 ∨ 2 * a * c < ringChar F), ∃ (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) ∧ P.card = 2 * a ^ 2 * c ∧ L.card = a * c ^ 2 ∧ x1609_06284_inc P L = a ^ 2 * c ^ 2) ↔ (∀ {F : Type} [Field F] (a c : ℕ) (ha : 0 < a) (hc : 0 < c) (hchar : ringChar F = 0 ∨ 2 * a * c < ringChar F), ∃ (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) ∧ P.card = 2 * a ^ 2 * c ∧ L.card = a * c ^ 2 ∧ x1609_06284_inc P L = a ^ 2 * c ^ 2) := by\n  exact Iff.rfl\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 3 (char 0)",
+      "name": "x1609_06284_thm3",
+      "original": "Let $\\mathcal{P}$ be a set of $m$ points in $\\mathbb{F}^{2}$ and $\\mathcal{L}$ a set of $n$ lines in $\\mathbb{F}^{2}$ , with $m^{7/8}<n<m^{8/7}$ . If $\\mathbb{F}$ has positive characteristic $p$ , assume $m^{-2}n^{13}\\ll p^{15}$ . Then $\\mathcal{I}(\\mathcal{P},\\mathcal{L})\\ll m^{11/15}n^{11/15}.$",
+      "lean": ": ∃ C : ℝ, 0 < C ∧ ∀ (F : Type) [Field F] [CharZero F] (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) → ((P.card : ℝ) ^ (7 / 8 : ℝ) < (L.card : ℝ)) → ((L.card : ℝ) < (P.card : ℝ) ^ (8 / 7 : ℝ)) → (x1609_06284_inc P L : ℝ) ≤ C * (P.card : ℝ) ^ (11 / 15 : ℝ) * (L.card : ℝ) ^ (11 / 15 : ℝ)",
+      "notes": "Main theorem (characteristic 0 case, avoiding an implicit constant in the hypothesis m^(-2) n^13 << p^15).",
+      "fidelity": {
+        "twin": ": ∃ C : ℝ, 0 < C ∧ ∀ (F : Type) [Field F] [CharZero F] (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) → (P.card : ℝ) ^ (7 / 8 : ℝ) < (L.card : ℝ) → (L.card : ℝ) < (P.card : ℝ) ^ (8 / 7 : ℝ) → (x1609_06284_inc P L : ℝ) ≤ C * (P.card : ℝ) ^ (11 / 15 : ℝ) * (L.card : ℝ) ^ (11 / 15 : ℝ)",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 4 (char 0)",
+      "name": "x1609_06284_thm4",
+      "original": "Let $A,B\\subset\\mathbb{F}$ be sets with $|A|=a$ , $|B|=b$ , $a\\leq b$ and $ab^{2}\\leq n^{3}$ . Let $\\mathcal{L}$ be a finite set of lines of size $n$ . If $\\mathbb{F}$ has positive characteristic $p$ , assume $an\\ll p^{2}$ . Then $\\mathcal{I}(A\\times B,\\mathcal{L})\\ll a^{3/4}b^{1/2}n^{3/4}+n.$",
+      "lean": ": ∃ C : ℝ, 0 < C ∧ ∀ (F : Type) [Field F] [CharZero F] (A B : Finset F) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) → A.card ≤ B.card → A.card * B.card ^ 2 ≤ L.card ^ 3 → (x1609_06284_inc (A ×ˢ B) L : ℝ) ≤ C * ((A.card : ℝ) ^ (3 / 4 : ℝ) * (B.card : ℝ) ^ (1 / 2 : ℝ) * (L.card : ℝ) ^ (3 / 4 : ℝ) + (L.card : ℝ))",
+      "notes": "Cartesian product point-line incidence bound (characteristic 0 case).",
+      "fidelity": {
+        "twin": ": ∃ C : ℝ, 0 < C ∧ ∀ (F : Type) [Field F] [CharZero F] (A B : Finset F) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) → A.card ≤ B.card → A.card * B.card ^ 2 ≤ L.card ^ 3 → (x1609_06284_inc (A ×ˢ B) L : ℝ) ≤ C * ((A.card : ℝ) ^ (3 / 4 : ℝ) * (B.card : ℝ) ^ (1 / 2 : ℝ) * (L.card : ℝ) ^ (3 / 4 : ℝ) + (L.card : ℝ))",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Section 1.4 (Bourgain expander, char 0)",
+      "name": "x1609_06284_expander",
+      "original": "Next, we use Theorem 4 to prove that the polynomial $f(x,y)=x^{2}+xy$ satisfies $|f(A,B)|\\gg N^{5/4}$ for any finite sets $A,B\\subset\\mathbb{F}$ with $|A|=|B|=N$ (assuming $N\\ll p^{2/3}$ in positive characteristic $p$ ).",
+      "lean": ": ∃ c : ℝ, 0 < c ∧ ∀ (F : Type) [Field F] [CharZero F] [DecidableEq F] (A B : Finset F), A.card = B.card → c * (A.card : ℝ) ^ (5 / 4 : ℝ) ≤ (((A ×ˢ B).image (fun xy => xy.1 ^ 2 + xy.1 * xy.2)).card : ℝ)",
+      "notes": "Bourgain expander bound for f(x, y) = x^2 + x*y over characteristic 0 fields.",
+      "fidelity": {
+        "twin": ": ∃ c : ℝ, 0 < c ∧ ∀ (F : Type) [Field F] [CharZero F] [DecidableEq F] (A B : Finset F), A.card = B.card → c * (A.card : ℝ) ^ (5 / 4 : ℝ) ≤ (((A ×ˢ B).image (fun p => p.1 ^ 2 + p.1 * p.2)).card : ℝ)",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "open"
+      }
+    }
+  ],
+  "skipped": [
+    "Positive characteristic versions of Theorems 3, 4 and Section 5 applications (contain unquantified implicit constant in hypothesis)."
+  ]
+}

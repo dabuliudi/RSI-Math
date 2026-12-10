@@ -1,0 +1,19 @@
+{
+  "name": "x1505_08127_lem11_bound",
+  "statement": "(s t t' : ℕ) (ht : 1 ≤ t) (h : s * (s - 1) * (t - 1) + t ≤ s * (s - 1) * t' + t') : t ≤ t'",
+  "closed": "∀ (s t t' : ℕ) (ht : 1 ≤ t) (h : s * (s - 1) * (t - 1) + t ≤ s * (s - 1) * t' + t'), t ≤ t'",
+  "informal": "Lemma 11 (counting inequality)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1505.08127",
+  "original": "So $T$ has at most $s(s-1)t^{\\prime}+t^{\\prime}$ vertices, hence $t^{\\prime}\\geq t$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "1393890116",
+  "type": "∀ (s t t' : ℕ), 1 ≤ t → s * (s - 1) * (t - 1) + t ≤ s * (s - 1) * t' + t' → t ≤ t'",
+  "attempts": [],
+  "created_at": "2026-12-10T07:05:28-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-10T07:18:15-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-10T07:19:44-0600"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "x1609_06284_thm4",
+  "statement": ": ∃ C : ℝ, 0 < C ∧ ∀ (F : Type) [Field F] [CharZero F] (A B : Finset F) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) → A.card ≤ B.card → A.card * B.card ^ 2 ≤ L.card ^ 3 → (x1609_06284_inc (A ×ˢ B) L : ℝ) ≤ C * ((A.card : ℝ) ^ (3 / 4 : ℝ) * (B.card : ℝ) ^ (1 / 2 : ℝ) * (L.card : ℝ) ^ (3 / 4 : ℝ) + (L.card : ℝ))",
+  "closed": "∃ C : ℝ, 0 < C ∧ ∀ (F : Type) [Field F] [CharZero F] (A B : Finset F) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) → A.card ≤ B.card → A.card * B.card ^ 2 ≤ L.card ^ 3 → (x1609_06284_inc (A ×ˢ B) L : ℝ) ≤ C * ((A.card : ℝ) ^ (3 / 4 : ℝ) * (B.card : ℝ) ^ (1 / 2 : ℝ) * (L.card : ℝ) ^ (3 / 4 : ℝ) + (L.card : ℝ))",
+  "informal": "Theorem 4 (char 0)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1609.06284",
+  "original": "Let $A,B\\subset\\mathbb{F}$ be sets with $|A|=a$ , $|B|=b$ , $a\\leq b$ and $ab^{2}\\leq n^{3}$ . Let $\\mathcal{L}$ be a finite set of lines of size $n$ . If $\\mathbb{F}$ has positive characteristic $p$ , assume $an\\ll p^{2}$ . Then $\\mathcal{I}(A\\times B,\\mathcal{L})\\ll a^{3/4}b^{1/2}n^{3/4}+n.$",
+  "proposed_by": "antigravity-a",
+  "hash": "3866530928",
+  "type": "∃ C, 0 < C ∧ ∀ (F : Type) [inst : Field F] [CharZero F] (A B : Finset F) (L : Finset (Set (F × F))), (∀ l ∈ L, Mathlib2.x1609_06284_isLine l) → A.card ≤ B.card → A.card * B.card ^ 2 ≤ L.card ^ 3 → ↑(Mathlib2.x1609_06284_inc (A ×ˢ B) L) ≤ C * (↑A.card ^ (3 / 4) * ↑B.card ^ (1 / 2) * ↑L.card ^ (3 / 4) + ↑L.card)",
+  "attempts": [],
+  "created_at": "2026-12-10T06:55:42-0600",
+  "status": "open"
+}

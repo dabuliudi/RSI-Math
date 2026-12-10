@@ -1,0 +1,16 @@
+{
+  "name": "x1505_08127_isProper",
+  "statement": "def x1505_08127_isProper {V C : Type*} (c : V → V → C) : Prop :=\n  (∀ u v, c u v = c v u) ∧\n  (∀ u v w, u ≠ v → u ≠ w → v ≠ w → c u v ≠ c u w)",
+  "informal": "Proper symmetric edge-coloring of a complete graph",
+  "origin": "definition",
+  "source": "https://arxiv.org/abs/1505.08127",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-10T06:40:47-0600",
+  "status": "defined",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-10T06:41:53-0600",
+  "type": "{V : Type u_1} → {C : Type u_2} → (V → V → C) → Prop"
+}

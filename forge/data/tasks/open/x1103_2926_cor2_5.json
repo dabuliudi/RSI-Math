@@ -1,0 +1,15 @@
+{
+  "name": "x1103_2926_cor2_5",
+  "statement": "(ε : ℝ) (hε : 0 < ε) : ∃ A : ℝ, 0 < A ∧ ∀ (P : Finset (ℂ × ℂ)) (L : Finset (Set (ℂ × ℂ))), (∀ l ∈ L, x1609_06284_isLine l) → (x1609_06284_inc P L : ℝ) ≤ A * (P.card : ℝ) ^ ((2 : ℝ) / 3 + ε) * (L.card : ℝ) ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * (P.card : ℝ) + (3 : ℝ) / 2 * (L.card : ℝ)",
+  "closed": "∀ (ε : ℝ) (hε : 0 < ε), ∃ A : ℝ, 0 < A ∧ ∀ (P : Finset (ℂ × ℂ)) (L : Finset (Set (ℂ × ℂ))), (∀ l ∈ L, x1609_06284_isLine l) → (x1609_06284_inc P L : ℝ) ≤ A * (P.card : ℝ) ^ ((2 : ℝ) / 3 + ε) * (L.card : ℝ) ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * (P.card : ℝ) + (3 : ℝ) / 2 * (L.card : ℝ)",
+  "informal": "Corollary 2.5 (Cheap complex Szemerédi-Trotter)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1103.2926",
+  "original": "Let $\\varepsilon>0$ and $d\\geq 2$ . Then there exists a constant $A=A_{\\varepsilon}>0$ such that $|I(P,L)|\\leq A|P|^{2/3+\\varepsilon}|L|^{2/3}+\\frac{3}{2}|P|+\\frac{3}{2}|L|$ whenever $P$ is a finite set of points in ${\\mathbb{C}}^{2}$ , and $L$ is a finite set of complex lines in ${\\mathbb{C}}^{2}$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "3887484325",
+  "type": "∀ (ε : ℝ), 0 < ε → ∃ A, 0 < A ∧ ∀ (P : Finset (ℂ × ℂ)) (L : Finset (Set (ℂ × ℂ))), (∀ l ∈ L, Mathlib2.x1609_06284_isLine l) → ↑(Mathlib2.x1609_06284_inc P L) ≤ A * ↑P.card ^ (2 / 3 + ε) * ↑L.card ^ (2 / 3) + 3 / 2 * ↑P.card + 3 / 2 * ↑L.card",
+  "attempts": [],
+  "created_at": "2026-12-10T07:11:44-0600",
+  "status": "open"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "x1609_06284_expander",
+  "statement": ": ∃ c : ℝ, 0 < c ∧ ∀ (F : Type) [Field F] [CharZero F] [DecidableEq F] (A B : Finset F), A.card = B.card → c * (A.card : ℝ) ^ (5 / 4 : ℝ) ≤ (((A ×ˢ B).image (fun xy => xy.1 ^ 2 + xy.1 * xy.2)).card : ℝ)",
+  "closed": "∃ c : ℝ, 0 < c ∧ ∀ (F : Type) [Field F] [CharZero F] [DecidableEq F] (A B : Finset F), A.card = B.card → c * (A.card : ℝ) ^ (5 / 4 : ℝ) ≤ (((A ×ˢ B).image (fun xy => xy.1 ^ 2 + xy.1 * xy.2)).card : ℝ)",
+  "informal": "Section 1.4 (Bourgain expander, char 0)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1609.06284",
+  "original": "Next, we use Theorem 4 to prove that the polynomial $f(x,y)=x^{2}+xy$ satisfies $|f(A,B)|\\gg N^{5/4}$ for any finite sets $A,B\\subset\\mathbb{F}$ with $|A|=|B|=N$ (assuming $N\\ll p^{2/3}$ in positive characteristic $p$ ).",
+  "proposed_by": "antigravity-a",
+  "hash": "1601036096",
+  "type": "∃ c, 0 < c ∧ ∀ (F : Type) [inst : Field F] [CharZero F] [inst_2 : DecidableEq F] (A B : Finset F), A.card = B.card → c * ↑A.card ^ (5 / 4) ≤ ↑(Finset.image (fun xy => xy.1 ^ 2 + xy.1 * xy.2) (A ×ˢ B)).card",
+  "attempts": [],
+  "created_at": "2026-12-10T06:57:47-0600",
+  "status": "open"
+}

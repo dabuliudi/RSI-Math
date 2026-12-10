@@ -1,0 +1,15 @@
+{
+  "name": "x1609_06284_ex5",
+  "statement": "(F : Type) [Field F] (a c : ℕ) (ha : 1 ≤ a) (hc : 1 ≤ c) (hchar : ringChar F = 0 ∨ 2 * a * c < ringChar F) : ∃ (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) ∧ P.card = 2 * a ^ 2 * c ∧ L.card = a * c ^ 2 ∧ x1609_06284_inc P L = a ^ 2 * c ^ 2",
+  "closed": "∀ (F : Type) [Field F] (a c : ℕ) (ha : 1 ≤ a) (hc : 1 ≤ c) (hchar : ringChar F = 0 ∨ 2 * a * c < ringChar F), ∃ (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) ∧ P.card = 2 * a ^ 2 * c ∧ L.card = a * c ^ 2 ∧ x1609_06284_inc P L = a ^ 2 * c ^ 2",
+  "informal": "Example 5",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1609.06284",
+  "original": "Let $a,c$ be integers. If $\\mathbb{F}$ has positive characteric $p$ , assume that $2ac<p$ . We define a point set by $\\mathcal{P}=\\{(i,j):i=1,\\dots,a,~j=1,\\dots,2ac\\}$ and a line set by $\\mathcal{L}=\\{y=sx+t:s=1,\\dots,c,~t=1,\\dots,ac\\}\\,.$ Using the condition $2ac<p$ , we have $|\\mathcal{P}|=2a^{2}c$ and $|\\mathcal{L}|=ac^{2}$ . Every line in $\\mathcal{L}$ contains $a$ points of $\\mathcal{P}$ , so $\\mathcal{I}(\\mathcal{P},\\mathcal{L})=a^{2}c^{2}$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "1446124685",
+  "type": "∀ (F : Type) [inst : Field F] (a c : ℕ), 1 ≤ a → 1 ≤ c → ringChar F = 0 ∨ 2 * a * c < ringChar F → ∃ P L, (∀ l ∈ L, Mathlib2.x1609_06284_isLine l) ∧ P.card = 2 * a ^ 2 * c ∧ L.card = a * c ^ 2 ∧ Mathlib2.x1609_06284_inc P L = a ^ 2 * c ^ 2",
+  "attempts": [],
+  "created_at": "2026-12-10T06:51:31-0600",
+  "status": "open"
+}

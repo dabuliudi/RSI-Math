@@ -1,0 +1,19 @@
+{
+  "name": "x1505_08127_sum_identity",
+  "statement": "(V : Type) (H : Finset (Finset V)) (hge : ∀ h ∈ H, 3 ≤ h.card) : H.sum (fun h => h.card - 3) + 3 * H.card = H.sum (fun h => h.card)",
+  "closed": "∀ (V : Type) (H : Finset (Finset V)) (hge : ∀ h ∈ H, 3 ≤ h.card), H.sum (fun h => h.card - 3) + 3 * H.card = H.sum (fun h => h.card)",
+  "informal": "Section 1 (degree-excess identity)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1505.08127",
+  "original": "Observe that this sum is closely connected to the sum $\\sum_{v\\in V(\\mathcal{H})}d(v)$ as $\\sum_{h\\in\\mathcal{H}}(|h|-3)=\\sum_{v\\in V(\\mathcal{H})}d(v)-3|\\mathcal{H}|$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "3856450336",
+  "type": "∀ (V : Type) (H : Finset (Finset V)), (∀ h ∈ H, 3 ≤ h.card) → ∑ h ∈ H, (h.card - 3) + 3 * H.card = ∑ h ∈ H, h.card",
+  "attempts": [],
+  "created_at": "2026-12-10T07:07:29-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-10T07:19:45-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-10T07:21:11-0600"
+}

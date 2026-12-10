@@ -1,0 +1,68 @@
+{
+  "arxiv": "1103.2926",
+  "title": "An incidence theorem in higher dimensions",
+  "authors": [
+    "József Solymosi",
+    "Terence Tao"
+  ],
+  "url": "https://arxiv.org/abs/1103.2926",
+  "auditor": "antigravity-a",
+  "definitions": [],
+  "statements": [
+    {
+      "label": "Lemma 5.3 (trivial incidence bound)",
+      "name": "x1103_2926_lem_trivial",
+      "original": "If $\\ell,\\ell'\\in L$ are distinct, then there are at most $C_0$ points $p$ in $P$ such that $(p,\\ell),(p,\\ell')\\in \\mathcal{I}$. ... (trivial bounds in Lemma 5.3)",
+      "lean": "(α : Type) (C₀ : ℕ) (P : Finset α) (L : Finset (Set α)) (hpair : ∀ l₁ ∈ L, ∀ l₂ ∈ L, l₁ ≠ l₂ → ∀ S : Finset α, S ⊆ P → (∀ p ∈ S, p ∈ l₁ ∧ p ∈ l₂) → S.card ≤ C₀) : (x1609_06284_inc P L : ℝ) ≤ Real.sqrt ((C₀ : ℝ) * (P.card : ℝ)) * (L.card : ℝ) + (P.card : ℝ)",
+      "notes": "General Cauchy-Schwarz incidence bound for any set system where two distinct sets share at most C_0 points of P.",
+      "fidelity": {
+        "twin": "{α : Type} (C₀ : ℕ) (P : Finset α) (L : Finset (Set α)) (h : ∀ l₁ ∈ L, ∀ l₂ ∈ L, l₁ ≠ l₂ → ∀ S : Finset α, S ⊆ P → (∀ p ∈ S, p ∈ l₁ ∧ p ∈ l₂) → S.card ≤ C₀) : (x1609_06284_inc P L : ℝ) ≤ Real.sqrt ((C₀ : ℝ) * (P.card : ℝ)) * (L.card : ℝ) + (P.card : ℝ)",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Corollary 2.5 (Cheap complex Szemerédi-Trotter)",
+      "name": "x1103_2926_cor2_5",
+      "original": "Let $\\varepsilon>0$ and $d\\geq 2$ . Then there exists a constant $A=A_{\\varepsilon}>0$ such that $|I(P,L)|\\leq A|P|^{2/3+\\varepsilon}|L|^{2/3}+\\frac{3}{2}|P|+\\frac{3}{2}|L|$ whenever $P$ is a finite set of points in ${\\mathbb{C}}^{2}$ , and $L$ is a finite set of complex lines in ${\\mathbb{C}}^{2}$ .",
+      "lean": "(ε : ℝ) (hε : 0 < ε) : ∃ A : ℝ, 0 < A ∧ ∀ (P : Finset (ℂ × ℂ)) (L : Finset (Set (ℂ × ℂ))), (∀ l ∈ L, x1609_06284_isLine l) → (x1609_06284_inc P L : ℝ) ≤ A * (P.card : ℝ) ^ ((2 : ℝ) / 3 + ε) * (L.card : ℝ) ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * (P.card : ℝ) + (3 : ℝ) / 2 * (L.card : ℝ)",
+      "notes": "Complex Szemerédi-Trotter with epsilon loss.",
+      "fidelity": {
+        "twin": "(ε : ℝ) (hε : 0 < ε) : ∃ A : ℝ, 0 < A ∧ ∀ (P : Finset (ℂ × ℂ)) (L : Finset (Set (ℂ × ℂ))), (∀ l ∈ L, x1609_06284_isLine l) → (x1609_06284_inc P L : ℝ) ≤ A * (P.card : ℝ) ^ ((2 / 3 : ℝ) + ε) * (L.card : ℝ) ^ (2 / 3 : ℝ) + (3 / 2 : ℝ) * (P.card : ℝ) + (3 / 2 : ℝ) * (L.card : ℝ)",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Corollary 2.8 (Complex unit distances)",
+      "name": "x1103_2926_cor2_8",
+      "original": "Let $\\varepsilon>0$ . Then there exists a constant $A=A_{\\varepsilon}$ such that $|\\{((z,w),(z^{\\prime},w^{\\prime}))\\in P\\times P:(z-z^{\\prime})^{2}+(w-w^{\\prime})^{2}=1\\}|\\leq A_{\\varepsilon}|P|^{\\frac{4}{3}+\\varepsilon}$ for any finite set of points $P$ in ${\\mathbb{C}}^{2}$ .",
+      "lean": "(ε : ℝ) (hε : 0 < ε) : ∃ A : ℝ, 0 < A ∧ ∀ (P : Finset (ℂ × ℂ)), (((P ×ˢ P).filter (fun pq => (pq.1.1 - pq.2.1) ^ 2 + (pq.1.2 - pq.2.2) ^ 2 = 1)).card : ℝ) ≤ A * (P.card : ℝ) ^ ((4 : ℝ) / 3 + ε)",
+      "notes": "Complex unit distance upper bound.",
+      "fidelity": {
+        "twin": "(ε : ℝ) (hε : 0 < ε) : ∃ A : ℝ, 0 < A ∧ ∀ P : Finset (ℂ × ℂ), (((P ×ˢ P).filter (fun q => (q.1.1 - q.2.1) ^ 2 + (q.1.2 - q.2.2) ^ 2 = 1)).card : ℝ) ≤ A * (P.card : ℝ) ^ ((4 / 3 : ℝ) + ε)",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Section 2.3 (r-rich points absorption)",
+      "name": "x1103_2926_rrich",
+      "original": "If we apply (2.2) to the set $P$ of $r$ -rich points in a standard manner, we have $r|P|\\leq|I(P,L)|\\leq A|P|^{2/3+\\varepsilon}|L|^{2/3}+\\frac{3}{2}|P|+\\frac{3}{2}|L|.$ As $r\\geq 2>\\frac{3}{2}$ , we may absorb the $\\frac{3}{2}|P|$ term onto the left-hand side",
+      "lean": "(r P L A ε : ℝ) (hr : 2 ≤ r) (hP : 0 ≤ P) (h : r * P ≤ A * P ^ ((2 : ℝ) / 3 + ε) * L ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * P + (3 : ℝ) / 2 * L) : (1 : ℝ) / 4 * r * P ≤ A * P ^ ((2 : ℝ) / 3 + ε) * L ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * L",
+      "notes": "Absorption inequality for r-rich points (r - 3/2 >= r/4 when r >= 2).",
+      "fidelity": {
+        "twin": "(r P L A ε : ℝ) (hr : 2 ≤ r) (hP : 0 ≤ P) (h : r * P ≤ A * P ^ ((2 / 3 : ℝ) + ε) * L ^ (2 / 3 : ℝ) + (3 / 2 : ℝ) * P + (3 / 2 : ℝ) * L) : (1 / 4 : ℝ) * r * P ≤ A * P ^ ((2 / 3 : ℝ) + ε) * L ^ (2 / 3 : ℝ) + (3 / 2 : ℝ) * L",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "auto_proved"
+      }
+    }
+  ],
+  "skipped": [
+    "Theorem 2.1, Corollary 2.4, Corollary 2.6, Corollary 2.7, Corollary 2.9, Corollary 2.11 (real algebraic varieties / quaternionic lines / matrix sum-product omitted to keep statements concise)."
+  ]
+}

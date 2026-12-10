@@ -1,0 +1,15 @@
+{
+  "name": "x1609_06284_thm3",
+  "statement": ": ∃ C : ℝ, 0 < C ∧ ∀ (F : Type) [Field F] [CharZero F] (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) → ((P.card : ℝ) ^ (7 / 8 : ℝ) < (L.card : ℝ)) → ((L.card : ℝ) < (P.card : ℝ) ^ (8 / 7 : ℝ)) → (x1609_06284_inc P L : ℝ) ≤ C * (P.card : ℝ) ^ (11 / 15 : ℝ) * (L.card : ℝ) ^ (11 / 15 : ℝ)",
+  "closed": "∃ C : ℝ, 0 < C ∧ ∀ (F : Type) [Field F] [CharZero F] (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, x1609_06284_isLine l) → ((P.card : ℝ) ^ (7 / 8 : ℝ) < (L.card : ℝ)) → ((L.card : ℝ) < (P.card : ℝ) ^ (8 / 7 : ℝ)) → (x1609_06284_inc P L : ℝ) ≤ C * (P.card : ℝ) ^ (11 / 15 : ℝ) * (L.card : ℝ) ^ (11 / 15 : ℝ)",
+  "informal": "Theorem 3 (char 0)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1609.06284",
+  "original": "Let $\\mathcal{P}$ be a set of $m$ points in $\\mathbb{F}^{2}$ and $\\mathcal{L}$ a set of $n$ lines in $\\mathbb{F}^{2}$ , with $m^{7/8}<n<m^{8/7}$ . If $\\mathbb{F}$ has positive characteristic $p$ , assume $m^{-2}n^{13}\\ll p^{15}$ . Then $\\mathcal{I}(\\mathcal{P},\\mathcal{L})\\ll m^{11/15}n^{11/15}.$",
+  "proposed_by": "antigravity-a",
+  "hash": "4200686043",
+  "type": "∃ C, 0 < C ∧ ∀ (F : Type) [inst : Field F] [CharZero F] (P : Finset (F × F)) (L : Finset (Set (F × F))), (∀ l ∈ L, Mathlib2.x1609_06284_isLine l) → ↑P.card ^ (7 / 8) < ↑L.card → ↑L.card < ↑P.card ^ (8 / 7) → ↑(Mathlib2.x1609_06284_inc P L) ≤ C * ↑P.card ^ (11 / 15) * ↑L.card ^ (11 / 15)",
+  "attempts": [],
+  "created_at": "2026-12-10T06:53:38-0600",
+  "status": "open"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "x1103_2926_rrich",
+  "statement": "(r P L A ε : ℝ) (hr : 2 ≤ r) (hP : 0 ≤ P) (h : r * P ≤ A * P ^ ((2 : ℝ) / 3 + ε) * L ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * P + (3 : ℝ) / 2 * L) : (1 : ℝ) / 4 * r * P ≤ A * P ^ ((2 : ℝ) / 3 + ε) * L ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * L",
+  "closed": "∀ (r P L A ε : ℝ) (hr : 2 ≤ r) (hP : 0 ≤ P) (h : r * P ≤ A * P ^ ((2 : ℝ) / 3 + ε) * L ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * P + (3 : ℝ) / 2 * L), (1 : ℝ) / 4 * r * P ≤ A * P ^ ((2 : ℝ) / 3 + ε) * L ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * L",
+  "informal": "Section 2.3 (r-rich points absorption)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1103.2926",
+  "original": "If we apply (2.2) to the set $P$ of $r$ -rich points in a standard manner, we have $r|P|\\leq|I(P,L)|\\leq A|P|^{2/3+\\varepsilon}|L|^{2/3}+\\frac{3}{2}|P|+\\frac{3}{2}|L|.$ As $r\\geq 2>\\frac{3}{2}$ , we may absorb the $\\frac{3}{2}|P|$ term onto the left-hand side",
+  "proposed_by": "antigravity-a",
+  "hash": "247102397",
+  "type": "∀ (r P L A ε : ℝ), 2 ≤ r → 0 ≤ P → r * P ≤ A * P ^ (2 / 3 + ε) * L ^ (2 / 3) + 3 / 2 * P + 3 / 2 * L → 1 / 4 * r * P ≤ A * P ^ (2 / 3 + ε) * L ^ (2 / 3) + 3 / 2 * L",
+  "attempts": [],
+  "created_at": "2026-12-10T07:15:29-0600",
+  "tier": "auto",
+  "status": "proved",
+  "closed_by": "auto:nlinarith",
+  "finished_at": "2026-12-10T07:16:58-0600"
+}

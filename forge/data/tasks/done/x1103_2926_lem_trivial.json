@@ -1,0 +1,19 @@
+{
+  "name": "x1103_2926_lem_trivial",
+  "statement": "(α : Type) (C₀ : ℕ) (P : Finset α) (L : Finset (Set α)) (hpair : ∀ l₁ ∈ L, ∀ l₂ ∈ L, l₁ ≠ l₂ → ∀ S : Finset α, S ⊆ P → (∀ p ∈ S, p ∈ l₁ ∧ p ∈ l₂) → S.card ≤ C₀) : (x1609_06284_inc P L : ℝ) ≤ Real.sqrt ((C₀ : ℝ) * (P.card : ℝ)) * (L.card : ℝ) + (P.card : ℝ)",
+  "closed": "∀ (α : Type) (C₀ : ℕ) (P : Finset α) (L : Finset (Set α)) (hpair : ∀ l₁ ∈ L, ∀ l₂ ∈ L, l₁ ≠ l₂ → ∀ S : Finset α, S ⊆ P → (∀ p ∈ S, p ∈ l₁ ∧ p ∈ l₂) → S.card ≤ C₀), (x1609_06284_inc P L : ℝ) ≤ Real.sqrt ((C₀ : ℝ) * (P.card : ℝ)) * (L.card : ℝ) + (P.card : ℝ)",
+  "informal": "Lemma 5.3 (trivial incidence bound)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1103.2926",
+  "original": "If $\\ell,\\ell'\\in L$ are distinct, then there are at most $C_0$ points $p$ in $P$ such that $(p,\\ell),(p,\\ell')\\in \\mathcal{I}$. ... (trivial bounds in Lemma 5.3)",
+  "proposed_by": "antigravity-a",
+  "hash": "538740158",
+  "type": "∀ (α : Type) (C₀ : ℕ) (P : Finset α) (L : Finset (Set α)), (∀ l₁ ∈ L, ∀ l₂ ∈ L, l₁ ≠ l₂ → ∀ S ⊆ P, (∀ p ∈ S, p ∈ l₁ ∧ p ∈ l₂) → S.card ≤ C₀) → ↑(Mathlib2.x1609_06284_inc P L) ≤ √(↑C₀ * ↑P.card) * ↑L.card + ↑P.card",
+  "attempts": [],
+  "created_at": "2026-12-10T07:09:40-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-10T07:23:01-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-10T07:37:56-0600"
+}

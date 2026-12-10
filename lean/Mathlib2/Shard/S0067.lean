@@ -2671,4 +2671,59 @@ theorem x2107_11599_lem5_disproof :
   simp [Fin.sum_univ_two, Fin.sum_univ_three] at h01
 end
 
+-- forge:entry x1609_06284_isLine kind=definition origin=definition
+section
+/- Affine line in F^2 defined by a*x + b*y + c = 0 with (a,b) != (0,0) -/
+def x1609_06284_isLine {F : Type*} [Field F] (l : Set (F × F)) : Prop :=
+  ∃ a b c : F, (a ≠ 0 ∨ b ≠ 0) ∧ l = {q : F × F | a * q.1 + b * q.2 + c = 0}
+end
+
+-- forge:entry x1609_06284_inc kind=definition origin=definition
+section
+/- Number of incidences I(P, L) = |{(p, l) in P x L : p in l}| -/
+noncomputable def x1609_06284_inc {α : Type*} (P : Finset α) (L : Finset (Set α)) : ℕ :=
+  letI := Classical.decPred (fun ql : α × Set α => ql.1 ∈ ql.2)
+  ((P ×ˢ L).filter (fun ql => ql.1 ∈ ql.2)).card
+end
+
+-- forge:entry x1505_08127_isProper kind=definition origin=definition
+section
+/- Proper symmetric edge-coloring of a complete graph -/
+def x1505_08127_isProper {V C : Type*} (c : V → V → C) : Prop :=
+  (∀ u v, c u v = c v u) ∧
+  (∀ u v w, u ≠ v → u ≠ w → v ≠ w → c u v ≠ c u w)
+end
+
+-- forge:entry x1103_2926_rrich kind=proved origin=paper
+section
+/- Section 2.3 (r-rich points absorption) -/
+theorem x1103_2926_rrich (r P L A ε : ℝ) (hr : 2 ≤ r) (hP : 0 ≤ P) (h : r * P ≤ A * P ^ ((2 : ℝ) / 3 + ε) * L ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * P + (3 : ℝ) / 2 * L) : (1 : ℝ) / 4 * r * P ≤ A * P ^ ((2 : ℝ) / 3 + ε) * L ^ ((2 : ℝ) / 3) + (3 : ℝ) / 2 * L := by
+  nlinarith
+end
+
+-- forge:entry x1505_08127_lem11_bound kind=proved origin=paper
+section
+/- Lemma 11 (counting inequality) -/
+theorem x1505_08127_lem11_bound (s t t' : ℕ) (ht : 1 ≤ t)
+    (h : s * (s - 1) * (t - 1) + t ≤ s * (s - 1) * t' + t') : t ≤ t' := by
+  by_contra hlt
+  have h1 : t' ≤ t - 1 := by omega
+  have h2 : s * (s - 1) * t' ≤ s * (s - 1) * (t - 1) := Nat.mul_le_mul_left _ h1
+  omega
+end
+
+-- forge:entry x1505_08127_sum_identity kind=proved origin=paper
+section
+/- Section 1 (degree-excess identity) -/
+theorem x1505_08127_sum_identity (V : Type) (H : Finset (Finset V)) (hge : ∀ h ∈ H, 3 ≤ h.card) :
+    H.sum (fun h => h.card - 3) + 3 * H.card = H.sum (fun h => h.card) := by
+  have h1 : 3 * H.card = H.sum (fun _ => 3) := by
+    rw [Finset.sum_const, smul_eq_mul, mul_comm]
+  rw [h1, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro h hh
+  have := hge h hh
+  omega
+end
+
 end Mathlib2

@@ -1,0 +1,19 @@
+{
+  "name": "x1505_08127_lem11",
+  "statement": "(S T C : Type) [Fintype S] [Fintype T] (s t : ℕ) (hs : Fintype.card S = s) (ht : 1 ≤ t) (hT : s * (s - 1) * (t - 1) + t ≤ Fintype.card T) (c : S → T → C) (hrow : ∀ u : S, Function.Injective (c u)) (hcol : ∀ v : T, Function.Injective (fun u => c u v)) : ∃ T' : Finset T, T'.card = t ∧ ∀ u₁ u₂ : S, ∀ v₁ ∈ T', ∀ v₂ ∈ T', c u₁ v₁ = c u₂ v₂ → u₁ = u₂ ∧ v₁ = v₂",
+  "closed": "∀ (S T C : Type) [Fintype S] [Fintype T] (s t : ℕ) (hs : Fintype.card S = s) (ht : 1 ≤ t) (hT : s * (s - 1) * (t - 1) + t ≤ Fintype.card T) (c : S → T → C) (hrow : ∀ u : S, Function.Injective (c u)) (hcol : ∀ v : T, Function.Injective (fun u => c u v)), ∃ T' : Finset T, T'.card = t ∧ ∀ u₁ u₂ : S, ∀ v₁ ∈ T', ∀ v₂ ∈ T', c u₁ v₁ = c u₂ v₂ → u₁ = u₂ ∧ v₁ = v₂",
+  "informal": "Lemma 11",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1505.08127",
+  "original": "A properly edge-colored $K_{s,s(s-1)(t-1)+t}$ contains a rainbow $K_{s,t}$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "1576239586",
+  "type": "∀ (S T C : Type) [inst : Fintype S] [inst_1 : Fintype T] (s t : ℕ), Fintype.card S = s → 1 ≤ t → s * (s - 1) * (t - 1) + t ≤ Fintype.card T → ∀ (c : S → T → C), (∀ (u : S), Function.Injective (c u)) → (∀ (v : T), Function.Injective fun u => c u v) → ∃ T', T'.card = t ∧ ∀ (u₁ u₂ : S), ∀ v₁ ∈ T', ∀ v₂ ∈ T', c u₁ v₁ = c u₂ v₂ → u₁ = u₂ ∧ v₁ = v₂",
+  "attempts": [],
+  "created_at": "2026-12-10T07:01:50-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-10T07:21:11-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-10T07:32:11-0600"
+}

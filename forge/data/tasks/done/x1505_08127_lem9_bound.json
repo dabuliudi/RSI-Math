@@ -1,0 +1,19 @@
+{
+  "name": "x1505_08127_lem9_bound",
+  "statement": "(r k : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k) (h : r ^ 3 - k ≤ k * Nat.choose k 2) : r ≤ k",
+  "closed": "∀ (r k : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k) (h : r ^ 3 - k ≤ k * Nat.choose k 2), r ≤ k",
+  "informal": "Lemma 9 (counting inequality)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/1505.08127",
+  "original": "Thus we have $r^{3}-|K|\\leq|K|\\binom{|K|}{2}<\\frac{1}{2}|K|^{3}-|K|.$ Therefore $|K|>r.$",
+  "proposed_by": "antigravity-a",
+  "hash": "2589295059",
+  "type": "∀ (r k : ℕ), 1 ≤ r → 1 ≤ k → r ^ 3 - k ≤ k * k.choose 2 → r ≤ k",
+  "attempts": [],
+  "created_at": "2026-12-10T07:03:41-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-10T07:17:22-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-10T07:26:21-0600"
+}
