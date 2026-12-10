@@ -1,0 +1,16 @@
+{
+  "name": "x2612_10608_P",
+  "statement": "noncomputable def x2612_10608_P {K : Type*} [Field K] (N : ℕ) (z : K) : K :=\n  z ^ (1 - (N : ℤ)) * ((z ^ N - 1) / (z - 1)) ^ 2",
+  "informal": "Rational square map P_N(z) = z^(1-N) * ((z^N - 1)/(z - 1))^2",
+  "origin": "definition",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-09T02:24:25-0600",
+  "status": "defined",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T02:25:25-0600",
+  "type": "{K : Type u_1} → [Field K] → ℕ → K → K"
+}

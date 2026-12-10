@@ -1,0 +1,15 @@
+{
+  "name": "x2612_10649_cor2_4",
+  "statement": "(k n : ℕ) (hk : 1 ≤ k) (hn : 1 ≤ n) : (n : ℤ) ≤ x2612_10649_A k 1 n",
+  "closed": "∀ (k n : ℕ) (hk : 1 ≤ k) (hn : 1 ≤ n), (n : ℤ) ≤ x2612_10649_A k 1 n",
+  "informal": "Corollary 2.4",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10649",
+  "original": "For all $k,n\\geq 1$ , $A_{k}(n)\\geq n$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "4162492488",
+  "type": "∀ (k n : ℕ), 1 ≤ k → 1 ≤ n → ↑n ≤ Mathlib2.x2612_10649_A k 1 n",
+  "attempts": [],
+  "created_at": "2026-12-09T04:51:24-0600",
+  "status": "open"
+}

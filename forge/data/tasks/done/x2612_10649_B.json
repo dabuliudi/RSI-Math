@@ -1,0 +1,16 @@
+{
+  "name": "x2612_10649_B",
+  "statement": "noncomputable def x2612_10649_B (k m n : ℕ) : ℤ :=\n  letI := Classical.decPred (fun p : (a : Fin (n + 1)) × Nat.Partition a.1 × Nat.Partition (n - a.1) =>\n    x2612_10649_isC k m n p.2.1.parts p.2.2.parts)\n  (Finset.univ.filter (fun p : (a : Fin (n + 1)) × Nat.Partition a.1 × Nat.Partition (n - a.1) =>\n    x2612_10649_isC k m n p.2.1.parts p.2.2.parts)).sum (fun p =>\n    (-1 : ℤ) ^ (p.2.1.parts.filter Even).card)",
+  "informal": "Weighted count B(k, m, n) by (-1)^(e_b)",
+  "origin": "definition",
+  "source": "https://arxiv.org/abs/2612.10649",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-09T04:32:52-0600",
+  "status": "defined",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T04:33:51-0600",
+  "type": "ℕ → ℕ → ℕ → ℤ"
+}

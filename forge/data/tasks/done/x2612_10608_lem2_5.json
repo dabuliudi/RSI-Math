@@ -1,0 +1,19 @@
+{
+  "name": "x2612_10608_lem2_5",
+  "statement": "{K : Type} [Field K] (q N1 N2 : ℕ) (hq : 3 ≤ q) (hq_odd : Odd q) (hN1 : 0 < N1 ∧ Even N1) (hN2 : 0 < N2 ∧ Even N2) (h1 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) - 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) - 1)])) (h2 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) + 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) + 1)])) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((q - 1) / 2) = -1 ∨ z ^ ((q + 1) / 2) = -1) : x2612_10608_P N2 z = x2612_10608_P N1 z",
+  "closed": "∀ {K : Type} [Field K] (q N1 N2 : ℕ) (hq : 3 ≤ q) (hq_odd : Odd q) (hN1 : 0 < N1 ∧ Even N1) (hN2 : 0 < N2 ∧ Even N2) (h1 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) - 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) - 1)])) (h2 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) + 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) + 1)])) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((q - 1) / 2) = -1 ∨ z ^ ((q + 1) / 2) = -1), x2612_10608_P N2 z = x2612_10608_P N1 z",
+  "informal": "Lemma 2.5",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "Let $N_{1},N_{2}$ be positive even integers such that $N_{2}\\equiv\\pm N_{1}\\pmod{q-1},\\qquad N_{2}\\equiv\\pm N_{1}\\pmod{q+1},$ with signs chosen independently. Then $P_{N_{2}}(z)=P_{N_{1}}(z)$ for every $z\\in C_{-}\\cup C_{+}$ , where the congruence modulo $q-1$ is used on $C_{-}$ , and the congruence modulo $q+1$ is used on $C_{+}$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "3520496519",
+  "type": "∀ {K : Type} [inst : Field K] (q N1 N2 : ℕ), 3 ≤ q → Odd q → 0 < N1 ∧ Even N1 → 0 < N2 ∧ Even N2 → ↑N2 ≡ ↑N1 [ZMOD ↑q - 1] ∨ ↑N2 ≡ -↑N1 [ZMOD ↑q - 1] → ↑N2 ≡ ↑N1 [ZMOD ↑q + 1] ∨ ↑N2 ≡ -↑N1 [ZMOD ↑q + 1] → ∀ (z : K), z ≠ 1 → z ^ ((q - 1) / 2) = -1 ∨ z ^ ((q + 1) / 2) = -1 → Mathlib2.x2612_10608_P N2 z = Mathlib2.x2612_10608_P N1 z",
+  "attempts": [],
+  "created_at": "2026-12-09T02:57:37-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T03:13:25-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T03:14:58-0600"
+}

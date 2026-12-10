@@ -1,0 +1,15 @@
+{
+  "name": "x2612_11282_lem3_2",
+  "statement": ": ∃ S : Set ℕ, (∀ s ∈ S, 0 < s) ∧ 1 ∈ S ∧ 2 ∈ S ∧ x2612_11282_hsum 3 S = {n : ℕ | 3 ≤ n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 2 S).Infinite ∧ ∀ B : Set ℕ, B ⊆ S → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 4 (S \\ (D : Set ℕ))).Infinite",
+  "closed": "∃ S : Set ℕ, (∀ s ∈ S, 0 < s) ∧ 1 ∈ S ∧ 2 ∈ S ∧ x2612_11282_hsum 3 S = {n : ℕ | 3 ≤ n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 2 S).Infinite ∧ ∀ B : Set ℕ, B ⊆ S → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 4 (S \\ (D : Set ℕ))).Infinite",
+  "informal": "Lemma 3.2",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.11282",
+  "original": "There exists a set $S\\subseteq\\mathbb{N}$ with $1,2\\in S$ such that $3S=[3,\\infty),\\qquad|\\mathbb{N}\\setminus 2S|=\\infty.$ For any infinite subset $B$ of $S$ , there exists $D\\subseteq B$ with $|D|=3$ such that $|\\mathbb{N}\\setminus 4(S\\setminus D)|=\\infty$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "1328071905",
+  "type": "∃ S, (∀ s ∈ S, 0 < s) ∧ 1 ∈ S ∧ 2 ∈ S ∧ Mathlib2.x2612_11282_hsum 3 S = {n | 3 ≤ n} ∧ ({n | 0 < n} \\ Mathlib2.x2612_11282_hsum 2 S).Infinite ∧ ∀ B ⊆ S, B.Infinite → ∃ D, ↑D ⊆ B ∧ D.card = 3 ∧ ({n | 0 < n} \\ Mathlib2.x2612_11282_hsum 4 (S \\ ↑D)).Infinite",
+  "attempts": [],
+  "created_at": "2026-12-09T04:08:34-0600",
+  "status": "open"
+}

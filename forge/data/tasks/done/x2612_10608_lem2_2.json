@@ -1,0 +1,19 @@
+{
+  "name": "x2612_10608_lem2_2",
+  "statement": "{K : Type} [Field K] (N : ℕ) (hN : 0 < N ∧ Even N) (a u : K) (ha : a ≠ 0) (hu : u ≠ 0) (hz1 : u ^ 2 / a ≠ 1) : ((x2612_10608_dickson2 (N - 1) a).eval (u + a / u)) ^ 2 = a ^ (N - 1) * x2612_10608_P N (u ^ 2 / a) ∧ x2612_10608_P N (u ^ 2 / a)⁻¹ = x2612_10608_P N (u ^ 2 / a)",
+  "closed": "∀ {K : Type} [Field K] (N : ℕ) (hN : 0 < N ∧ Even N) (a u : K) (ha : a ≠ 0) (hu : u ≠ 0) (hz1 : u ^ 2 / a ≠ 1), ((x2612_10608_dickson2 (N - 1) a).eval (u + a / u)) ^ 2 = a ^ (N - 1) * x2612_10608_P N (u ^ 2 / a) ∧ x2612_10608_P N (u ^ 2 / a)⁻¹ = x2612_10608_P N (u ^ 2 / a)",
+  "informal": "Lemma 2.2",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "Let $N$ be a positive even integer. For $x=u+a/u$ and $z=u^{2}/a\\in C_{-}\\cup C_{+}$ , it holds that $E_{N-1}\\left(x,a\\right)^{2}=a^{N-1}P_{N}(z),$ where $P_{N}(z)=\\frac{z(z^{N/2}-z^{-N/2})^{2}}{(z-1)^{2}}=z^{1-N}\\left(\\frac{z^{N}-1}{z-1}\\right)^{2}.$ Moreover, $P_{N}(z^{-1})=P_{N}(z).$",
+  "proposed_by": "antigravity-a",
+  "hash": "1330704222",
+  "type": "∀ {K : Type} [inst : Field K] (N : ℕ), 0 < N ∧ Even N → ∀ (a u : K), a ≠ 0 → u ≠ 0 → u ^ 2 / a ≠ 1 → Polynomial.eval (u + a / u) (Mathlib2.x2612_10608_dickson2 (N - 1) a) ^ 2 = a ^ (N - 1) * Mathlib2.x2612_10608_P N (u ^ 2 / a) ∧ Mathlib2.x2612_10608_P N (u ^ 2 / a)⁻¹ = Mathlib2.x2612_10608_P N (u ^ 2 / a)",
+  "attempts": [],
+  "created_at": "2026-12-09T02:55:18-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T03:17:51-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T03:40:57-0600"
+}

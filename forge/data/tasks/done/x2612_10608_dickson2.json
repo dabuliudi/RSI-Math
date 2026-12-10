@@ -1,0 +1,16 @@
+{
+  "name": "x2612_10608_dickson2",
+  "statement": "noncomputable def x2612_10608_dickson2 {R : Type*} [CommRing R] (k : ℕ) (a : R) : Polynomial R :=\n  (Finset.range (k / 2 + 1)).sum fun i =>\n    Polynomial.C ((Nat.choose (k - i) i : R) * (-a) ^ i) * Polynomial.X ^ (k - 2 * i)",
+  "informal": "Dickson polynomial of the second kind E_k(X, a)",
+  "origin": "definition",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-09T02:22:57-0600",
+  "status": "defined",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T02:23:59-0600",
+  "type": "{R : Type u_1} → [inst : CommRing R] → ℕ → R → Polynomial R"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "x2612_10649_empty_small",
+  "statement": "(k m n : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) (hnm : n < m) : x2612_10649_Cprime k m n = 0",
+  "closed": "∀ (k m n : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) (hnm : n < m), x2612_10649_Cprime k m n = 0",
+  "informal": "Section 5 (empty set for n < m)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10649",
+  "original": "For $n=1,2$ , the original set is empty. ... Since the original set is empty for $n=1$ , we conclude that $C'(2,2,1)=0$.",
+  "proposed_by": "antigravity-a",
+  "hash": "465292687",
+  "type": "∀ (k m n : ℕ), 1 ≤ k → 1 ≤ m → n < m → Mathlib2.x2612_10649_Cprime k m n = 0",
+  "attempts": [],
+  "created_at": "2026-12-09T04:59:29-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T04:59:44-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T05:03:21-0600"
+}

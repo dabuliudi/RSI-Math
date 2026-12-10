@@ -4548,5 +4548,30 @@
   "owner": "x2210_12249_thm2_4_ii_1_disproof",
   "type": "∀ {F : Type u_1} [inst : Field F] [inst_1 : Fintype F] [inst_2 : DecidableEq F] (k : ℕ) (c : F) (i : ℕ), Mathlib2.x2210_12249_omega (fun x => x ^ k) { down := c } i = {b | {x | (x + 1) ^ k - c * x ^ k = b}.card = i}.card",
   "hash": "3041633617"
+ },
+ "x2612_10608_lem2_5_aux1": {
+  "owner": "x2612_10608_lem2_5",
+  "type": "∀ {K : Type} [inst : Field K] {z : K} {M : ℕ}, z ≠ 0 → z ^ M = 1 → ∀ {a b : ℤ}, a ≡ b [ZMOD ↑M] → z ^ a = z ^ b",
+  "hash": "988225526"
+ },
+ "x2612_10608_lem2_2_aux1": {
+  "owner": "x2612_10608_lem2_2",
+  "type": "∀ {K : Type} [inst : Field K] (a u : K), u ≠ 0 → ∀ (k : ℕ), Polynomial.eval (u + a / u) (Mathlib2.x2612_10608_dickson2 k a) * (u - a / u) = u ^ (k + 1) - (a / u) ^ (k + 1)",
+  "hash": "993763819"
+ },
+ "x2612_10608_lem4_3_aux1": {
+  "owner": "x2612_10608_lem4_3",
+  "type": "∀ {F : Type} [inst : Field F] {p : ℕ} [Fact (Nat.Prime p)] [CharP F p] (e : ℕ) (x y : F), (x + y) ^ p ^ e = x ^ p ^ e + y ^ p ^ e",
+  "hash": "2296166580"
+ },
+ "x2612_10608_lem4_3_aux2": {
+  "owner": "x2612_10608_lem4_3",
+  "type": "∀ {F : Type} [inst : Field F] {p : ℕ} [Fact (Nat.Prime p)] [CharP F p] (e : ℕ), p ≠ 2 → ∀ (x y : F), (x - y) ^ p ^ e = x ^ p ^ e - y ^ p ^ e",
+  "hash": "3753473946"
+ },
+ "x2612_11282_lem2_2_exist_aux1": {
+  "owner": "x2612_11282_lem2_2_exist",
+  "type": "∀ (S : Set ℕ) {a x : ℕ}, a ∈ S → x ∈ Mathlib2.x2612_11282_NS S a → a ∈ Mathlib2.x2612_11282_NS S x",
+  "hash": "1456481179"
  }
 }

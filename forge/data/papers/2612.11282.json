@@ -1,0 +1,143 @@
+{
+  "arxiv": "2612.11282",
+  "title": "Infinite deletions from asymptotic bases",
+  "authors": [
+    "Xiao-Hui Yan"
+  ],
+  "url": "https://arxiv.org/abs/2612.11282",
+  "auditor": "antigravity-a",
+  "definitions": [
+    {
+      "name": "x2612_11282_hsum",
+      "lean": "def x2612_11282_hsum (h : ℕ) (A : Set ℕ) : Set ℕ :=\n  {n : ℕ | ∃ f : Fin h → ℕ, (∀ i, f i ∈ A) ∧ (Finset.univ.sum f) = n}",
+      "notes": "h-fold sumset hA = {a_1 + ... + a_h : a_i ∈ A} (summands need not be distinct)."
+    },
+    {
+      "name": "x2612_11282_sigma",
+      "lean": "def x2612_11282_sigma (h : ℕ) (A : Set ℕ) : Set ℕ :=\n  {n : ℕ | ∃ i : ℕ, 1 ≤ i ∧ i ≤ h ∧ n ∈ x2612_11282_hsum i A}",
+      "notes": "At-most-h sumset Sigma_{<=h}(A) = union_{i=1}^h iA."
+    },
+    {
+      "name": "x2612_11282_NS",
+      "lean": "def x2612_11282_NS (S : Set ℕ) (a : ℕ) : Set ℕ :=\n  {x ∈ S | x = a ∨ ∃ b c d : ℕ, b ∈ S ∧ c ∈ S ∧ d ∈ S ∧\n    ((a + x = c + d ∧ a ≠ c ∧ a ≠ d) ∨ (a + b = x + d ∧ a ≠ x ∧ a ≠ d))}",
+      "notes": "Neighborhood N_S(a): a together with all elements of S occurring with a in a nontrivial solution of x_1 + x_2 = x_3 + x_4."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Theorem 1.1",
+      "name": "x2612_11282_thm1_1",
+      "original": "For every integer $k\\geq 3$ there exists a set $A_{k}\\subseteq\\mathbb{N}$ such that $\\Sigma_{\\leq k}(A_{k})=\\mathbb{N},\\qquad\\bigl|\\mathbb{N}\\setminus\\Sigma_{\\leq k-1}(A_{k})\\bigr|=\\infty.$ For every infinite $B\\subseteq A_{k}$ there is a set $D\\subseteq B$ with $|D|=3$ such that $\\bigl|\\mathbb{N}\\setminus\\Sigma_{\\leq k+1}(A_{k}\\setminus D)\\bigr|=\\infty.$",
+      "lean": "(k : ℕ) (hk : 3 ≤ k) : ∃ A : Set ℕ, (∀ a ∈ A, 0 < a) ∧ x2612_11282_sigma k A = {n : ℕ | 0 < n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k - 1) A).Infinite ∧ ∀ B : Set ℕ, B ⊆ A → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k + 1) (A \\ (D : Set ℕ))).Infinite",
+      "notes": "Main theorem; paper uses ℕ for positive integers {n : ℕ | 0 < n}.",
+      "fidelity": {
+        "twin": "(k : ℕ) (hk : 3 ≤ k) : ∃ A : Set ℕ, A ⊆ {n : ℕ | 0 < n} ∧ x2612_11282_sigma k A = {n : ℕ | 0 < n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k - 1) A).Infinite ∧ ∀ B : Set ℕ, B ⊆ A → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k + 1) (A \\ (D : Set ℕ))).Infinite",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_11282_thm1_1_eqv :\n    (∀ (k : ℕ) (hk : 3 ≤ k), ∃ A : Set ℕ, (∀ a ∈ A, 0 < a) ∧ x2612_11282_sigma k A = {n : ℕ | 0 < n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k - 1) A).Infinite ∧ ∀ B : Set ℕ, B ⊆ A → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k + 1) (A \\ (D : Set ℕ))).Infinite) ↔ (∀ (k : ℕ) (hk : 3 ≤ k), ∃ A : Set ℕ, A ⊆ {n : ℕ | 0 < n} ∧ x2612_11282_sigma k A = {n : ℕ | 0 < n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k - 1) A).Infinite ∧ ∀ B : Set ℕ, B ⊆ A → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k + 1) (A \\ (D : Set ℕ))).Infinite) := by\n  exact Iff.rfl\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 2.1",
+      "name": "x2612_11282_lem2_1",
+      "original": "Let $A\\subseteq\\mathbb{N}$ and put $S_{A}=\\{1\\}\\cup\\{a+1:a\\in A\\}$ . If $D\\subseteq A$ , write $D+1=\\{d+1:d\\in D\\}$ . For $n,j\\in\\mathbb{N}$ , $n\\in\\Sigma_{\\leq j}(A\\setminus D)\\quad\\Longleftrightarrow\\quad n+j\\in j\\bigl(S_{A}\\setminus(D+1)\\bigr).$",
+      "lean": "(A D : Set ℕ) (hA : ∀ a ∈ A, 0 < a) (hD : D ⊆ A) (n j : ℕ) (hn : 0 < n) (hj : 0 < j) : n ∈ x2612_11282_sigma j (A \\ D) ↔ n + j ∈ x2612_11282_hsum j (({1} ∪ ((· + 1) '' A)) \\ ((· + 1) '' D))",
+      "notes": "Equivalence between at-most-j and exact-j sumset conventions.",
+      "fidelity": {
+        "twin": "(A D : Set ℕ) (hA : A ⊆ {m : ℕ | 0 < m}) (hD : D ⊆ A) (n j : ℕ) (hn : 0 < n) (hj : 0 < j) : n ∈ x2612_11282_sigma j (A \\ D) ↔ n + j ∈ x2612_11282_hsum j (({1} ∪ ((· + 1) '' A)) \\ ((· + 1) '' D))",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_11282_lem2_1_eqv :\n    (∀ (A D : Set ℕ) (hA : ∀ a ∈ A, 0 < a) (hD : D ⊆ A) (n j : ℕ) (hn : 0 < n) (hj : 0 < j), n ∈ x2612_11282_sigma j (A \\ D) ↔ n + j ∈ x2612_11282_hsum j (({1} ∪ ((· + 1) '' A)) \\ ((· + 1) '' D))) ↔ (∀ (A D : Set ℕ) (hA : A ⊆ {m : ℕ | 0 < m}) (hD : D ⊆ A) (n j : ℕ) (hn : 0 < n) (hj : 0 < j), n ∈ x2612_11282_sigma j (A \\ D) ↔ n + j ∈ x2612_11282_hsum j (({1} ∪ ((· + 1) '' A)) \\ ((· + 1) '' D))) := by\n  exact Iff.rfl\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 2.2 (existence)",
+      "name": "x2612_11282_lem2_2_exist",
+      "original": "If $N_{S}(a)$ is finite for each $a\\in S$ , then every infinite subset of $S$ contains a separated three-element set.",
+      "lean": "(S B : Set ℕ) (hfin : ∀ a ∈ S, (x2612_11282_NS S a).Finite) (hB : B ⊆ S) (hBinf : B.Infinite) : ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → Disjoint (x2612_11282_NS S a) (x2612_11282_NS S a')",
+      "notes": "First assertion of Lemma 2.2.",
+      "fidelity": {
+        "twin": "(S B : Set ℕ) (hfin : ∀ a ∈ S, (x2612_11282_NS S a).Finite) (hBS : B ⊆ S) (hB : B.Infinite) : ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → x2612_11282_NS S a ∩ x2612_11282_NS S a' = ∅",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_11282_lem2_2_exist_eqv :\n    (∀ (S B : Set ℕ) (hfin : ∀ a ∈ S, (x2612_11282_NS S a).Finite) (hB : B ⊆ S) (hBinf : B.Infinite), ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → Disjoint (x2612_11282_NS S a) (x2612_11282_NS S a')) ↔ (∀ (S B : Set ℕ) (hfin : ∀ a ∈ S, (x2612_11282_NS S a).Finite) (hBS : B ⊆ S) (hB : B.Infinite), ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → x2612_11282_NS S a ∩ x2612_11282_NS S a' = ∅) := by\n  constructor\n  · intro h S B hfin hBS hB\n    obtain ⟨D, hDB, hcard, hsep⟩ := h S B hfin hBS hB\n    exact ⟨D, hDB, hcard, fun a ha a' ha' hne => Set.disjoint_iff_inter_eq_empty.mp (hsep a ha a' ha' hne)⟩\n  · intro h S B hfin hB hBinf\n    obtain ⟨D, hDB, hcard, hsep⟩ := h S B hfin hB hBinf\n    exact ⟨D, hDB, hcard, fun a ha a' ha' hne => Set.disjoint_iff_inter_eq_empty.mpr (hsep a ha a' ha' hne)⟩\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 2.2 (i) & (ii)",
+      "name": "x2612_11282_lem2_2_props",
+      "original": "Regardless of this finiteness assumption, every separated three-element set $D$ in $S$ has the following properties. (i) For each $x\\in S$ , there is at most one $a\\in D$ such that $a+x$ has more than one representation as a sum of two elements of $S$ , apart from the order of the summands. (ii) For each integer $t$ , there are at most two $a\\in D$ such that $t-a\\in S$ .",
+      "lean": "(S : Set ℕ) (D : Finset ℕ) (hD : (D : Set ℕ) ⊆ S) (hDcard : D.card = 3) (hsep : ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → Disjoint (x2612_11282_NS S a) (x2612_11282_NS S a')) : (∀ x ∈ S, ∀ a₁ ∈ D, ∀ a₂ ∈ D, (∃ b₁ c₁ : ℕ, b₁ ∈ S ∧ c₁ ∈ S ∧ a₁ + x = b₁ + c₁ ∧ a₁ ≠ b₁ ∧ a₁ ≠ c₁) → (∃ b₂ c₂ : ℕ, b₂ ∈ S ∧ c₂ ∈ S ∧ a₂ + x = b₂ + c₂ ∧ a₂ ≠ b₂ ∧ a₂ ≠ c₂) → a₁ = a₂) ∧ (∀ t : ℤ, ¬ ∃ a₁ ∈ D, ∃ a₂ ∈ D, ∃ a₃ ∈ D, a₁ ≠ a₂ ∧ a₁ ≠ a₃ ∧ a₂ ≠ a₃ ∧ (∃ x₁ ∈ S, (x₁ : ℤ) = t - a₁) ∧ (∃ x₂ ∈ S, (x₂ : ℤ) = t - a₂) ∧ (∃ x₃ ∈ S, (x₃ : ℤ) = t - a₃))",
+      "notes": "Properties (i) and (ii) of Lemma 2.2.",
+      "fidelity": {
+        "twin": "(S : Set ℕ) (D : Finset ℕ) (hDS : (D : Set ℕ) ⊆ S) (hD : D.card = 3) (hsep : ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → x2612_11282_NS S a ∩ x2612_11282_NS S a' = ∅) : (∀ x ∈ S, ∀ a₁ ∈ D, ∀ a₂ ∈ D, (∃ c ∈ S, ∃ d ∈ S, c + d = a₁ + x ∧ ¬((c = a₁ ∧ d = x) ∨ (c = x ∧ d = a₁))) → (∃ c ∈ S, ∃ d ∈ S, c + d = a₂ + x ∧ ¬((c = a₂ ∧ d = x) ∨ (c = x ∧ d = a₂))) → a₁ = a₂) ∧ (∀ t : ℕ, ∀ a₁ ∈ D, ∀ a₂ ∈ D, ∀ a₃ ∈ D, a₁ ≠ a₂ → a₁ ≠ a₃ → a₂ ≠ a₃ → ¬((∃ x ∈ S, a₁ + x = t) ∧ (∃ x ∈ S, a₂ + x = t) ∧ (∃ x ∈ S, a₃ + x = t)))",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_11282_lem2_2_props_eqv :\n    (∀ (S : Set ℕ) (D : Finset ℕ) (hD : (D : Set ℕ) ⊆ S) (hDcard : D.card = 3) (hsep : ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → Disjoint (x2612_11282_NS S a) (x2612_11282_NS S a')), (∀ x ∈ S, ∀ a₁ ∈ D, ∀ a₂ ∈ D, (∃ b₁ c₁ : ℕ, b₁ ∈ S ∧ c₁ ∈ S ∧ a₁ + x = b₁ + c₁ ∧ a₁ ≠ b₁ ∧ a₁ ≠ c₁) → (∃ b₂ c₂ : ℕ, b₂ ∈ S ∧ c₂ ∈ S ∧ a₂ + x = b₂ + c₂ ∧ a₂ ≠ b₂ ∧ a₂ ≠ c₂) → a₁ = a₂) ∧ (∀ t : ℤ, ¬ ∃ a₁ ∈ D, ∃ a₂ ∈ D, ∃ a₃ ∈ D, a₁ ≠ a₂ ∧ a₁ ≠ a₃ ∧ a₂ ≠ a₃ ∧ (∃ x₁ ∈ S, (x₁ : ℤ) = t - a₁) ∧ (∃ x₂ ∈ S, (x₂ : ℤ) = t - a₂) ∧ (∃ x₃ ∈ S, (x₃ : ℤ) = t - a₃))) ↔ (∀ (S : Set ℕ) (D : Finset ℕ) (hDS : (D : Set ℕ) ⊆ S) (hD : D.card = 3) (hsep : ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → x2612_11282_NS S a ∩ x2612_11282_NS S a' = ∅), (∀ x ∈ S, ∀ a₁ ∈ D, ∀ a₂ ∈ D, (∃ c ∈ S, ∃ d ∈ S, c + d = a₁ + x ∧ ¬((c = a₁ ∧ d = x) ∨ (c = x ∧ d = a₁))) → (∃ c ∈ S, ∃ d ∈ S, c + d = a₂ + x ∧ ¬((c = a₂ ∧ d = x) ∨ (c = x ∧ d = a₂))) → a₁ = a₂) ∧ (∀ t : ℕ, ∀ a₁ ∈ D, ∀ a₂ ∈ D, ∀ a₃ ∈ D, a₁ ≠ a₂ → a₁ ≠ a₃ → a₂ ≠ a₃ → ¬((∃ x ∈ S, a₁ + x = t) ∧ (∃ x ∈ S, a₂ + x = t) ∧ (∃ x ∈ S, a₃ + x = t)))) := by\n  constructor\n  · intro h S D hDS hD hsep\n    obtain ⟨h1, h2⟩ := h S D hDS hD (fun a ha a' ha' hne => Set.disjoint_iff_inter_eq_empty.mpr (hsep a ha a' ha' hne))\n    refine ⟨?_, ?_⟩\n    · intro x hx a₁ ha₁ a₂ ha₂ ⟨c₁, hc₁, d₁, hd₁, heq₁, hne₁⟩ ⟨c₂, hc₂, d₂, hd₂, heq₂, hne₂⟩\n      exact h1 x hx a₁ ha₁ a₂ ha₂\n        ⟨c₁, d₁, hc₁, hd₁, heq₁.symm, fun h' => hne₁ (Or.inl ⟨h'.symm, by omega⟩), fun h' => hne₁ (Or.inr ⟨by omega, h'.symm⟩)⟩\n        ⟨c₂, d₂, hc₂, hd₂, heq₂.symm, fun h' => hne₂ (Or.inl ⟨h'.symm, by omega⟩), fun h' => hne₂ (Or.inr ⟨by omega, h'.symm⟩)⟩\n    · intro t a₁ ha₁ a₂ ha₂ a₃ ha₃ h12 h13 h23 ⟨⟨x₁, hx₁, he₁⟩, ⟨x₂, hx₂, he₂⟩, ⟨x₃, hx₃, he₃⟩⟩\n      exact h2 (t : ℤ) ⟨a₁, ha₁, a₂, ha₂, a₃, ha₃, h12, h13, h23,\n        ⟨x₁, hx₁, by omega⟩, ⟨x₂, hx₂, by omega⟩, ⟨x₃, hx₃, by omega⟩⟩\n  · intro h S D hD hDcard hsep\n    obtain ⟨h1, h2⟩ := h S D hD hDcard (fun a ha a' ha' hne => Set.disjoint_iff_inter_eq_empty.mp (hsep a ha a' ha' hne))\n    refine ⟨?_, ?_⟩\n    · intro x hx a₁ ha₁ a₂ ha₂ ⟨b₁, c₁, hb₁, hc₁, heq₁, hnb₁, hnc₁⟩ ⟨b₂, c₂, hb₂, hc₂, heq₂, hnb₂, hnc₂⟩\n      exact h1 x hx a₁ ha₁ a₂ ha₂\n        ⟨b₁, hb₁, c₁, hc₁, heq₁.symm, fun h' => by rcases h' with ⟨rfl, _⟩ | ⟨_, rfl⟩ <;> contradiction⟩\n        ⟨b₂, hb₂, c₂, hc₂, heq₂.symm, fun h' => by rcases h' with ⟨rfl, _⟩ | ⟨_, rfl⟩ <;> contradiction⟩\n    · intro t ⟨a₁, ha₁, a₂, ha₂, a₃, ha₃, h12, h13, h23, ⟨x₁, hx₁, he₁⟩, ⟨x₂, hx₂, he₂⟩, ⟨x₃, hx₃, he₃⟩⟩\n      have ht0 : 0 ≤ t := by omega\n      lift t to ℕ using ht0\n      exact h2 t a₁ ha₁ a₂ ha₂ a₃ ha₃ h12 h13 h23\n        ⟨⟨x₁, hx₁, by omega⟩, ⟨x₂, hx₂, by omega⟩, ⟨x₃, hx₃, by omega⟩⟩\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 3.2",
+      "name": "x2612_11282_lem3_2",
+      "original": "There exists a set $S\\subseteq\\mathbb{N}$ with $1,2\\in S$ such that $3S=[3,\\infty),\\qquad|\\mathbb{N}\\setminus 2S|=\\infty.$ For any infinite subset $B$ of $S$ , there exists $D\\subseteq B$ with $|D|=3$ such that $|\\mathbb{N}\\setminus 4(S\\setminus D)|=\\infty$ .",
+      "lean": ": ∃ S : Set ℕ, (∀ s ∈ S, 0 < s) ∧ 1 ∈ S ∧ 2 ∈ S ∧ x2612_11282_hsum 3 S = {n : ℕ | 3 ≤ n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 2 S).Infinite ∧ ∀ B : Set ℕ, B ⊆ S → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 4 (S \\ (D : Set ℕ))).Infinite",
+      "notes": "Exact-3-summand base construction.",
+      "fidelity": {
+        "twin": ": ∃ S : Set ℕ, S ⊆ {n : ℕ | 0 < n} ∧ 1 ∈ S ∧ 2 ∈ S ∧ x2612_11282_hsum 3 S = {n : ℕ | 3 ≤ n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 2 S).Infinite ∧ ∀ B : Set ℕ, B ⊆ S → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 4 (S \\ (D : Set ℕ))).Infinite",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_11282_lem3_2_eqv :\n    (∃ S : Set ℕ, (∀ s ∈ S, 0 < s) ∧ 1 ∈ S ∧ 2 ∈ S ∧ x2612_11282_hsum 3 S = {n : ℕ | 3 ≤ n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 2 S).Infinite ∧ ∀ B : Set ℕ, B ⊆ S → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 4 (S \\ (D : Set ℕ))).Infinite) ↔ (∃ S : Set ℕ, S ⊆ {n : ℕ | 0 < n} ∧ 1 ∈ S ∧ 2 ∈ S ∧ x2612_11282_hsum 3 S = {n : ℕ | 3 ≤ n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 2 S).Infinite ∧ ∀ B : Set ℕ, B ⊆ S → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_hsum 4 (S \\ (D : Set ℕ))).Infinite) := by\n  exact Iff.rfl\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Eq. (5.1) (Dilation lemma)",
+      "name": "x2612_11282_eq5_1",
+      "original": "More precisely, for every $C\\subseteq\\mathbb{N}$ with $1\\in C$ and all $u,j\\in\\mathbb{N}$ we have $mu+m-1\\in\\Sigma_{\\leq m-1+j}\\bigl(\\{1\\}\\cup(m\\cdot C)\\bigr)\\quad\\Longleftrightarrow\\quad u\\in\\Sigma_{\\leq j}(C).$",
+      "lean": "(m : ℕ) (hm : 2 ≤ m) (C : Set ℕ) (hC : ∀ c ∈ C, 0 < c) (h1 : 1 ∈ C) (u j : ℕ) (hu : 0 < u) (hj : 0 < j) : m * u + m - 1 ∈ x2612_11282_sigma (m - 1 + j) ({1} ∪ ((m * ·) '' C)) ↔ u ∈ x2612_11282_sigma j C",
+      "notes": "Dilation equivalence Eq. (5.1) used in Section 5 for k >= 4 (m = k - 2 >= 2).",
+      "fidelity": {
+        "twin": "(m u j : ℕ) (C : Set ℕ) (hm : 2 ≤ m) (hC : C ⊆ {n : ℕ | 0 < n}) (h1 : 1 ∈ C) (hu : 0 < u) (hj : 0 < j) : m * u + m - 1 ∈ x2612_11282_sigma (m - 1 + j) ({1} ∪ ((m * ·) '' C)) ↔ u ∈ x2612_11282_sigma j C",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_11282_eq5_1_eqv :\n    (∀ (m : ℕ) (hm : 2 ≤ m) (C : Set ℕ) (hC : ∀ c ∈ C, 0 < c) (h1 : 1 ∈ C) (u j : ℕ) (hu : 0 < u) (hj : 0 < j), m * u + m - 1 ∈ x2612_11282_sigma (m - 1 + j) ({1} ∪ ((m * ·) '' C)) ↔ u ∈ x2612_11282_sigma j C) ↔ (∀ (m u j : ℕ) (C : Set ℕ) (hm : 2 ≤ m) (hC : C ⊆ {n : ℕ | 0 < n}) (h1 : 1 ∈ C) (hu : 0 < u) (hj : 0 < j), m * u + m - 1 ∈ x2612_11282_sigma (m - 1 + j) ({1} ∪ ((m * ·) '' C)) ↔ u ∈ x2612_11282_sigma j C) := by\n  constructor\n  · intro h m u j C hm hC h1 hu hj\n    exact h m hm C hC h1 u j hu hj\n  · intro h m hm C hC h1 u j hu hj\n    exact h m u j C hm hC h1 hu hj\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Section 1 (k = 1 case)",
+      "name": "x2612_11282_sec1_k1",
+      "original": "For $k=1$ the answer is affirmative. Indeed, if $[a,\\infty)\\subseteq A$ , put $B=\\{a+2,a+4,\\ldots\\}$ . For $n\\geq 2a+2$ , at least one of $n-a$ and $n-a-1$ belongs to $A\\setminus B$ . Since $a,a+1\\in A\\setminus B$ , we have $n\\in 2(A\\setminus B)$ .",
+      "lean": "(a : ℕ) (ha : 0 < a) (A : Set ℕ) (hA : ∀ n : ℕ, a ≤ n → n ∈ A) (n : ℕ) (hn : 2 * a + 2 ≤ n) : n ∈ x2612_11282_hsum 2 (A \\ {x : ℕ | ∃ t : ℕ, 1 ≤ t ∧ x = a + 2 * t})",
+      "notes": "Affirmative k=1 construction from Section 1.",
+      "fidelity": {
+        "twin": "(a : ℕ) (A : Set ℕ) (ha : 0 < a) (hA : {m : ℕ | a ≤ m} ⊆ A) : ∀ n : ℕ, 2 * a + 2 ≤ n → n ∈ x2612_11282_hsum 2 (A \\ {m : ℕ | ∃ k : ℕ, 0 < k ∧ m = a + 2 * k})",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_11282_sec1_k1_eqv :\n    (∀ (a : ℕ) (ha : 0 < a) (A : Set ℕ) (hA : ∀ n : ℕ, a ≤ n → n ∈ A) (n : ℕ) (hn : 2 * a + 2 ≤ n), n ∈ x2612_11282_hsum 2 (A \\ {x : ℕ | ∃ t : ℕ, 1 ≤ t ∧ x = a + 2 * t})) ↔ (∀ (a : ℕ) (A : Set ℕ) (ha : 0 < a) (hA : {m : ℕ | a ≤ m} ⊆ A), ∀ n : ℕ, 2 * a + 2 ≤ n → n ∈ x2612_11282_hsum 2 (A \\ {m : ℕ | ∃ k : ℕ, 0 < k ∧ m = a + 2 * k})) := by\n  have hset : ∀ a : ℕ, {x : ℕ | ∃ t : ℕ, 1 ≤ t ∧ x = a + 2 * t} = {m : ℕ | ∃ k : ℕ, 0 < k ∧ m = a + 2 * k} := by\n    intro a; ext x; simp [Nat.succ_le_iff]\n  constructor\n  · intro h a A ha hA n hn\n    rw [← hset a]\n    exact h a ha A hA n hn\n  · intro h a ha A hA n hn\n    rw [hset a]\n    exact h a A ha hA n hn\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    }
+  ],
+  "skipped": [
+    "Lemma 2.3 and Lemma 3.1 (probabilistic/graph-theoretic avoidance lemma and multi-step admissible triple extension, used as intermediate steps toward Lemma 3.2)."
+  ]
+}

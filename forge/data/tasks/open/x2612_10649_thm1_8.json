@@ -1,0 +1,15 @@
+{
+  "name": "x2612_10649_thm1_8",
+  "statement": "(k m n : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) (hn : m ≤ n) : 0 < x2612_10649_B k m n",
+  "closed": "∀ (k m n : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) (hn : m ≤ n), 0 < x2612_10649_B k m n",
+  "informal": "Theorem 1.8",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10649",
+  "original": "For all $k,m\\geq 1$ and $n\\geq m$ , we have $B(k,m,n)>0$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "340644695",
+  "type": "∀ (k m n : ℕ), 1 ≤ k → 1 ≤ m → m ≤ n → 0 < Mathlib2.x2612_10649_B k m n",
+  "attempts": [],
+  "created_at": "2026-12-09T04:49:28-0600",
+  "status": "open"
+}

@@ -1,0 +1,209 @@
+{
+  "arxiv": "2612.10608",
+  "title": "Proof of the Henderson–Matthews Conjecture for Dickson Polynomials of the Second Kind in the Relative Cubic Case",
+  "authors": [
+    "Cuiling Fan",
+    "Qi Wang"
+  ],
+  "url": "https://arxiv.org/abs/2612.10608",
+  "auditor": "antigravity-a",
+  "definitions": [
+    {
+      "name": "x2612_10608_dickson2",
+      "lean": "noncomputable def x2612_10608_dickson2 {R : Type*} [CommRing R] (k : ℕ) (a : R) : Polynomial R :=\n  (Finset.range (k / 2 + 1)).sum fun i =>\n    Polynomial.C ((Nat.choose (k - i) i : R) * (-a) ^ i) * Polynomial.X ^ (k - 2 * i)",
+      "notes": "Dickson polynomial of the second kind E_k(X, a) over a commutative ring."
+    },
+    {
+      "name": "x2612_10608_P",
+      "lean": "noncomputable def x2612_10608_P {K : Type*} [Field K] (N : ℕ) (z : K) : K :=\n  z ^ (1 - (N : ℤ)) * ((z ^ N - 1) / (z - 1)) ^ 2",
+      "notes": "Rational square map P_N(z) = z^(1-N) * ((z^N - 1)/(z - 1))^2 from Eq. (5)."
+    },
+    {
+      "name": "x2612_10608_T",
+      "lean": "noncomputable def x2612_10608_T {K : Type*} [Field K] (lam d X : K) : K :=\n  (d * (lam * d - 1) * X + lam * d * (1 - d)) / ((1 - d) * X + lam * d - 1)",
+      "notes": "Linear fractional transformation T_{lambda,d}(X) from Eq. (11)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Theorem 1.2",
+      "name": "x2612_10608_thm1_2",
+      "original": "Let $p$ be an odd prime, let $e\\geq 1$ , put $r=p^{e}$ , and let $q=p^{3e}=r^{3}$ . Let $k\\geq 0$ be an integer, and let $a\\in\\mathbb{F}_{q}^{*}$ be a nonsquare. If $k+1\\equiv\\pm r(r+1)\\pmod{q-1},\\qquad k+1\\equiv\\pm r(r-1)\\pmod{q+1},$ where the two signs are chosen independently, then $E_{k}(X,a)$ is a permutation polynomial over $\\mathbb{F}_{q}$ .",
+      "lean": "(p e k : ℕ) (hp : Nat.Prime p) (hp_odd : p ≠ 2) (he : 1 ≤ e) {F : Type} [Field F] [Fintype F] (hcard : Fintype.card F = (p ^ e) ^ 3) (a : F) (ha0 : a ≠ 0) (ha_nsq : ¬ IsSquare a) (h1 : ((k + 1 : ℤ) ≡ ((p ^ e : ℤ) * ((p ^ e : ℤ) + 1)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)]) ∨ ((k + 1 : ℤ) ≡ -((p ^ e : ℤ) * ((p ^ e : ℤ) + 1)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)])) (h2 : ((k + 1 : ℤ) ≡ ((p ^ e : ℤ) * ((p ^ e : ℤ) - 1)) [ZMOD (((p ^ e : ℤ) ^ 3) + 1)]) ∨ ((k + 1 : ℤ) ≡ -((p ^ e : ℤ) * ((p ^ e : ℤ) - 1)) [ZMOD (((p ^ e : ℤ) ^ 3) + 1)])) : Function.Bijective (fun x : F => (x2612_10608_dickson2 k a).eval x)",
+      "notes": "Main theorem proving the Henderson-Matthews conjecture in the relative cubic case q = r^3 = p^(3e).",
+      "fidelity": {
+        "twin": "(F : Type) [Field F] [Fintype F] (p e r q k : ℕ) (hp : Nat.Prime p) (hp_odd : Odd p) (he : 1 ≤ e) (hr : r = p ^ e) (hq : q = r ^ 3) (hcard : Fintype.card F = q) (a : F) (ha0 : a ≠ 0) (ha_ns : ¬ IsSquare a) (hmod1 : ((k : ℤ) + 1 ≡ (r : ℤ) * ((r : ℤ) + 1) [ZMOD ((q : ℤ) - 1)]) ∨ ((k : ℤ) + 1 ≡ -((r : ℤ) * ((r : ℤ) + 1)) [ZMOD ((q : ℤ) - 1)])) (hmod2 : ((k : ℤ) + 1 ≡ (r : ℤ) * ((r : ℤ) - 1) [ZMOD ((q : ℤ) + 1)]) ∨ ((k : ℤ) + 1 ≡ -((r : ℤ) * ((r : ℤ) - 1)) [ZMOD ((q : ℤ) + 1)])) : Function.Bijective (fun x : F => Polynomial.eval x (x2612_10608_dickson2 k a))",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_10608_thm1_2_eqv :\n    (∀ (p e k : ℕ) (hp : Nat.Prime p) (hp_odd : p ≠ 2) (he : 1 ≤ e) {F : Type} [Field F] [Fintype F] (hcard : Fintype.card F = (p ^ e) ^ 3) (a : F) (ha0 : a ≠ 0) (ha_nsq : ¬ IsSquare a) (h1 : ((k + 1 : ℤ) ≡ ((p ^ e : ℤ) * ((p ^ e : ℤ) + 1)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)]) ∨ ((k + 1 : ℤ) ≡ -((p ^ e : ℤ) * ((p ^ e : ℤ) + 1)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)])) (h2 : ((k + 1 : ℤ) ≡ ((p ^ e : ℤ) * ((p ^ e : ℤ) - 1)) [ZMOD (((p ^ e : ℤ) ^ 3) + 1)]) ∨ ((k + 1 : ℤ) ≡ -((p ^ e : ℤ) * ((p ^ e : ℤ) - 1)) [ZMOD (((p ^ e : ℤ) ^ 3) + 1)])), Function.Bijective (fun x : F => (x2612_10608_dickson2 k a).eval x)) ↔ (∀ (F : Type) [Field F] [Fintype F] (p e r q k : ℕ) (hp : Nat.Prime p) (hp_odd : Odd p) (he : 1 ≤ e) (hr : r = p ^ e) (hq : q = r ^ 3) (hcard : Fintype.card F = q) (a : F) (ha0 : a ≠ 0) (ha_ns : ¬ IsSquare a) (hmod1 : ((k : ℤ) + 1 ≡ (r : ℤ) * ((r : ℤ) + 1) [ZMOD ((q : ℤ) - 1)]) ∨ ((k : ℤ) + 1 ≡ -((r : ℤ) * ((r : ℤ) + 1)) [ZMOD ((q : ℤ) - 1)])) (hmod2 : ((k : ℤ) + 1 ≡ (r : ℤ) * ((r : ℤ) - 1) [ZMOD ((q : ℤ) + 1)]) ∨ ((k : ℤ) + 1 ≡ -((r : ℤ) * ((r : ℤ) - 1)) [ZMOD ((q : ℤ) + 1)])), Function.Bijective (fun x : F => Polynomial.eval x (x2612_10608_dickson2 k a))) := by\n  constructor\n  · intro h F _ _ p e r q k hp hp_odd he hr hq hcard a ha0 ha_ns hmod1 hmod2\n    subst hr hq\n    have hp2 : p ≠ 2 := by\n      intro h2; subst h2; exact absurd hp_odd (by decide)\n    exact h p e k hp hp2 he hcard a ha0 ha_ns (by simpa [Nat.cast_pow] using hmod1) (by simpa [Nat.cast_pow] using hmod2)\n  · intro h p e k hp hp_odd he F _ _ hcard a ha0 ha_nsq h1 h2\n    have hp_odd' : Odd p := hp.odd_of_ne_two hp_odd\n    exact h F p e (p ^ e) ((p ^ e) ^ 3) k hp hp_odd' he rfl rfl hcard a ha0 ha_nsq (by simpa [Nat.cast_pow] using h1) (by simpa [Nat.cast_pow] using h2)\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 2.2",
+      "name": "x2612_10608_lem2_2",
+      "original": "Let $N$ be a positive even integer. For $x=u+a/u$ and $z=u^{2}/a\\in C_{-}\\cup C_{+}$ , it holds that $E_{N-1}\\left(x,a\\right)^{2}=a^{N-1}P_{N}(z),$ where $P_{N}(z)=\\frac{z(z^{N/2}-z^{-N/2})^{2}}{(z-1)^{2}}=z^{1-N}\\left(\\frac{z^{N}-1}{z-1}\\right)^{2}.$ Moreover, $P_{N}(z^{-1})=P_{N}(z).$",
+      "lean": "{K : Type} [Field K] (N : ℕ) (hN : 0 < N ∧ Even N) (a u : K) (ha : a ≠ 0) (hu : u ≠ 0) (hz1 : u ^ 2 / a ≠ 1) : ((x2612_10608_dickson2 (N - 1) a).eval (u + a / u)) ^ 2 = a ^ (N - 1) * x2612_10608_P N (u ^ 2 / a) ∧ x2612_10608_P N (u ^ 2 / a)⁻¹ = x2612_10608_P N (u ^ 2 / a)",
+      "notes": "Stated over any field K with a ≠ 0, u ≠ 0, z = u^2/a ≠ 1 (which holds automatically for z ∈ C_- ∪ C_+).",
+      "fidelity": {
+        "twin": "(K : Type) [Field K] (N : ℕ) (hN_pos : 0 < N) (hN_even : Even N) (a u : K) (ha : a ≠ 0) (hu : u ≠ 0) (hz1 : u ^ 2 / a ≠ 1) : (Polynomial.eval (u + a / u) (x2612_10608_dickson2 (N - 1) a)) ^ 2 = a ^ (N - 1) * x2612_10608_P N (u ^ 2 / a) ∧ x2612_10608_P N (u ^ 2 / a)⁻¹ = x2612_10608_P N (u ^ 2 / a)",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_10608_lem2_2_eqv :\n    (∀ {K : Type} [Field K] (N : ℕ) (hN : 0 < N ∧ Even N) (a u : K) (ha : a ≠ 0) (hu : u ≠ 0) (hz1 : u ^ 2 / a ≠ 1), ((x2612_10608_dickson2 (N - 1) a).eval (u + a / u)) ^ 2 = a ^ (N - 1) * x2612_10608_P N (u ^ 2 / a) ∧ x2612_10608_P N (u ^ 2 / a)⁻¹ = x2612_10608_P N (u ^ 2 / a)) ↔ (∀ (K : Type) [Field K] (N : ℕ) (hN_pos : 0 < N) (hN_even : Even N) (a u : K) (ha : a ≠ 0) (hu : u ≠ 0) (hz1 : u ^ 2 / a ≠ 1), (Polynomial.eval (u + a / u) (x2612_10608_dickson2 (N - 1) a)) ^ 2 = a ^ (N - 1) * x2612_10608_P N (u ^ 2 / a) ∧ x2612_10608_P N (u ^ 2 / a)⁻¹ = x2612_10608_P N (u ^ 2 / a)) := by\n  constructor\n  · intro h K _ N hN_pos hN_even a u ha hu hz1\n    exact h N ⟨hN_pos, hN_even⟩ a u ha hu hz1\n  · intro h K _ N hN a u ha hu hz1\n    exact h K N hN.1 hN.2 a u ha hu hz1\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 2.3",
+      "name": "x2612_10608_lem2_3",
+      "original": "Let $\\mathbb{F}_{q}$ be a finite field of odd characteristic, and let $f\\in\\mathbb{F}_{q}[X]$ be an odd polynomial. Then $f$ permutes $\\mathbb{F}_{q}$ if and only if $f(x)\\neq 0$ for all $x\\neq 0$ and the induced map $(\\mathbb{F}_{q}^{*})^{2}\\longrightarrow(\\mathbb{F}_{q}^{*})^{2}:\\quad x^{2}\\longmapsto f(x)^{2}$ is a permutation.",
+      "lean": "{F : Type} [Field F] [Fintype F] (hchar : ringChar F ≠ 2) (f : Polynomial F) (hodd : ∀ x : F, f.eval (-x) = -f.eval x) : Function.Bijective (fun x : F => f.eval x) ↔ (∀ x : F, x ≠ 0 → f.eval x ≠ 0) ∧ (∀ x y : F, x ≠ 0 → y ≠ 0 → (f.eval x) ^ 2 = (f.eval y) ^ 2 → x ^ 2 = y ^ 2)",
+      "notes": "Since (F^*)^2 is finite, the induced square map is a permutation iff it maps nonzero squares to nonzero squares and is injective.",
+      "fidelity": {
+        "twin": "(F : Type) [Field F] [Fintype F] (hchar : Odd (ringChar F)) (f : Polynomial F) (hf_odd : f.comp (-Polynomial.X) = -f) : Function.Bijective (fun x : F => Polynomial.eval x f) ↔ (∀ x : F, x ≠ 0 → Polynomial.eval x f ≠ 0) ∧ (∀ x y : F, x ≠ 0 → y ≠ 0 → (Polynomial.eval x f) ^ 2 = (Polynomial.eval y f) ^ 2 → x ^ 2 = y ^ 2) ∧ (∀ y : F, y ≠ 0 → ∃ x : F, x ≠ 0 ∧ (Polynomial.eval x f) ^ 2 = y ^ 2)",
+        "twin_by": "antigravity-twin",
+        "verdict": "unknown",
+        "note": "A uses pointwise oddness (f.eval (-x) = -f.eval x); twin uses polynomial oddness (f.comp (-X) = -f) and explicit surjectivity."
+      }
+    },
+    {
+      "label": "Lemma 2.5",
+      "name": "x2612_10608_lem2_5",
+      "original": "Let $N_{1},N_{2}$ be positive even integers such that $N_{2}\\equiv\\pm N_{1}\\pmod{q-1},\\qquad N_{2}\\equiv\\pm N_{1}\\pmod{q+1},$ with signs chosen independently. Then $P_{N_{2}}(z)=P_{N_{1}}(z)$ for every $z\\in C_{-}\\cup C_{+}$ , where the congruence modulo $q-1$ is used on $C_{-}$ , and the congruence modulo $q+1$ is used on $C_{+}$ .",
+      "lean": "{K : Type} [Field K] (q N1 N2 : ℕ) (hq : 3 ≤ q) (hq_odd : Odd q) (hN1 : 0 < N1 ∧ Even N1) (hN2 : 0 < N2 ∧ Even N2) (h1 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) - 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) - 1)])) (h2 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) + 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) + 1)])) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((q - 1) / 2) = -1 ∨ z ^ ((q + 1) / 2) = -1) : x2612_10608_P N2 z = x2612_10608_P N1 z",
+      "notes": "Direct square-map version of sign-class invariance.",
+      "fidelity": {
+        "twin": "(K : Type) [Field K] (q N₁ N₂ : ℕ) (hq_odd : Odd q) (hq : 3 ≤ q) (hN₁_pos : 0 < N₁) (hN₁_even : Even N₁) (hN₂_pos : 0 < N₂) (hN₂_even : Even N₂) (hmod_minus : ((N₂ : ℤ) ≡ (N₁ : ℤ) [ZMOD ((q : ℤ) - 1)]) ∨ ((N₂ : ℤ) ≡ -(N₁ : ℤ) [ZMOD ((q : ℤ) - 1)])) (hmod_plus : ((N₂ : ℤ) ≡ (N₁ : ℤ) [ZMOD ((q : ℤ) + 1)]) ∨ ((N₂ : ℤ) ≡ -(N₁ : ℤ) [ZMOD ((q : ℤ) + 1)])) (z : K) (hz : z ^ ((q - 1) / 2) = -1 ∨ z ^ ((q + 1) / 2) = -1) : x2612_10608_P N₂ z = x2612_10608_P N₁ z",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_10608_lem2_5_eqv :\n    (∀ {K : Type} [Field K] (q N1 N2 : ℕ) (hq : 3 ≤ q) (hq_odd : Odd q) (hN1 : 0 < N1 ∧ Even N1) (hN2 : 0 < N2 ∧ Even N2) (h1 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) - 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) - 1)])) (h2 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) + 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) + 1)])) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((q - 1) / 2) = -1 ∨ z ^ ((q + 1) / 2) = -1), x2612_10608_P N2 z = x2612_10608_P N1 z) ↔ (∀ (K : Type) [Field K] (q N₁ N₂ : ℕ) (hq_odd : Odd q) (hq : 3 ≤ q) (hN₁_pos : 0 < N₁) (hN₁_even : Even N₁) (hN₂_pos : 0 < N₂) (hN₂_even : Even N₂) (hmod_minus : ((N₂ : ℤ) ≡ (N₁ : ℤ) [ZMOD ((q : ℤ) - 1)]) ∨ ((N₂ : ℤ) ≡ -(N₁ : ℤ) [ZMOD ((q : ℤ) - 1)])) (hmod_plus : ((N₂ : ℤ) ≡ (N₁ : ℤ) [ZMOD ((q : ℤ) + 1)]) ∨ ((N₂ : ℤ) ≡ -(N₁ : ℤ) [ZMOD ((q : ℤ) + 1)])) (z : K) (hz : z ^ ((q - 1) / 2) = -1 ∨ z ^ ((q + 1) / 2) = -1), x2612_10608_P N₂ z = x2612_10608_P N₁ z) := by\n  constructor\n  · intro h K _ q N1 N2 hq_odd hq hN1_pos hN1_even hN2_pos hN2_even h1 h2 z hz\n    by_cases hz1 : z = 1\n    · subst hz1; simp [x2612_10608_P]\n    · exact h q N1 N2 hq hq_odd ⟨hN1_pos, hN1_even⟩ ⟨hN2_pos, hN2_even⟩ h1 h2 z hz1 hz\n  · intro h K _ q N1 N2 hq hq_odd hN1 hN2 h1 h2 z _ hz\n    exact h K q N1 N2 hq_odd hq hN1.1 hN1.2 hN2.1 hN2.2 h1 h2 z hz\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 3.1",
+      "name": "x2612_10608_lem3_1",
+      "original": "For $z\\in C_{-}$ , define $\\lambda_{-}(z)=z^{r^{2}+r+1}=\\operatorname{N}_{\\mathbb{F}_{q}/\\mathbb{F}_{r}}(z).$ Then $\\lambda_{-}(z)$ is a nonsquare in $\\mathbb{F}_{r}^{*}$ , and $P_{N}(z)=\\frac{(z-\\lambda_{-}(z))^{2}}{\\lambda_{-}(z)(z-1)^{2}}.$",
+      "lean": "{K : Type} [Field K] (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 - 1) / 2) = -1) : (z ^ (r ^ 2 + r + 1)) ^ ((r - 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 + r + 1)) ^ 2 / (z ^ (r ^ 2 + r + 1) * (z - 1) ^ 2)",
+      "notes": "Relative cubic square-map collapse on C_-; nonsquare in F_r^* is expressed via Euler's criterion lambda^((r-1)/2) = -1.",
+      "fidelity": {
+        "twin": "(K : Type) [Field K] (r N : ℕ) (hr_odd : Odd r) (hr : 3 ≤ r) (hN_pos : 0 < N) (hN_even : Even N) (hN_mod : N ≡ r ^ 2 + r [MOD r ^ 3 - 1]) (z : K) (hz : z ^ ((r ^ 3 - 1) / 2) = -1) : (z ^ (r ^ 2 + r + 1)) ^ ((r - 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 + r + 1)) ^ 2 / (z ^ (r ^ 2 + r + 1) * (z - 1) ^ 2)",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_10608_lem3_1_eqv :\n    (∀ {K : Type} [Field K] (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 - 1) / 2) = -1), (z ^ (r ^ 2 + r + 1)) ^ ((r - 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 + r + 1)) ^ 2 / (z ^ (r ^ 2 + r + 1) * (z - 1) ^ 2)) ↔ (∀ (K : Type) [Field K] (r N : ℕ) (hr_odd : Odd r) (hr : 3 ≤ r) (hN_pos : 0 < N) (hN_even : Even N) (hN_mod : N ≡ r ^ 2 + r [MOD r ^ 3 - 1]) (z : K) (hz : z ^ ((r ^ 3 - 1) / 2) = -1), (z ^ (r ^ 2 + r + 1)) ^ ((r - 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 + r + 1)) ^ 2 / (z ^ (r ^ 2 + r + 1) * (z - 1) ^ 2)) := by\n  constructor\n  · intro h K _ r N hr_odd hr hN_pos hN_even hN_mod z hz\n    have hmod : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)] := by\n      have h1 : (1 : ℕ) ≤ r ^ 3 := Nat.one_le_pow 3 r (by omega)\n      have hm := Int.natCast_modEq_iff.mpr hN_mod\n      simpa [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_add] using hm\n    by_cases hz1 : z = 1\n    · subst hz1\n      simp only [one_pow, sub_self, zero_pow (by norm_num : 2 ≠ 0), zero_div, x2612_10608_P, div_zero, mul_zero]\n      exact ⟨by simpa using hz, trivial⟩\n    · exact h r N hr hr_odd ⟨hN_pos, hN_even⟩ hmod z hz1 hz\n  · intro h K _ r N hr hr_odd hN hNmod z _ hz\n    have hmod : N ≡ r ^ 2 + r [MOD r ^ 3 - 1] := by\n      have h1 : (1 : ℕ) ≤ r ^ 3 := Nat.one_le_pow 3 r (by omega)\n      apply Int.natCast_modEq_iff.mp\n      simpa [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_add] using hNmod\n    exact h K r N hr_odd hr hN.1 hN.2 hmod z hz\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 3.2",
+      "name": "x2612_10608_lem3_2",
+      "original": "For $z\\in C_{+}$ , put $\\lambda_{+}(z)=z^{r^{2}-r+1}.$ Then $\\lambda_{+}(z)\\in\\mu_{r+1},\\qquad\\lambda_{+}(z)^{(r+1)/2}=-1,$ and $P_{N}(z)=\\frac{(z-\\lambda_{+}(z))^{2}}{\\lambda_{+}(z)(z-1)^{2}}.$",
+      "lean": "{K : Type} [Field K] (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((r : ℤ) ^ 2 - (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 + 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 + 1) / 2) = -1) : (z ^ (r ^ 2 - r + 1)) ^ (r + 1) = 1 ∧ (z ^ (r ^ 2 - r + 1)) ^ ((r + 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 - r + 1)) ^ 2 / (z ^ (r ^ 2 - r + 1) * (z - 1) ^ 2)",
+      "notes": "Relative cubic square-map collapse on C_+.",
+      "fidelity": {
+        "twin": "(K : Type) [Field K] (r N : ℕ) (hr_odd : Odd r) (hr : 3 ≤ r) (hN_pos : 0 < N) (hN_even : Even N) (hN_mod : N ≡ r ^ 2 - r [MOD r ^ 3 + 1]) (z : K) (hz : z ^ ((r ^ 3 + 1) / 2) = -1) : (z ^ (r ^ 2 - r + 1)) ^ (r + 1) = 1 ∧ (z ^ (r ^ 2 - r + 1)) ^ ((r + 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 - r + 1)) ^ 2 / (z ^ (r ^ 2 - r + 1) * (z - 1) ^ 2)",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_10608_lem3_2_eqv :\n    (∀ {K : Type} [Field K] (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((r : ℤ) ^ 2 - (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 + 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 + 1) / 2) = -1), (z ^ (r ^ 2 - r + 1)) ^ (r + 1) = 1 ∧ (z ^ (r ^ 2 - r + 1)) ^ ((r + 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 - r + 1)) ^ 2 / (z ^ (r ^ 2 - r + 1) * (z - 1) ^ 2)) ↔ (∀ (K : Type) [Field K] (r N : ℕ) (hr_odd : Odd r) (hr : 3 ≤ r) (hN_pos : 0 < N) (hN_even : Even N) (hN_mod : N ≡ r ^ 2 - r [MOD r ^ 3 + 1]) (z : K) (hz : z ^ ((r ^ 3 + 1) / 2) = -1), (z ^ (r ^ 2 - r + 1)) ^ (r + 1) = 1 ∧ (z ^ (r ^ 2 - r + 1)) ^ ((r + 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 - r + 1)) ^ 2 / (z ^ (r ^ 2 - r + 1) * (z - 1) ^ 2)) := by\n  constructor\n  · intro h K _ r N hr_odd hr hN_pos hN_even hN_mod z hz\n    have hmod : (N : ℤ) ≡ ((r : ℤ) ^ 2 - (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 + 1)] := by\n      have h1 : r ≤ r ^ 2 := by nlinarith\n      have hm := Int.natCast_modEq_iff.mpr hN_mod\n      simpa [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_add] using hm\n    by_cases hz1 : z = 1\n    · subst hz1\n      simp only [one_pow, sub_self, zero_pow (by norm_num : 2 ≠ 0), zero_div, x2612_10608_P, div_zero, mul_zero]\n      exact ⟨trivial, by simpa using hz, trivial⟩\n    · exact h r N hr hr_odd ⟨hN_pos, hN_even⟩ hmod z hz1 hz\n  · intro h K _ r N hr hr_odd hN hNmod z _ hz\n    have hmod : N ≡ r ^ 2 - r [MOD r ^ 3 + 1] := by\n      have h1 : r ≤ r ^ 2 := by nlinarith\n      apply Int.natCast_modEq_iff.mp\n      simpa [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_add] using hNmod\n    exact h K r N hr_odd hr hN.1 hN.2 hmod z hz\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 3.3",
+      "name": "x2612_10608_lem3_3",
+      "original": "For any $z\\in C_{-}\\cup C_{+}$ , $P_{N}(z)=0\\quad{\\rm if~and~only~if}\\quad z=-1.$",
+      "lean": "{K : Type} [Field K] (hchar : ringChar K ≠ 2) (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hN1 : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)]) (hN2 : (N : ℤ) ≡ ((r : ℤ) ^ 2 - (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 + 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 - 1) / 2) = -1 ∨ z ^ ((r ^ 3 + 1) / 2) = -1) : x2612_10608_P N z = 0 ↔ z = -1",
+      "notes": "Zero condition on C_- ∪ C_+ under the Henderson-Matthews congruences (8).",
+      "fidelity": {
+        "twin": "(K : Type) [Field K] (hchar : ringChar K ≠ 2) (r N : ℕ) (hr_odd : Odd r) (hr : 3 ≤ r) (hN_pos : 0 < N) (hN_even : Even N) (hN_minus : N ≡ r * (r + 1) [MOD r ^ 3 - 1]) (hN_plus : N ≡ r * (r - 1) [MOD r ^ 3 + 1]) (z : K) (hz : z ^ ((r ^ 3 - 1) / 2) = -1 ∨ z ^ ((r ^ 3 + 1) / 2) = -1) : x2612_10608_P N z = 0 ↔ z = -1",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_10608_lem3_3_eqv :\n    (∀ {K : Type} [Field K] (hchar : ringChar K ≠ 2) (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hN1 : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)]) (hN2 : (N : ℤ) ≡ ((r : ℤ) ^ 2 - (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 + 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 - 1) / 2) = -1 ∨ z ^ ((r ^ 3 + 1) / 2) = -1), x2612_10608_P N z = 0 ↔ z = -1) ↔ (∀ (K : Type) [Field K] (hchar : ringChar K ≠ 2) (r N : ℕ) (hr_odd : Odd r) (hr : 3 ≤ r) (hN_pos : 0 < N) (hN_even : Even N) (hN_minus : N ≡ r * (r + 1) [MOD r ^ 3 - 1]) (hN_plus : N ≡ r * (r - 1) [MOD r ^ 3 + 1]) (z : K) (hz : z ^ ((r ^ 3 - 1) / 2) = -1 ∨ z ^ ((r ^ 3 + 1) / 2) = -1), x2612_10608_P N z = 0 ↔ z = -1) := by\n  constructor\n  · intro h K _ hchar r N hr_odd hr hN_pos hN_even hN_minus hN_plus z hz\n    have hz1 : z ≠ 1 := by\n      intro h1; subst h1\n      have hneg : (1 : K) = -1 := by rcases hz with h0 | h0 <;> simpa using h0\n      have h2 : (2 : K) = 0 := by linear_combination hneg\n      have hch : ringChar K ∣ 2 := (ringChar.spec K 2).mp (by simpa using h2)\n      rcases (Nat.dvd_prime Nat.prime_two).mp hch with h1' | h2'\n      · exact absurd h1' CharP.ringChar_ne_one\n      · exact hchar h2'\n    have h1 : (1 : ℕ) ≤ r ^ 3 := Nat.one_le_pow 3 r (by omega)\n    have h2 : r ≤ r ^ 2 := by nlinarith\n    have hN1 : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)] := by\n      have hm := Int.natCast_modEq_iff.mpr hN_minus\n      have : r * (r + 1) = r ^ 2 + r := by ring\n      rw [this] at hm\n      simpa [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_add] using hm\n    have hN2 : (N : ℤ) ≡ ((r : ℤ) ^ 2 - (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 + 1)] := by\n      have hm := Int.natCast_modEq_iff.mpr hN_plus\n      have : r * (r - 1) = r ^ 2 - r := by\n        zify [h2, (by omega : 1 ≤ r)]\n        ring\n      rw [this] at hm\n      simpa [Nat.cast_sub h2, Nat.cast_pow, Nat.cast_add] using hm\n    exact h hchar r N hr hr_odd ⟨hN_pos, hN_even⟩ hN1 hN2 z hz1 hz\n  · intro h K _ hchar r N hr hr_odd hN hN1 hN2 z _ hz\n    have h1 : (1 : ℕ) ≤ r ^ 3 := Nat.one_le_pow 3 r (by omega)\n    have h2 : r ≤ r ^ 2 := by nlinarith\n    have hN_minus : N ≡ r * (r + 1) [MOD r ^ 3 - 1] := by\n      have : r * (r + 1) = r ^ 2 + r := by ring\n      rw [this]\n      apply Int.natCast_modEq_iff.mp\n      simpa [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_add] using hN1\n    have hN_plus : N ≡ r * (r - 1) [MOD r ^ 3 + 1] := by\n      have : r * (r - 1) = r ^ 2 - r := by\n        zify [h2, (by omega : 1 ≤ r)]\n        ring\n      rw [this]\n      apply Int.natCast_modEq_iff.mp\n      simpa [Nat.cast_sub h2, Nat.cast_pow, Nat.cast_add] using hN2\n    exact h K hchar r N hr_odd hr hN.1 hN.2 hN_minus hN_plus z hz\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 4.2",
+      "name": "x2612_10608_lem4_2",
+      "original": "Let $F$ be a finite field of odd characteristic. Let $z,w\\in F\\setminus\\{1\\}$ and $\\lambda,\\mu\\in F\\setminus\\{0,1\\}$ . Suppose that $\\frac{(z-\\lambda)^{2}}{\\lambda(z-1)^{2}}=\\frac{(w-\\mu)^{2}}{\\mu(w-1)^{2}}.$ If $d\\in F$ satisfies $d^{2}=\\mu/\\lambda$ , then, after replacing $d$ by $-d$ if necessary, one has $\\frac{w-\\mu}{w-1}=d\\frac{z-\\lambda}{z-1}.$ Moreover, the denominator in the resulting linear fractional expression is nonzero, and $w=T_{\\lambda,d}(z).$",
+      "lean": "{F : Type} [Field F] (z w lam mu d : F) (hz : z ≠ 1) (hw : w ≠ 1) (hlam0 : lam ≠ 0) (hlam1 : lam ≠ 1) (hmu0 : mu ≠ 0) (hmu1 : mu ≠ 1) (heq : (z - lam) ^ 2 / (lam * (z - 1) ^ 2) = (w - mu) ^ 2 / (mu * (w - 1) ^ 2)) (hd : d ^ 2 = mu / lam) : ∃ d' : F, (d' = d ∨ d' = -d) ∧ (w - mu) / (w - 1) = d' * ((z - lam) / (z - 1)) ∧ (1 - d') * z + lam * d' - 1 ≠ 0 ∧ w = x2612_10608_T lam d' z",
+      "notes": "Holds over any field F without needing finiteness or odd characteristic.",
+      "fidelity": {
+        "twin": "(F : Type) [Field F] (z w lam mu d : F) (hz : z ≠ 1) (hw : w ≠ 1) (hlam0 : lam ≠ 0) (hlam1 : lam ≠ 1) (hmu0 : mu ≠ 0) (hmu1 : mu ≠ 1) (heq : (z - lam) ^ 2 / (lam * (z - 1) ^ 2) = (w - mu) ^ 2 / (mu * (w - 1) ^ 2)) (hd : d ^ 2 = mu / lam) : ∃ d' : F, (d' = d ∨ d' = -d) ∧ (w - mu) / (w - 1) = d' * ((z - lam) / (z - 1)) ∧ (1 - d') * z + lam * d' - 1 ≠ 0 ∧ w = x2612_10608_T lam d' z",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 4.3",
+      "name": "x2612_10608_lem4_3",
+      "original": "If $z,w\\in C_{-}$ and $P_{N}(z)=P_{N}(w)$ , then $w=z\\qquad\\text{or}\\qquad w=z^{-1}.$",
+      "lean": "(p e N : ℕ) (hp : Nat.Prime p) (hp_odd : p ≠ 2) (he : 1 ≤ e) {F : Type} [Field F] [Fintype F] (hcard : Fintype.card F = (p ^ e) ^ 3) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((p ^ e : ℤ) ^ 2 + (p ^ e : ℤ)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)]) (z w : F) (hz : z ^ (((p ^ e) ^ 3 - 1) / 2) = -1) (hw : w ^ (((p ^ e) ^ 3 - 1) / 2) = -1) (hP : x2612_10608_P N z = x2612_10608_P N w) : w = z ∨ w = z⁻¹",
+      "notes": "Injectivity of P_N on C_- modulo z ↦ z⁻¹.",
+      "fidelity": {
+        "twin": "(F : Type) [Field F] [Fintype F] (p e r q N : ℕ) (hp : Nat.Prime p) (hp_odd : Odd p) (he : 1 ≤ e) (hr : r = p ^ e) (hq : q = r ^ 3) (hcard : Fintype.card F = q) (hN_pos : 0 < N) (hN_even : Even N) (hN_mod : N ≡ r ^ 2 + r [MOD q - 1]) (z w : F) (hz : z ^ ((q - 1) / 2) = -1) (hw : w ^ ((q - 1) / 2) = -1) (hP : x2612_10608_P N z = x2612_10608_P N w) : w = z ∨ w = z⁻¹",
+        "twin_by": "antigravity-twin",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2612_10608_lem4_3_eqv :\n    (∀ (p e N : ℕ) (hp : Nat.Prime p) (hp_odd : p ≠ 2) (he : 1 ≤ e) {F : Type} [Field F] [Fintype F] (hcard : Fintype.card F = (p ^ e) ^ 3) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((p ^ e : ℤ) ^ 2 + (p ^ e : ℤ)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)]) (z w : F) (hz : z ^ (((p ^ e) ^ 3 - 1) / 2) = -1) (hw : w ^ (((p ^ e) ^ 3 - 1) / 2) = -1) (hP : x2612_10608_P N z = x2612_10608_P N w), w = z ∨ w = z⁻¹) ↔ (∀ (F : Type) [Field F] [Fintype F] (p e r q N : ℕ) (hp : Nat.Prime p) (hp_odd : Odd p) (he : 1 ≤ e) (hr : r = p ^ e) (hq : q = r ^ 3) (hcard : Fintype.card F = q) (hN_pos : 0 < N) (hN_even : Even N) (hN_mod : N ≡ r ^ 2 + r [MOD q - 1]) (z w : F) (hz : z ^ ((q - 1) / 2) = -1) (hw : w ^ ((q - 1) / 2) = -1) (hP : x2612_10608_P N z = x2612_10608_P N w), w = z ∨ w = z⁻¹) := by\n  constructor\n  · intro h F _ _ p e r q N hp hp_odd he hr hq hcard hN_pos hN_even hN_mod z w hz hw hP\n    subst hr hq\n    have hp2 : p ≠ 2 := by intro h2; subst h2; exact absurd hp_odd (by decide)\n    have h1 : (1 : ℕ) ≤ (p ^ e) ^ 3 := Nat.one_le_pow _ _ (Nat.one_le_pow _ _ hp.pos)\n    have hNmod : (N : ℤ) ≡ ((p ^ e : ℤ) ^ 2 + (p ^ e : ℤ)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)] := by\n      have hm := Int.natCast_modEq_iff.mpr hN_mod\n      simpa [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_add] using hm\n    exact h p e N hp hp2 he hcard ⟨hN_pos, hN_even⟩ hNmod z w hz hw hP\n  · intro h p e N hp hp_odd he F _ _ hcard hN hNmod z w hz hw hP\n    have hp_odd' : Odd p := hp.odd_of_ne_two hp_odd\n    have h1 : (1 : ℕ) ≤ (p ^ e) ^ 3 := Nat.one_le_pow _ _ (Nat.one_le_pow _ _ hp.pos)\n    have hN_mod : N ≡ (p ^ e) ^ 2 + p ^ e [MOD (p ^ e) ^ 3 - 1] := by\n      apply Int.natCast_modEq_iff.mp\n      simpa [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_add] using hNmod\n    exact h F p e (p ^ e) ((p ^ e) ^ 3) N hp hp_odd' he rfl rfl hcard hN.1 hN.2 hN_mod z w hz hw hP\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma A.1",
+      "name": "x2612_10608_lemA_1",
+      "original": "Let $Z=\\frac{\\lambda}{XY}.$ Then $T_{\\lambda,d}(X)T_{\\lambda,d}(Y)T_{\\lambda,d}(Z)-\\lambda d^{2}$ has numerator $-d^{2}\\lambda(d-1)(d\\lambda-1)(d^{2}\\lambda-1)(X-1)(Y-1)(XY-\\lambda)$ over the common denominator $(BX+A)(BY+A)(B\\lambda+AXY).$",
+      "lean": "{K : Type} [Field K] (lam d X Y : K) (hX0 : X ≠ 0) (hY0 : Y ≠ 0) (h1 : (1 - d) * X + (lam * d - 1) ≠ 0) (h2 : (1 - d) * Y + (lam * d - 1) ≠ 0) (h3 : (1 - d) * lam + (lam * d - 1) * X * Y ≠ 0) : x2612_10608_T lam d X * x2612_10608_T lam d Y * x2612_10608_T lam d (lam / (X * Y)) - lam * d ^ 2 = -(d ^ 2 * lam * (d - 1) * (d * lam - 1) * (d ^ 2 * lam - 1) * (X - 1) * (Y - 1) * (X * Y - lam)) / (((1 - d) * X + (lam * d - 1)) * ((1 - d) * Y + (lam * d - 1)) * ((1 - d) * lam + (lam * d - 1) * X * Y))",
+      "notes": "Rational identity over any field K with nonzero denominators.",
+      "fidelity": {
+        "twin": "(K : Type) [Field K] (lam d X Y : K) (hX : X ≠ 0) (hY : Y ≠ 0) (h1 : (1 - d) * X + (lam * d - 1) ≠ 0) (h2 : (1 - d) * Y + (lam * d - 1) ≠ 0) (h3 : (1 - d) * lam + (lam * d - 1) * X * Y ≠ 0) : x2612_10608_T lam d X * x2612_10608_T lam d Y * x2612_10608_T lam d (lam / (X * Y)) - lam * d ^ 2 = -(d ^ 2 * lam * (d - 1) * (d * lam - 1) * (d ^ 2 * lam - 1) * (X - 1) * (Y - 1) * (X * Y - lam)) / (((1 - d) * X + (lam * d - 1)) * ((1 - d) * Y + (lam * d - 1)) * ((1 - d) * lam + (lam * d - 1) * X * Y))",
+        "twin_by": "antigravity-twin",
+        "verdict": "same",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma A.2",
+      "name": "x2612_10608_lemA_2",
+      "original": "Let $Z=\\frac{\\lambda Y}{X}.$ Then $T_{\\lambda,d}(X)T_{\\lambda,d}(Z)T_{\\lambda^{-1},d^{-1}}(Y)^{-1}-\\lambda d^{2}$ has numerator $d^{2}\\lambda(d-1)(d\\lambda-1)(d^{2}\\lambda-1)(X-1)(Y-1)(X-\\lambda Y)$ over the common denominator $(BX+A)(AX+\\lambda BY)(AY+B).$",
+      "lean": "{K : Type} [Field K] (lam d X Y : K) (hlam0 : lam ≠ 0) (hd0 : d ≠ 0) (hX0 : X ≠ 0) (h1 : (1 - d) * X + (lam * d - 1) ≠ 0) (h2 : (lam * d - 1) * X + lam * (1 - d) * Y ≠ 0) (h3 : (lam * d - 1) * Y + (1 - d) ≠ 0) (h4 : lam * (1 - d) * Y + (lam * d - 1) ≠ 0) : x2612_10608_T lam d X * x2612_10608_T lam d (lam * Y / X) * (x2612_10608_T lam⁻¹ d⁻¹ Y)⁻¹ - lam * d ^ 2 = (d ^ 2 * lam * (d - 1) * (d * lam - 1) * (d ^ 2 * lam - 1) * (X - 1) * (Y - 1) * (X - lam * Y)) / (((1 - d) * X + (lam * d - 1)) * ((lam * d - 1) * X + lam * (1 - d) * Y) * ((lam * d - 1) * Y + (1 - d)))",
+      "notes": "Rational identity over any field K with nonzero denominators.",
+      "fidelity": {
+        "twin": "(K : Type) [Field K] (lam d X Y : K) (hlam : lam ≠ 0) (hd : d ≠ 0) (hX : X ≠ 0) (h1 : (1 - d) * X + (lam * d - 1) ≠ 0) (h2 : (lam * d - 1) * X + lam * (1 - d) * Y ≠ 0) (h3 : (lam * d - 1) * Y + (1 - d) ≠ 0) : x2612_10608_T lam d X * x2612_10608_T lam d (lam * Y / X) * (x2612_10608_T lam⁻¹ d⁻¹ Y)⁻¹ - lam * d ^ 2 = (d ^ 2 * lam * (d - 1) * (d * lam - 1) * (d ^ 2 * lam - 1) * (X - 1) * (Y - 1) * (X - lam * Y)) / (((1 - d) * X + (lam * d - 1)) * ((lam * d - 1) * X + lam * (1 - d) * Y) * ((lam * d - 1) * Y + (1 - d)))",
+        "twin_by": "antigravity-twin",
+        "verdict": "unknown",
+        "note": "Twin omits the nonzero denominator hypothesis lam*(1-d)*Y + (lam*d-1) != 0 needed for T_{lam^-1,d^-1}(Y)."
+      }
+    },
+    {
+      "label": "Lemma A.3",
+      "name": "x2612_10608_lemA_3",
+      "original": "Let $Z=\\frac{\\lambda}{XY},\\qquad d^{\\prime}=\\frac{1}{\\lambda d}.$ Then $T_{\\lambda,d}(X)T_{\\lambda,d}(Z)T_{\\lambda,d^{\\prime}}(Y)^{-1}-\\lambda d^{2}$ has numerator $-d^{2}\\lambda(d-1)(d\\lambda-1)(d^{2}\\lambda-1)(X-1)(Y-1)(XY-\\lambda)$ over the common denominator $(BX+A)(BY+A)(B\\lambda+AXY).$",
+      "lean": "{K : Type} [Field K] (lam d X Y : K) (hlam0 : lam ≠ 0) (hd0 : d ≠ 0) (hX0 : X ≠ 0) (hY0 : Y ≠ 0) (h1 : (1 - d) * X + (lam * d - 1) ≠ 0) (h2 : (1 - d) * Y + (lam * d - 1) ≠ 0) (h3 : (1 - d) * lam + (lam * d - 1) * X * Y ≠ 0) (h4 : (lam * d - 1) * Y + lam * (1 - d) ≠ 0) : x2612_10608_T lam d X * x2612_10608_T lam d (lam / (X * Y)) * (x2612_10608_T lam (1 / (lam * d)) Y)⁻¹ - lam * d ^ 2 = -(d ^ 2 * lam * (d - 1) * (d * lam - 1) * (d ^ 2 * lam - 1) * (X - 1) * (Y - 1) * (X * Y - lam)) / (((1 - d) * X + (lam * d - 1)) * ((1 - d) * Y + (lam * d - 1)) * ((1 - d) * lam + (lam * d - 1) * X * Y))",
+      "notes": "Rational identity over any field K with nonzero denominators.",
+      "fidelity": {
+        "twin": "(K : Type) [Field K] (lam d X Y : K) (hlam : lam ≠ 0) (hd : d ≠ 0) (hX : X ≠ 0) (hY : Y ≠ 0) (h1 : (1 - d) * X + (lam * d - 1) ≠ 0) (h2 : (1 - d) * Y + (lam * d - 1) ≠ 0) (h3 : (1 - d) * lam + (lam * d - 1) * X * Y ≠ 0) : x2612_10608_T lam d X * x2612_10608_T lam d (lam / (X * Y)) * (x2612_10608_T lam (1 / (lam * d)) Y)⁻¹ - lam * d ^ 2 = -(d ^ 2 * lam * (d - 1) * (d * lam - 1) * (d ^ 2 * lam - 1) * (X - 1) * (Y - 1) * (X * Y - lam)) / (((1 - d) * X + (lam * d - 1)) * ((1 - d) * Y + (lam * d - 1)) * ((1 - d) * lam + (lam * d - 1) * X * Y))",
+        "twin_by": "antigravity-twin",
+        "verdict": "unknown",
+        "note": "Twin omits the nonzero denominator hypothesis (lam*d-1)*Y + lam*(1-d) != 0 needed for T_{lam,1/(lam*d)}(Y)."
+      }
+    }
+  ],
+  "skipped": [
+    "Lemma 2.1, Proposition 2.4, Lemma 4.1, Lemma 4.4, Lemma 4.5 (omitted to stay within the 12-statement cap; Lemma 4.4 and 4.5 are analogues of Lemma 4.3 over F_{q^2}, and all are subsumed by Theorem 1.2)."
+  ]
+}

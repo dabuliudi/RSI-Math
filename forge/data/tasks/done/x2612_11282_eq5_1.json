@@ -1,0 +1,19 @@
+{
+  "name": "x2612_11282_eq5_1",
+  "statement": "(m : ℕ) (hm : 2 ≤ m) (C : Set ℕ) (hC : ∀ c ∈ C, 0 < c) (h1 : 1 ∈ C) (u j : ℕ) (hu : 0 < u) (hj : 0 < j) : m * u + m - 1 ∈ x2612_11282_sigma (m - 1 + j) ({1} ∪ ((m * ·) '' C)) ↔ u ∈ x2612_11282_sigma j C",
+  "closed": "∀ (m : ℕ) (hm : 2 ≤ m) (C : Set ℕ) (hC : ∀ c ∈ C, 0 < c) (h1 : 1 ∈ C) (u j : ℕ) (hu : 0 < u) (hj : 0 < j), m * u + m - 1 ∈ x2612_11282_sigma (m - 1 + j) ({1} ∪ ((m * ·) '' C)) ↔ u ∈ x2612_11282_sigma j C",
+  "informal": "Eq. (5.1) (Dilation lemma)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.11282",
+  "original": "More precisely, for every $C\\subseteq\\mathbb{N}$ with $1\\in C$ and all $u,j\\in\\mathbb{N}$ we have $mu+m-1\\in\\Sigma_{\\leq m-1+j}\\bigl(\\{1\\}\\cup(m\\cdot C)\\bigr)\\quad\\Longleftrightarrow\\quad u\\in\\Sigma_{\\leq j}(C).$",
+  "proposed_by": "antigravity-a",
+  "hash": "292933827",
+  "type": "∀ (m : ℕ), 2 ≤ m → ∀ (C : Set ℕ), (∀ c ∈ C, 0 < c) → 1 ∈ C → ∀ (u j : ℕ), 0 < u → 0 < j → (m * u + m - 1 ∈ Mathlib2.x2612_11282_sigma (m - 1 + j) ({1} ∪ (fun x => m * x) '' C) ↔ u ∈ Mathlib2.x2612_11282_sigma j C)",
+  "attempts": [],
+  "created_at": "2026-12-09T04:10:39-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T04:17:21-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T04:26:48-0600"
+}

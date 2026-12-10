@@ -2671,4 +2671,195 @@ theorem x2107_11599_lem5_disproof :
   simp [Fin.sum_univ_two, Fin.sum_univ_three] at h01
 end
 
+-- forge:entry x2612_10608_dickson2 kind=definition origin=definition
+section
+/- Dickson polynomial of the second kind E_k(X, a) -/
+noncomputable def x2612_10608_dickson2 {R : Type*} [CommRing R] (k : ℕ) (a : R) : Polynomial R :=
+  (Finset.range (k / 2 + 1)).sum fun i =>
+    Polynomial.C ((Nat.choose (k - i) i : R) * (-a) ^ i) * Polynomial.X ^ (k - 2 * i)
+end
+
+-- forge:entry x2612_10608_P kind=definition origin=definition
+section
+/- Rational square map P_N(z) = z^(1-N) * ((z^N - 1)/(z - 1))^2 -/
+noncomputable def x2612_10608_P {K : Type*} [Field K] (N : ℕ) (z : K) : K :=
+  z ^ (1 - (N : ℤ)) * ((z ^ N - 1) / (z - 1)) ^ 2
+end
+
+-- forge:entry x2612_10608_T kind=definition origin=definition
+section
+/- Linear fractional transformation T_{lambda,d}(X) -/
+noncomputable def x2612_10608_T {K : Type*} [Field K] (lam d X : K) : K :=
+  (d * (lam * d - 1) * X + lam * d * (1 - d)) / ((1 - d) * X + lam * d - 1)
+end
+
+-- forge:entry x2612_10608_lem2_5 kind=proved origin=paper
+section
+/- Lemma 2.5 -/
+lemma x2612_10608_lem2_5_aux1 {K : Type} [Field K] {z : K} {M : ℕ} (hz0 : z ≠ 0) (hM : z ^ M = 1)
+    {a b : ℤ} (hab : a ≡ b [ZMOD (M : ℤ)]) : z ^ a = z ^ b := by
+  obtain ⟨k, hk⟩ := Int.modEq_iff_dvd.mp hab.symm
+  have ha : a = b + (M : ℤ) * k := by linarith
+  rw [ha, zpow_add₀ hz0, zpow_mul, zpow_natCast, hM, one_zpow, mul_one]
+
+theorem x2612_10608_lem2_5 {K : Type} [Field K] (q N1 N2 : ℕ) (hq : 3 ≤ q) (hq_odd : Odd q)
+    (hN1 : 0 < N1 ∧ Even N1) (hN2 : 0 < N2 ∧ Even N2)
+    (h1 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) - 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) - 1)]))
+    (h2 : ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD ((q : ℤ) + 1)]) ∨ ((N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD ((q : ℤ) + 1)]))
+    (z : K) (hz1 : z ≠ 1) (hz : z ^ ((q - 1) / 2) = -1 ∨ z ^ ((q + 1) / 2) = -1) :
+    x2612_10608_P N2 z = x2612_10608_P N1 z := by
+  have hz0 : z ≠ 0 := by
+    intro h0; subst h0
+    rcases hz with h | h
+    · have hpos : (q - 1) / 2 ≠ 0 := by omega
+      rw [zero_pow hpos] at h
+      exact zero_ne_one (by linear_combination -h)
+    · have hpos : (q + 1) / 2 ≠ 0 := by omega
+      rw [zero_pow hpos] at h
+      exact zero_ne_one (by linear_combination -h)
+  have hstep : ∀ M : ℕ, z ^ M = 1 →
+      ((N2 : ℤ) ≡ (N1 : ℤ) [ZMOD (M : ℤ)] ∨ (N2 : ℤ) ≡ -(N1 : ℤ) [ZMOD (M : ℤ)]) →
+      x2612_10608_P N2 z = x2612_10608_P N1 z := by
+    intro M hM hmod
+    unfold x2612_10608_P
+    rcases hmod with hpos | hneg
+    · have hpow : z ^ (N2 : ℤ) = z ^ (N1 : ℤ) := x2612_10608_lem2_5_aux1 hz0 hM hpos
+      have hpow' : z ^ (1 - (N2 : ℤ)) = z ^ (1 - (N1 : ℤ)) := by
+        rw [zpow_sub₀ hz0, zpow_sub₀ hz0, hpow]
+      rw [hpow']
+      congr 1
+      have hnat : z ^ N2 = z ^ N1 := by simpa [zpow_natCast] using hpow
+      rw [hnat]
+    · have hpow : z ^ (N2 : ℤ) = z ^ (-(N1 : ℤ)) := x2612_10608_lem2_5_aux1 hz0 hM hneg
+      have hnat : z ^ N2 = (z ^ N1)⁻¹ := by simpa [zpow_natCast, zpow_neg] using hpow
+      have hinv : z ^ (1 - (N2 : ℤ)) = z * z ^ N1 := by
+        rw [zpow_sub₀ hz0, zpow_one, hpow, zpow_neg, zpow_natCast, div_inv_eq_mul]
+      have hinv1 : z ^ (1 - (N1 : ℤ)) = z / z ^ N1 := by
+        rw [zpow_sub₀ hz0, zpow_one, zpow_natCast]
+      rw [hinv, hinv1, hnat]
+      have hzN1 : z ^ N1 ≠ 0 := pow_ne_zero N1 hz0
+      have hzsub : z - 1 ≠ 0 := sub_ne_zero.mpr hz1
+      field_simp [hzN1, hzsub]
+      ring
+  rcases hz with hzm | hzp
+  · have hM : z ^ (q - 1) = 1 := by
+      have h2m : q - 1 = 2 * ((q - 1) / 2) := by obtain ⟨t, rfl⟩ := hq_odd; omega
+      rw [h2m, mul_comm, pow_mul, hzm]; norm_num
+    apply hstep (q - 1) hM
+    have hq1 : 1 ≤ q := by omega
+    simpa [Nat.cast_sub hq1] using h1
+  · have hM : z ^ (q + 1) = 1 := by
+      have h2p : q + 1 = 2 * ((q + 1) / 2) := by obtain ⟨t, rfl⟩ := hq_odd; omega
+      rw [h2p, mul_comm, pow_mul, hzp]; norm_num
+    apply hstep (q + 1) hM
+    simpa [Nat.cast_add] using h2
+end
+
+-- forge:entry x2612_10608_lem4_2 kind=proved origin=paper
+section
+/- Lemma 4.2 -/
+theorem x2612_10608_lem4_2 {F : Type} [Field F] (z w lam mu d : F) (hz : z ≠ 1) (hw : w ≠ 1)
+    (hlam0 : lam ≠ 0) (hlam1 : lam ≠ 1) (hmu0 : mu ≠ 0) (hmu1 : mu ≠ 1)
+    (heq : (z - lam) ^ 2 / (lam * (z - 1) ^ 2) = (w - mu) ^ 2 / (mu * (w - 1) ^ 2))
+    (hd : d ^ 2 = mu / lam) :
+    ∃ d' : F, (d' = d ∨ d' = -d) ∧ (w - mu) / (w - 1) = d' * ((z - lam) / (z - 1)) ∧
+      (1 - d') * z + lam * d' - 1 ≠ 0 ∧ w = x2612_10608_T lam d' z := by
+  have hz1 : z - 1 ≠ 0 := sub_ne_zero.mpr hz
+  have hw1 : w - 1 ≠ 0 := sub_ne_zero.mpr hw
+  have hd0 : d ≠ 0 := by
+    intro h0; rw [h0, zero_pow (by norm_num : 2 ≠ 0)] at hd
+    exact div_ne_zero hmu0 hlam0 hd.symm
+  have hmu : mu = lam * d ^ 2 := by
+    rw [hd]; field_simp [hlam0]
+  have hsq : ((w - mu) / (w - 1)) ^ 2 = (d * ((z - lam) / (z - 1))) ^ 2 := by
+    have hmul : (z - lam) ^ 2 * (mu * (w - 1) ^ 2) = (w - mu) ^ 2 * (lam * (z - 1) ^ 2) := by
+      field_simp [hlam0, hmu0, hz1, hw1] at heq
+      linear_combination heq
+    rw [hmu] at hmul ⊢
+    field_simp [hz1, hw1]
+    have : lam * ((w - lam * d ^ 2) ^ 2 * (z - 1) ^ 2 - d ^ 2 * (z - lam) ^ 2 * (w - 1) ^ 2) = 0 := by
+      linear_combination -hmul
+    have h0 := (mul_eq_zero.mp this).resolve_left hlam0
+    linear_combination h0
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with hpos | hneg
+  · have hcross : (w - mu) * (z - 1) = d * (z - lam) * (w - 1) := by
+      field_simp [hz1, hw1] at hpos
+      linear_combination hpos
+    have hden : (1 - d) * z + lam * d - 1 ≠ 0 := by
+      intro hden0
+      have h0 : (mu - 1) * (z - 1) = 0 := by linear_combination -hcross + w * hden0 - hden0
+      rcases mul_eq_zero.mp h0 with hm | hz0
+      · exact hmu1 (sub_eq_zero.mp hm)
+      · exact hz1 hz0
+    refine ⟨d, Or.inl rfl, hpos, hden, ?_⟩
+    unfold x2612_10608_T
+    rw [eq_div_iff hden, hmu] at *
+    linear_combination hcross
+  · have hcross : (w - mu) * (z - 1) = (-d) * (z - lam) * (w - 1) := by
+      field_simp [hz1, hw1] at hneg
+      linear_combination hneg
+    have hden : (1 - -d) * z + lam * -d - 1 ≠ 0 := by
+      intro hden0
+      have h0 : (mu - 1) * (z - 1) = 0 := by linear_combination -hcross + w * hden0 - hden0
+      rcases mul_eq_zero.mp h0 with hm | hz0
+      · exact hmu1 (sub_eq_zero.mp hm)
+      · exact hz1 hz0
+    refine ⟨-d, Or.inr rfl, by simpa using hneg, hden, ?_⟩
+    unfold x2612_10608_T
+    rw [eq_div_iff hden, hmu] at *
+    linear_combination hcross
+end
+
+-- forge:entry x2612_10608_lem3_1 kind=proved origin=paper
+section
+/- Lemma 3.1 -/
+theorem x2612_10608_lem3_1 {K : Type} [Field K] (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r)
+    (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)])
+    (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 - 1) / 2) = -1) :
+    (z ^ (r ^ 2 + r + 1)) ^ ((r - 1) / 2) = -1 ∧
+      x2612_10608_P N z = (z - z ^ (r ^ 2 + r + 1)) ^ 2 / (z ^ (r ^ 2 + r + 1) * (z - 1) ^ 2) := by
+  have hr3 : 27 ≤ r ^ 3 := Nat.pow_le_pow_left hr 3
+  have hz0 : z ≠ 0 := by
+    intro h0; subst h0
+    have hpos : (r ^ 3 - 1) / 2 ≠ 0 := by omega
+    rw [zero_pow hpos] at hz
+    exact zero_ne_one (by linear_combination -hz)
+  constructor
+  · rw [← pow_mul]
+    have hexp : (r ^ 2 + r + 1) * ((r - 1) / 2) = (r ^ 3 - 1) / 2 := by
+      obtain ⟨t, rfl⟩ := hr_odd
+      have h1 : (2 * t + 1 - 1) / 2 = t := by omega
+      have h2 : ((2 * t + 1) ^ 3 - 1) / 2 = (4 * t ^ 2 + 6 * t + 3) * t := by
+        have : (2 * t + 1) ^ 3 - 1 = 2 * ((4 * t ^ 2 + 6 * t + 3) * t) := by
+          zify [Nat.one_le_pow 3 (2 * t + 1) (by omega)]
+          ring
+        omega
+      rw [h1, h2]
+      ring
+    rw [hexp, hz]
+  · have hM : z ^ (r ^ 3 - 1) = 1 := by
+      have h2m : r ^ 3 - 1 = 2 * ((r ^ 3 - 1) / 2) := by
+        obtain ⟨t, rfl⟩ := hr_odd
+        have : (2 * t + 1) ^ 3 - 1 = 2 * ((4 * t ^ 2 + 6 * t + 3) * t) := by
+          zify [Nat.one_le_pow 3 (2 * t + 1) (by omega)]
+          ring
+        omega
+      rw [h2m, mul_comm, pow_mul, hz]; norm_num
+    have h1 : 1 ≤ r ^ 3 := by omega
+    have hmod' : (N : ℤ) ≡ ((r ^ 2 + r : ℕ) : ℤ) [ZMOD ((r ^ 3 - 1 : ℕ) : ℤ)] := by
+      simpa [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_add] using hNmod
+    have hpow : z ^ (N : ℤ) = z ^ ((r ^ 2 + r : ℕ) : ℤ) :=
+      Mathlib2.x2612_10608_lem2_5_aux1 hz0 hM hmod'
+    have hnat : z ^ N = z ^ (r ^ 2 + r) := by
+      simpa only [zpow_natCast] using hpow
+    unfold x2612_10608_P
+    rw [zpow_sub₀ hz0, zpow_one, hpow, zpow_natCast, hnat]
+    have hlam : z ^ (r ^ 2 + r + 1) = z ^ (r ^ 2 + r) * z := by rw [pow_succ]
+    rw [hlam]
+    have hzr : z ^ (r ^ 2 + r) ≠ 0 := pow_ne_zero _ hz0
+    have hzsub : z - 1 ≠ 0 := sub_ne_zero.mpr hz1
+    field_simp [hz0, hzr, hzsub]
+    ring
+end
+
 end Mathlib2

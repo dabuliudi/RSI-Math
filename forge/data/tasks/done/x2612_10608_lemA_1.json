@@ -1,0 +1,19 @@
+{
+  "name": "x2612_10608_lemA_1",
+  "statement": "{K : Type} [Field K] (lam d X Y : K) (hX0 : X ≠ 0) (hY0 : Y ≠ 0) (h1 : (1 - d) * X + (lam * d - 1) ≠ 0) (h2 : (1 - d) * Y + (lam * d - 1) ≠ 0) (h3 : (1 - d) * lam + (lam * d - 1) * X * Y ≠ 0) : x2612_10608_T lam d X * x2612_10608_T lam d Y * x2612_10608_T lam d (lam / (X * Y)) - lam * d ^ 2 = -(d ^ 2 * lam * (d - 1) * (d * lam - 1) * (d ^ 2 * lam - 1) * (X - 1) * (Y - 1) * (X * Y - lam)) / (((1 - d) * X + (lam * d - 1)) * ((1 - d) * Y + (lam * d - 1)) * ((1 - d) * lam + (lam * d - 1) * X * Y))",
+  "closed": "∀ {K : Type} [Field K] (lam d X Y : K) (hX0 : X ≠ 0) (hY0 : Y ≠ 0) (h1 : (1 - d) * X + (lam * d - 1) ≠ 0) (h2 : (1 - d) * Y + (lam * d - 1) ≠ 0) (h3 : (1 - d) * lam + (lam * d - 1) * X * Y ≠ 0), x2612_10608_T lam d X * x2612_10608_T lam d Y * x2612_10608_T lam d (lam / (X * Y)) - lam * d ^ 2 = -(d ^ 2 * lam * (d - 1) * (d * lam - 1) * (d ^ 2 * lam - 1) * (X - 1) * (Y - 1) * (X * Y - lam)) / (((1 - d) * X + (lam * d - 1)) * ((1 - d) * Y + (lam * d - 1)) * ((1 - d) * lam + (lam * d - 1) * X * Y))",
+  "informal": "Lemma A.1",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "Let $Z=\\frac{\\lambda}{XY}.$ Then $T_{\\lambda,d}(X)T_{\\lambda,d}(Y)T_{\\lambda,d}(Z)-\\lambda d^{2}$ has numerator $-d^{2}\\lambda(d-1)(d\\lambda-1)(d^{2}\\lambda-1)(X-1)(Y-1)(XY-\\lambda)$ over the common denominator $(BX+A)(BY+A)(B\\lambda+AXY).$",
+  "proposed_by": "antigravity-a",
+  "hash": "2266455210",
+  "type": "∀ {K : Type} [inst : Field K] (lam d X Y : K), X ≠ 0 → Y ≠ 0 → (1 - d) * X + (lam * d - 1) ≠ 0 → (1 - d) * Y + (lam * d - 1) ≠ 0 → (1 - d) * lam + (lam * d - 1) * X * Y ≠ 0 → Mathlib2.x2612_10608_T lam d X * Mathlib2.x2612_10608_T lam d Y * Mathlib2.x2612_10608_T lam d (lam / (X * Y)) - lam * d ^ 2 = -(d ^ 2 * lam * (d - 1) * (d * lam - 1) * (d ^ 2 * lam - 1) * (X - 1) * (Y - 1) * (X * Y - lam)) / (((1 - d) * X + (lam * d - 1)) * ((1 - d) * Y + (lam * d - 1)) * ((1 - d) * lam + (lam * d - 1) * X * Y))",
+  "attempts": [],
+  "created_at": "2026-12-09T03:11:19-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T03:11:33-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T03:37:21-0600"
+}

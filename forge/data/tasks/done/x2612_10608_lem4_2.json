@@ -1,0 +1,19 @@
+{
+  "name": "x2612_10608_lem4_2",
+  "statement": "{F : Type} [Field F] (z w lam mu d : F) (hz : z ≠ 1) (hw : w ≠ 1) (hlam0 : lam ≠ 0) (hlam1 : lam ≠ 1) (hmu0 : mu ≠ 0) (hmu1 : mu ≠ 1) (heq : (z - lam) ^ 2 / (lam * (z - 1) ^ 2) = (w - mu) ^ 2 / (mu * (w - 1) ^ 2)) (hd : d ^ 2 = mu / lam) : ∃ d' : F, (d' = d ∨ d' = -d) ∧ (w - mu) / (w - 1) = d' * ((z - lam) / (z - 1)) ∧ (1 - d') * z + lam * d' - 1 ≠ 0 ∧ w = x2612_10608_T lam d' z",
+  "closed": "∀ {F : Type} [Field F] (z w lam mu d : F) (hz : z ≠ 1) (hw : w ≠ 1) (hlam0 : lam ≠ 0) (hlam1 : lam ≠ 1) (hmu0 : mu ≠ 0) (hmu1 : mu ≠ 1) (heq : (z - lam) ^ 2 / (lam * (z - 1) ^ 2) = (w - mu) ^ 2 / (mu * (w - 1) ^ 2)) (hd : d ^ 2 = mu / lam), ∃ d' : F, (d' = d ∨ d' = -d) ∧ (w - mu) / (w - 1) = d' * ((z - lam) / (z - 1)) ∧ (1 - d') * z + lam * d' - 1 ≠ 0 ∧ w = x2612_10608_T lam d' z",
+  "informal": "Lemma 4.2",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "Let $F$ be a finite field of odd characteristic. Let $z,w\\in F\\setminus\\{1\\}$ and $\\lambda,\\mu\\in F\\setminus\\{0,1\\}$ . Suppose that $\\frac{(z-\\lambda)^{2}}{\\lambda(z-1)^{2}}=\\frac{(w-\\mu)^{2}}{\\mu(w-1)^{2}}.$ If $d\\in F$ satisfies $d^{2}=\\mu/\\lambda$ , then, after replacing $d$ by $-d$ if necessary, one has $\\frac{w-\\mu}{w-1}=d\\frac{z-\\lambda}{z-1}.$ Moreover, the denominator in the resulting linear fractional expression is nonzero, and $w=T_{\\lambda,d}(z).$",
+  "proposed_by": "antigravity-a",
+  "hash": "954622370",
+  "type": "∀ {F : Type} [inst : Field F] (z w lam mu d : F), z ≠ 1 → w ≠ 1 → lam ≠ 0 → lam ≠ 1 → mu ≠ 0 → mu ≠ 1 → (z - lam) ^ 2 / (lam * (z - 1) ^ 2) = (w - mu) ^ 2 / (mu * (w - 1) ^ 2) → d ^ 2 = mu / lam → ∃ d', (d' = d ∨ d' = -d) ∧ (w - mu) / (w - 1) = d' * ((z - lam) / (z - 1)) ∧ (1 - d') * z + lam * d' - 1 ≠ 0 ∧ w = Mathlib2.x2612_10608_T lam d' z",
+  "attempts": [],
+  "created_at": "2026-12-09T03:06:31-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T03:12:31-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T03:22:43-0600"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "x2612_11282_sigma",
+  "statement": "def x2612_11282_sigma (h : ℕ) (A : Set ℕ) : Set ℕ :=\n  {n : ℕ | ∃ i : ℕ, 1 ≤ i ∧ i ≤ h ∧ n ∈ x2612_11282_hsum i A}",
+  "informal": "At-most-h sumset Sigma_{<=h}(A) = union_{i=1}^h iA",
+  "origin": "definition",
+  "source": "https://arxiv.org/abs/2612.11282",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-09T03:48:32-0600",
+  "status": "defined",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T03:49:31-0600",
+  "type": "ℕ → Set ℕ → Set ℕ"
+}

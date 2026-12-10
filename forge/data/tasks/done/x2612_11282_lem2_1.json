@@ -1,0 +1,19 @@
+{
+  "name": "x2612_11282_lem2_1",
+  "statement": "(A D : Set ℕ) (hA : ∀ a ∈ A, 0 < a) (hD : D ⊆ A) (n j : ℕ) (hn : 0 < n) (hj : 0 < j) : n ∈ x2612_11282_sigma j (A \\ D) ↔ n + j ∈ x2612_11282_hsum j (({1} ∪ ((· + 1) '' A)) \\ ((· + 1) '' D))",
+  "closed": "∀ (A D : Set ℕ) (hA : ∀ a ∈ A, 0 < a) (hD : D ⊆ A) (n j : ℕ) (hn : 0 < n) (hj : 0 < j), n ∈ x2612_11282_sigma j (A \\ D) ↔ n + j ∈ x2612_11282_hsum j (({1} ∪ ((· + 1) '' A)) \\ ((· + 1) '' D))",
+  "informal": "Lemma 2.1",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.11282",
+  "original": "Let $A\\subseteq\\mathbb{N}$ and put $S_{A}=\\{1\\}\\cup\\{a+1:a\\in A\\}$ . If $D\\subseteq A$ , write $D+1=\\{d+1:d\\in D\\}$ . For $n,j\\in\\mathbb{N}$ , $n\\in\\Sigma_{\\leq j}(A\\setminus D)\\quad\\Longleftrightarrow\\quad n+j\\in j\\bigl(S_{A}\\setminus(D+1)\\bigr).$",
+  "proposed_by": "antigravity-a",
+  "hash": "2098658155",
+  "type": "∀ (A D : Set ℕ), (∀ a ∈ A, 0 < a) → D ⊆ A → ∀ (n j : ℕ), 0 < n → 0 < j → (n ∈ Mathlib2.x2612_11282_sigma j (A \\ D) ↔ n + j ∈ Mathlib2.x2612_11282_hsum j (({1} ∪ (fun x => x + 1) '' A) \\ (fun x => x + 1) '' D))",
+  "attempts": [],
+  "created_at": "2026-12-09T04:02:17-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T04:13:59-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T04:21:31-0600"
+}

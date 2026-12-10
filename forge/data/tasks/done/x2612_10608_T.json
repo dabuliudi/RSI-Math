@@ -1,0 +1,16 @@
+{
+  "name": "x2612_10608_T",
+  "statement": "noncomputable def x2612_10608_T {K : Type*} [Field K] (lam d X : K) : K :=\n  (d * (lam * d - 1) * X + lam * d * (1 - d)) / ((1 - d) * X + lam * d - 1)",
+  "informal": "Linear fractional transformation T_{lambda,d}(X)",
+  "origin": "definition",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-09T02:25:51-0600",
+  "status": "defined",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T02:26:54-0600",
+  "type": "{K : Type u_1} → [Field K] → K → K → K → K"
+}

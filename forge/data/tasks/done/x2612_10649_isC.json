@@ -1,0 +1,16 @@
+{
+  "name": "x2612_10649_isC",
+  "statement": "def x2612_10649_isC (k m n : ℕ) (beta gamma : Multiset ℕ) : Prop :=\n  beta.sum + gamma.sum = n ∧\n  (∀ x ∈ beta, 0 < x) ∧ (∀ x ∈ gamma, 0 < x) ∧\n  (∃ s : ℕ, Odd s ∧ m ≤ beta.count s ∧\n    (∀ x ∈ beta, s ≤ x) ∧ (∀ x ∈ gamma, s ≤ x) ∧\n    (∀ x ∈ beta, Even x → s + 2 * k - 1 ≤ x)) ∧\n  (∀ x : ℕ, Even x → beta.count x ≤ 1 ∧ gamma.count x ≤ 1)",
+  "informal": "Two-color partition predicate C(k, m, n)",
+  "origin": "definition",
+  "source": "https://arxiv.org/abs/2612.10649",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-09T04:28:33-0600",
+  "status": "defined",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T04:29:31-0600",
+  "type": "ℕ → ℕ → ℕ → Multiset ℕ → Multiset ℕ → Prop"
+}

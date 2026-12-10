@@ -1,0 +1,19 @@
+{
+  "name": "x2612_10608_lem4_3",
+  "statement": "(p e N : ℕ) (hp : Nat.Prime p) (hp_odd : p ≠ 2) (he : 1 ≤ e) {F : Type} [Field F] [Fintype F] (hcard : Fintype.card F = (p ^ e) ^ 3) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((p ^ e : ℤ) ^ 2 + (p ^ e : ℤ)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)]) (z w : F) (hz : z ^ (((p ^ e) ^ 3 - 1) / 2) = -1) (hw : w ^ (((p ^ e) ^ 3 - 1) / 2) = -1) (hP : x2612_10608_P N z = x2612_10608_P N w) : w = z ∨ w = z⁻¹",
+  "closed": "∀ (p e N : ℕ) (hp : Nat.Prime p) (hp_odd : p ≠ 2) (he : 1 ≤ e) {F : Type} [Field F] [Fintype F] (hcard : Fintype.card F = (p ^ e) ^ 3) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((p ^ e : ℤ) ^ 2 + (p ^ e : ℤ)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)]) (z w : F) (hz : z ^ (((p ^ e) ^ 3 - 1) / 2) = -1) (hw : w ^ (((p ^ e) ^ 3 - 1) / 2) = -1) (hP : x2612_10608_P N z = x2612_10608_P N w), w = z ∨ w = z⁻¹",
+  "informal": "Lemma 4.3",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "If $z,w\\in C_{-}$ and $P_{N}(z)=P_{N}(w)$ , then $w=z\\qquad\\text{or}\\qquad w=z^{-1}.$",
+  "proposed_by": "antigravity-a",
+  "hash": "11243984",
+  "type": "∀ (p e N : ℕ), Nat.Prime p → p ≠ 2 → 1 ≤ e → ∀ {F : Type} [inst : Field F] [inst_1 : Fintype F], Fintype.card F = (p ^ e) ^ 3 → 0 < N ∧ Even N → ↑N ≡ (↑p ^ e) ^ 2 + ↑p ^ e [ZMOD (↑p ^ e) ^ 3 - 1] → ∀ (z w : F), z ^ (((p ^ e) ^ 3 - 1) / 2) = -1 → w ^ (((p ^ e) ^ 3 - 1) / 2) = -1 → Mathlib2.x2612_10608_P N z = Mathlib2.x2612_10608_P N w → w = z ∨ w = z⁻¹",
+  "attempts": [],
+  "created_at": "2026-12-09T03:09:03-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T03:27:27-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T03:46:14-0600"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "x2612_10608_lem3_1",
+  "statement": "{K : Type} [Field K] (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 - 1) / 2) = -1) : (z ^ (r ^ 2 + r + 1)) ^ ((r - 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 + r + 1)) ^ 2 / (z ^ (r ^ 2 + r + 1) * (z - 1) ^ 2)",
+  "closed": "∀ {K : Type} [Field K] (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hNmod : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 - 1) / 2) = -1), (z ^ (r ^ 2 + r + 1)) ^ ((r - 1) / 2) = -1 ∧ x2612_10608_P N z = (z - z ^ (r ^ 2 + r + 1)) ^ 2 / (z ^ (r ^ 2 + r + 1) * (z - 1) ^ 2)",
+  "informal": "Lemma 3.1",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "For $z\\in C_{-}$ , define $\\lambda_{-}(z)=z^{r^{2}+r+1}=\\operatorname{N}_{\\mathbb{F}_{q}/\\mathbb{F}_{r}}(z).$ Then $\\lambda_{-}(z)$ is a nonsquare in $\\mathbb{F}_{r}^{*}$ , and $P_{N}(z)=\\frac{(z-\\lambda_{-}(z))^{2}}{\\lambda_{-}(z)(z-1)^{2}}.$",
+  "proposed_by": "antigravity-a",
+  "hash": "1864539134",
+  "type": "∀ {K : Type} [inst : Field K] (r N : ℕ), 3 ≤ r → Odd r → 0 < N ∧ Even N → ↑N ≡ ↑r ^ 2 + ↑r [ZMOD ↑r ^ 3 - 1] → ∀ (z : K), z ≠ 1 → z ^ ((r ^ 3 - 1) / 2) = -1 → (z ^ (r ^ 2 + r + 1)) ^ ((r - 1) / 2) = -1 ∧ Mathlib2.x2612_10608_P N z = (z - z ^ (r ^ 2 + r + 1)) ^ 2 / (z ^ (r ^ 2 + r + 1) * (z - 1) ^ 2)",
+  "attempts": [],
+  "created_at": "2026-12-09T02:59:53-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T03:14:58-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T03:24:13-0600"
+}

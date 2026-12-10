@@ -1,0 +1,19 @@
+{
+  "name": "x2612_11282_lem2_2_props",
+  "statement": "(S : Set ℕ) (D : Finset ℕ) (hD : (D : Set ℕ) ⊆ S) (hDcard : D.card = 3) (hsep : ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → Disjoint (x2612_11282_NS S a) (x2612_11282_NS S a')) : (∀ x ∈ S, ∀ a₁ ∈ D, ∀ a₂ ∈ D, (∃ b₁ c₁ : ℕ, b₁ ∈ S ∧ c₁ ∈ S ∧ a₁ + x = b₁ + c₁ ∧ a₁ ≠ b₁ ∧ a₁ ≠ c₁) → (∃ b₂ c₂ : ℕ, b₂ ∈ S ∧ c₂ ∈ S ∧ a₂ + x = b₂ + c₂ ∧ a₂ ≠ b₂ ∧ a₂ ≠ c₂) → a₁ = a₂) ∧ (∀ t : ℤ, ¬ ∃ a₁ ∈ D, ∃ a₂ ∈ D, ∃ a₃ ∈ D, a₁ ≠ a₂ ∧ a₁ ≠ a₃ ∧ a₂ ≠ a₃ ∧ (∃ x₁ ∈ S, (x₁ : ℤ) = t - a₁) ∧ (∃ x₂ ∈ S, (x₂ : ℤ) = t - a₂) ∧ (∃ x₃ ∈ S, (x₃ : ℤ) = t - a₃))",
+  "closed": "∀ (S : Set ℕ) (D : Finset ℕ) (hD : (D : Set ℕ) ⊆ S) (hDcard : D.card = 3) (hsep : ∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → Disjoint (x2612_11282_NS S a) (x2612_11282_NS S a')), (∀ x ∈ S, ∀ a₁ ∈ D, ∀ a₂ ∈ D, (∃ b₁ c₁ : ℕ, b₁ ∈ S ∧ c₁ ∈ S ∧ a₁ + x = b₁ + c₁ ∧ a₁ ≠ b₁ ∧ a₁ ≠ c₁) → (∃ b₂ c₂ : ℕ, b₂ ∈ S ∧ c₂ ∈ S ∧ a₂ + x = b₂ + c₂ ∧ a₂ ≠ b₂ ∧ a₂ ≠ c₂) → a₁ = a₂) ∧ (∀ t : ℤ, ¬ ∃ a₁ ∈ D, ∃ a₂ ∈ D, ∃ a₃ ∈ D, a₁ ≠ a₂ ∧ a₁ ≠ a₃ ∧ a₂ ≠ a₃ ∧ (∃ x₁ ∈ S, (x₁ : ℤ) = t - a₁) ∧ (∃ x₂ ∈ S, (x₂ : ℤ) = t - a₂) ∧ (∃ x₃ ∈ S, (x₃ : ℤ) = t - a₃))",
+  "informal": "Lemma 2.2 (i) & (ii)",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.11282",
+  "original": "Regardless of this finiteness assumption, every separated three-element set $D$ in $S$ has the following properties. (i) For each $x\\in S$ , there is at most one $a\\in D$ such that $a+x$ has more than one representation as a sum of two elements of $S$ , apart from the order of the summands. (ii) For each integer $t$ , there are at most two $a\\in D$ such that $t-a\\in S$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "3199740146",
+  "type": "∀ (S : Set ℕ) (D : Finset ℕ), ↑D ⊆ S → D.card = 3 → (∀ a ∈ D, ∀ a' ∈ D, a ≠ a' → Disjoint (Mathlib2.x2612_11282_NS S a) (Mathlib2.x2612_11282_NS S a')) → (∀ x ∈ S, ∀ a₁ ∈ D, ∀ a₂ ∈ D, (∃ b₁ c₁, b₁ ∈ S ∧ c₁ ∈ S ∧ a₁ + x = b₁ + c₁ ∧ a₁ ≠ b₁ ∧ a₁ ≠ c₁) → (∃ b₂ c₂, b₂ ∈ S ∧ c₂ ∈ S ∧ a₂ + x = b₂ + c₂ ∧ a₂ ≠ b₂ ∧ a₂ ≠ c₂) → a₁ = a₂) ∧ ∀ (t : ℤ), ¬∃ a₁ ∈ D, ∃ a₂ ∈ D, ∃ a₃ ∈ D, a₁ ≠ a₂ ∧ a₁ ≠ a₃ ∧ a₂ ≠ a₃ ∧ (∃ x₁ ∈ S, ↑x₁ = t - ↑a₁) ∧ (∃ x₂ ∈ S, ↑x₂ = t - ↑a₂) ∧ ∃ x₃ ∈ S, ↑x₃ = t - ↑a₃",
+  "attempts": [],
+  "created_at": "2026-12-09T04:06:38-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T04:15:53-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T04:17:21-0600"
+}

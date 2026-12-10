@@ -1,0 +1,19 @@
+{
+  "name": "x2612_10608_lem3_3",
+  "statement": "{K : Type} [Field K] (hchar : ringChar K ≠ 2) (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hN1 : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)]) (hN2 : (N : ℤ) ≡ ((r : ℤ) ^ 2 - (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 + 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 - 1) / 2) = -1 ∨ z ^ ((r ^ 3 + 1) / 2) = -1) : x2612_10608_P N z = 0 ↔ z = -1",
+  "closed": "∀ {K : Type} [Field K] (hchar : ringChar K ≠ 2) (r N : ℕ) (hr : 3 ≤ r) (hr_odd : Odd r) (hN : 0 < N ∧ Even N) (hN1 : (N : ℤ) ≡ ((r : ℤ) ^ 2 + (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 - 1)]) (hN2 : (N : ℤ) ≡ ((r : ℤ) ^ 2 - (r : ℤ)) [ZMOD ((r : ℤ) ^ 3 + 1)]) (z : K) (hz1 : z ≠ 1) (hz : z ^ ((r ^ 3 - 1) / 2) = -1 ∨ z ^ ((r ^ 3 + 1) / 2) = -1), x2612_10608_P N z = 0 ↔ z = -1",
+  "informal": "Lemma 3.3",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "For any $z\\in C_{-}\\cup C_{+}$ , $P_{N}(z)=0\\quad{\\rm if~and~only~if}\\quad z=-1.$",
+  "proposed_by": "antigravity-a",
+  "hash": "798864319",
+  "type": "∀ {K : Type} [inst : Field K], ringChar K ≠ 2 → ∀ (r N : ℕ), 3 ≤ r → Odd r → 0 < N ∧ Even N → ↑N ≡ ↑r ^ 2 + ↑r [ZMOD ↑r ^ 3 - 1] → ↑N ≡ ↑r ^ 2 - ↑r [ZMOD ↑r ^ 3 + 1] → ∀ (z : K), z ≠ 1 → z ^ ((r ^ 3 - 1) / 2) = -1 ∨ z ^ ((r ^ 3 + 1) / 2) = -1 → (Mathlib2.x2612_10608_P N z = 0 ↔ z = -1)",
+  "attempts": [],
+  "created_at": "2026-12-09T03:04:29-0600",
+  "status": "proved",
+  "claimed_by": "antigravity-a",
+  "claimed_at": "2026-12-09T03:16:53-0600",
+  "closed_by": "antigravity-a",
+  "finished_at": "2026-12-09T03:30:22-0600"
+}

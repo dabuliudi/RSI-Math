@@ -1,0 +1,15 @@
+{
+  "name": "x2612_11282_thm1_1",
+  "statement": "(k : ℕ) (hk : 3 ≤ k) : ∃ A : Set ℕ, (∀ a ∈ A, 0 < a) ∧ x2612_11282_sigma k A = {n : ℕ | 0 < n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k - 1) A).Infinite ∧ ∀ B : Set ℕ, B ⊆ A → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k + 1) (A \\ (D : Set ℕ))).Infinite",
+  "closed": "∀ (k : ℕ) (hk : 3 ≤ k), ∃ A : Set ℕ, (∀ a ∈ A, 0 < a) ∧ x2612_11282_sigma k A = {n : ℕ | 0 < n} ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k - 1) A).Infinite ∧ ∀ B : Set ℕ, B ⊆ A → B.Infinite → ∃ D : Finset ℕ, (D : Set ℕ) ⊆ B ∧ D.card = 3 ∧ ({n : ℕ | 0 < n} \\ x2612_11282_sigma (k + 1) (A \\ (D : Set ℕ))).Infinite",
+  "informal": "Theorem 1.1",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.11282",
+  "original": "For every integer $k\\geq 3$ there exists a set $A_{k}\\subseteq\\mathbb{N}$ such that $\\Sigma_{\\leq k}(A_{k})=\\mathbb{N},\\qquad\\bigl|\\mathbb{N}\\setminus\\Sigma_{\\leq k-1}(A_{k})\\bigr|=\\infty.$ For every infinite $B\\subseteq A_{k}$ there is a set $D\\subseteq B$ with $|D|=3$ such that $\\bigl|\\mathbb{N}\\setminus\\Sigma_{\\leq k+1}(A_{k}\\setminus D)\\bigr|=\\infty.$",
+  "proposed_by": "antigravity-a",
+  "hash": "1988704743",
+  "type": "∀ (k : ℕ), 3 ≤ k → ∃ A, (∀ a ∈ A, 0 < a) ∧ Mathlib2.x2612_11282_sigma k A = {n | 0 < n} ∧ ({n | 0 < n} \\ Mathlib2.x2612_11282_sigma (k - 1) A).Infinite ∧ ∀ B ⊆ A, B.Infinite → ∃ D, ↑D ⊆ B ∧ D.card = 3 ∧ ({n | 0 < n} \\ Mathlib2.x2612_11282_sigma (k + 1) (A \\ ↑D)).Infinite",
+  "attempts": [],
+  "created_at": "2026-12-09T04:00:23-0600",
+  "status": "open"
+}

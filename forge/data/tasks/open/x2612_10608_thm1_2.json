@@ -1,0 +1,15 @@
+{
+  "name": "x2612_10608_thm1_2",
+  "statement": "(p e k : ℕ) (hp : Nat.Prime p) (hp_odd : p ≠ 2) (he : 1 ≤ e) {F : Type} [Field F] [Fintype F] (hcard : Fintype.card F = (p ^ e) ^ 3) (a : F) (ha0 : a ≠ 0) (ha_nsq : ¬ IsSquare a) (h1 : ((k + 1 : ℤ) ≡ ((p ^ e : ℤ) * ((p ^ e : ℤ) + 1)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)]) ∨ ((k + 1 : ℤ) ≡ -((p ^ e : ℤ) * ((p ^ e : ℤ) + 1)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)])) (h2 : ((k + 1 : ℤ) ≡ ((p ^ e : ℤ) * ((p ^ e : ℤ) - 1)) [ZMOD (((p ^ e : ℤ) ^ 3) + 1)]) ∨ ((k + 1 : ℤ) ≡ -((p ^ e : ℤ) * ((p ^ e : ℤ) - 1)) [ZMOD (((p ^ e : ℤ) ^ 3) + 1)])) : Function.Bijective (fun x : F => (x2612_10608_dickson2 k a).eval x)",
+  "closed": "∀ (p e k : ℕ) (hp : Nat.Prime p) (hp_odd : p ≠ 2) (he : 1 ≤ e) {F : Type} [Field F] [Fintype F] (hcard : Fintype.card F = (p ^ e) ^ 3) (a : F) (ha0 : a ≠ 0) (ha_nsq : ¬ IsSquare a) (h1 : ((k + 1 : ℤ) ≡ ((p ^ e : ℤ) * ((p ^ e : ℤ) + 1)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)]) ∨ ((k + 1 : ℤ) ≡ -((p ^ e : ℤ) * ((p ^ e : ℤ) + 1)) [ZMOD (((p ^ e : ℤ) ^ 3) - 1)])) (h2 : ((k + 1 : ℤ) ≡ ((p ^ e : ℤ) * ((p ^ e : ℤ) - 1)) [ZMOD (((p ^ e : ℤ) ^ 3) + 1)]) ∨ ((k + 1 : ℤ) ≡ -((p ^ e : ℤ) * ((p ^ e : ℤ) - 1)) [ZMOD (((p ^ e : ℤ) ^ 3) + 1)])), Function.Bijective (fun x : F => (x2612_10608_dickson2 k a).eval x)",
+  "informal": "Theorem 1.2",
+  "origin": "paper",
+  "source": "https://arxiv.org/abs/2612.10608",
+  "original": "Let $p$ be an odd prime, let $e\\geq 1$ , put $r=p^{e}$ , and let $q=p^{3e}=r^{3}$ . Let $k\\geq 0$ be an integer, and let $a\\in\\mathbb{F}_{q}^{*}$ be a nonsquare. If $k+1\\equiv\\pm r(r+1)\\pmod{q-1},\\qquad k+1\\equiv\\pm r(r-1)\\pmod{q+1},$ where the two signs are chosen independently, then $E_{k}(X,a)$ is a permutation polynomial over $\\mathbb{F}_{q}$ .",
+  "proposed_by": "antigravity-a",
+  "hash": "623424418",
+  "type": "∀ (p e k : ℕ), Nat.Prime p → p ≠ 2 → 1 ≤ e → ∀ {F : Type} [inst : Field F] [inst_1 : Fintype F], Fintype.card F = (p ^ e) ^ 3 → ∀ (a : F), a ≠ 0 → ¬IsSquare a → ↑k + 1 ≡ ↑p ^ e * (↑p ^ e + 1) [ZMOD (↑p ^ e) ^ 3 - 1] ∨ ↑k + 1 ≡ -(↑p ^ e * (↑p ^ e + 1)) [ZMOD (↑p ^ e) ^ 3 - 1] → ↑k + 1 ≡ ↑p ^ e * (↑p ^ e - 1) [ZMOD (↑p ^ e) ^ 3 + 1] ∨ ↑k + 1 ≡ -(↑p ^ e * (↑p ^ e - 1)) [ZMOD (↑p ^ e) ^ 3 + 1] → Function.Bijective fun x => Polynomial.eval x (Mathlib2.x2612_10608_dickson2 k a)",
+  "attempts": [],
+  "created_at": "2026-12-09T02:53:18-0600",
+  "status": "open"
+}
