@@ -128,8 +128,8 @@ def main(argv=None):
     p = sub.add_parser('check-statement', help='只做类型检查：命题（`<绑定> : <结论>`）能否通过'); p.add_argument('statement')
     p = sub.add_parser('equiv-check', help='论文体检：校验两版命题的等价证明或反例'); p.add_argument('name'); p.add_argument('file', type=Path)
     p = sub.add_parser('audit-papers', help='批量论文体检：两个 agent 独立形式化，内核判定两版是否等价，一致的进队列')
-    p.add_argument('papers', help='arXiv 编号，逗号分隔；或一个每行一个编号的文件；或 desk（从论文审计台领没人审过的，按知名度）')
-    p.add_argument('--limit', type=int, default=3, help='desk 模式：这次最多体检几篇（含已领着的；每人同时最多领 3 篇）')
+    p.add_argument('papers', help='arXiv 编号，逗号分隔；或一个每行一个编号的文件')
+    p.add_argument('--force', action='store_true', help='本地已有 forge/data/papers/<编号>.json 的也体检（重跑或续跑）；默认跳过')
     p.add_argument('--run', required=True); p.add_argument('--workers', type=int, default=4)
     p.add_argument('--budget-minutes', type=int, default=600); p.add_argument('--task-minutes', type=int, default=40)
     p.add_argument('--no-propose', action='store_true', help='只判定忠实度，不把一致的命题放进队列')
@@ -139,10 +139,6 @@ def main(argv=None):
     p.add_argument('--model', default='gpt-6.1-sol')
     p.add_argument('--parts', type=int, default=1, help='把每篇论文按行切成这么多段，各由一个 agent 并行形式化后合并')
     p = sub.add_parser('audit-summary', help='一篇论文的体检结果'); p.add_argument('paper')
-    p = sub.add_parser('desk', help='论文审计台：看没人审过的论文、领一篇（论文池和领取都在审计台）')
-    desk_sub = p.add_subparsers(dest='desk_command', required=True)
-    q = desk_sub.add_parser('tasks', help='没人审过的待领论文，按引用数排'); q.add_argument('--limit', type=int, default=20)
-    q = desk_sub.add_parser('claim', help='在审计台领一篇（开 claim issue）；不给编号就领最知名的一篇'); q.add_argument('paper', nargs='?')
     p = sub.add_parser('portfolio', help='组合拆解：每道难题拆成 K 张引理 DAG，各组并行证子引理，先拼完整的算解出')
     p.add_argument('--run', required=True); p.add_argument('--bench', required=True)
     p.add_argument('--problems', required=True, help='题目名，逗号分隔')
@@ -340,51 +336,22 @@ def main(argv=None):
         from .audit import equiv_check
         emit(equiv_check(args.name, args.file))
     elif args.command == 'audit-papers':
-        from .audit import PaperAudit, fetch
-        if args.papers == 'desk':
-            from . import desk
-            try:
-                snap, me = desk.snapshot(), desk.whoami()
-            except (OSError, ValueError, RuntimeError) as error:
-                emit(dict(ok=False, reason='desk', detail=f'读不到审计台或 gh 未登录：{error}')); return 1
-            ready, new, skipped = desk.pick(snap, me, args.limit, lambda p: bool(fetch(p)))
-            for p in skipped:
-                print(f'没有 HTML 全文、不领：{p}', flush=True)
-            for p in new:
-                if args.dry_run:
-                    print(f'（dry-run 不领）{p}', flush=True); continue
-                try:
-                    print(f'领取 {p}：{desk.claim(p)}', flush=True)
-                except RuntimeError as error:  # 领到一半失败：只体检已经领到的，没领到的不碰
-                    print(f'领取 {p} 失败（{error}），这次不再领新的', flush=True)
-                    ready = ready[:ready.index(p)]
-                    break
-            print(f'这次体检：{",".join(ready) or "无"}', flush=True)
-        else:
-            ids = Path(args.papers).read_text().split() if Path(args.papers).exists() else args.papers.split(',')
-            ready = [p for p in ids if fetch(p)]
-            print(f'有 HTML 全文的论文 {len(ready)}/{len(ids)}：{",".join(ready)}', flush=True)
-            missing = [p for p in ids if p not in ready]
-            if missing:
-                print(f'没有 HTML 全文、这次跳过：{",".join(missing)}', flush=True)
+        from .audit import PAPERS, PaperAudit, fetch
+        ids = Path(args.papers).read_text().split() if Path(args.papers).exists() else args.papers.split(',')
+        done = [p for p in ids if (PAPERS / f'{p}.json').exists()]
+        if done and not args.force:
+            print(f'本地已有体检结果、这次跳过（要重跑或续跑加 --force）：{",".join(done)}', flush=True)
+            ids = [p for p in ids if p not in done]
+        ready = [p for p in ids if fetch(p)]
+        print(f'有 HTML 全文的论文 {len(ready)}/{len(ids)}：{",".join(ready)}', flush=True)
+        missing = [p for p in ids if p not in ready]
+        if missing:
+            print(f'没有 HTML 全文、这次跳过：{",".join(missing)}', flush=True)
         runner = PaperAudit(args.run, workers=args.workers, max_tasks=100000, budget_minutes=args.budget_minutes,
                             task_minutes=args.task_minutes, max_failures=max(8, len(ready)), effort=args.effort,
                             dry_run=args.dry_run, min_free_memory=args.min_free_memory,
                             agent_cmd=args.agent_cmd, model=args.model)
         emit(runner.run_audit(ready, propose=not args.no_propose, parts=args.parts))
-    elif args.command == 'desk':
-        from . import desk
-        try:
-            snap = desk.snapshot()
-            if args.desk_command == 'tasks':
-                emit([dict(id=t['id'], title=t.get('title'), citations=t.get('citations') or 0, topic=t.get('topic'))
-                      for t in desk.unaudited(snap)[:args.limit]]); return 0
-            paper = args.paper or next((t['id'] for t in desk.unaudited(snap)), None)
-            if not paper:
-                emit(dict(ok=False, reason='empty', detail='审计台没有没人审过的论文了')); return 1
-            emit(dict(ok=True, paper=paper, issue=desk.claim(paper)))
-        except (OSError, ValueError, RuntimeError) as error:
-            emit(dict(ok=False, reason='desk', detail=str(error))); return 1
     elif args.command == 'audit-summary':
         from .audit import summary
         emit(summary(args.paper))
