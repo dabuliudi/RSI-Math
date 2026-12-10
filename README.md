@@ -76,18 +76,13 @@ Windows 用 `forge.cmd` 代替 `./forge.sh`，步骤见 [forge/WINDOWS.md](forge
 | `./forge.sh run --run 名字 --workers 3` | 让 Codex 清队列（需要本机装好并登录 Codex） |
 | `./forge.sh audit --replay` | 用 Lean 内核把整个库从头检查一遍 |
 | `./forge.sh regress` | 跑事故回归集 |
-| `./forge.sh desk tasks` | 论文审计台上没人审过的论文，按引用数排（知名论文优先） |
-| `./forge.sh desk claim` | 在审计台领最知名的一篇（也可以 `desk claim 2611.07141` 指定一篇） |
-| `./forge.sh audit-papers desk --run 名字` | 从审计台领没人审过的论文（先做自己领着的，每人同时最多 3 篇），用 Lean 体检 |
+| `./forge.sh audit-papers 2611.07141 --run 名字` | 用 Lean 体检论文（arXiv 编号逗号分隔，或每行一个编号的文件） |
 
-## 和论文审计台的分工
+## 论文从哪里来
 
-[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)（仓库 [lizaixi01/paper-audit-desk](https://github.com/lizaixi01/paper-audit-desk)）是 AI 数学论文审计的入口：论文池、推荐论文、领取、提交、计分、展示和定理库浏览都在那里。
+本仓库不依赖任何外部项目：给 `audit-papers` 任意 arXiv 编号即可，论文可以来自任何地方。开跑前按 `.claude/skills/project-lessons/SKILL.md` 查别处有没有人做过。
 
-本仓库只做 Lean：从审计台领论文，两个 agent 独立形式化、内核判定两版是否等价、证明或证伪，结果进 Mathlib2。审计台维护者用审计台仓库里的 `tools/export_from_forge.py`（体检结果）和 `tools/export_library.py`（定理库）导出到站点。
-
-- 想推荐论文：在审计台开标题为 `add <arXiv 编号>` 的 issue，不要往本仓库加。
-- 领取走审计台的机器人（`claim <编号>` issue），规则和参与者一样：每人同时最多 3 篇，24 小时没交就释放。
+[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)是独立的项目，本仓库的代码不读也不写它。想把结果贡献给审计台，就像普通参与者一样用审计台自己的命令行 `desk.py` 提交。
 
 ## 目录
 

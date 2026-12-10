@@ -2002,33 +2002,6 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(seen, dict(cmd=['my-agent', '--x'], model='m1', parts=3, papers=['2611.00001']))
 
 
-class DeskTests(unittest.TestCase):
-    """从论文审计台挑论文：没人碰过的按引用数排，先体检自己领着的，领取不超过每人 3 篇。不联网。"""
-
-    def setUp(self):
-        from forge import desk
-        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
-        patcher = mock.patch.object(desk, 'PAPERS', Path(tmp.name)); patcher.start(); self.addCleanup(patcher.stop)
-        (Path(tmp.name) / '2611.00006.json').write_text('{}')  # 本地已体检
-        self.desk = desk
-        self.snap = dict(
-            tasks=[dict(id=f'2611.0000{i}', citations=c) for i, c in enumerate([5, 300, 0, 80, 40, 7, 60])],
-            claims={'2611.00002': dict(user='me', status='claimed'), '2611.00003': dict(user='bob', status='claimed'),
-                    '2611.00004': dict(user='bob', status='check')},
-            submissions=[dict(paper='2611.00005')], papers=[dict(id='2611.00000')])
-
-    def test_unaudited_skips_anything_touched_and_sorts_by_citations(self):
-        self.assertEqual([t['id'] for t in self.desk.unaudited(self.snap)], ['2611.00001'])
-
-    def test_pick_audits_held_first_and_respects_the_claim_limit(self):
-        self.snap['tasks'].append(dict(id='2611.00009', citations=500))
-        ready, new, skipped = self.desk.pick(self.snap, 'me', 3, lambda p: p != '2611.00009')
-        self.assertEqual((ready, new, skipped), (['2611.00002', '2611.00001'], ['2611.00001'], ['2611.00009']))
-        self.snap['claims'].update({f'2611.0001{i}': dict(user='me', status='claimed') for i in range(2)})
-        ready, new, _ = self.desk.pick(self.snap, 'me', 5, lambda p: True)
-        self.assertEqual(new, [])  # 已经领满 3 篇
-
-
 class LockTests(unittest.TestCase):
     def test_lock_is_reentrant_in_one_thread(self):
         from forge import library
