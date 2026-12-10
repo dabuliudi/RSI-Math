@@ -2,15 +2,17 @@ name: risk-tier
 
 # 给 PR 定风险级别并打 risk:* 标签。规则必须来自 base 分支，不能来自 PR 自己：
 # 否则一个 PR 改掉 scripts/risk_tier.py 的 RULES 或这个工作流，就能把自己降成 low。
-# pull_request_target 用 base 分支上的这个文件运行，检出的也是 base 分支，
-# PR 的提交只被 fetch 下来做 git diff，不执行其中任何代码。
+# workflow_run 总是用默认分支上的这个文件运行；检出的是 PR 的 base 分支，PR 的提交只被 fetch 下来做 git diff，
+# 不执行其中任何代码。触发它的是 risk-tier-trigger.yml（pull_request 事件，无权限）。
+# 以前用 pull_request_target，GitHub 自 2026-12-02 起默认禁止公开仓库用它，所以改成这样。
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+  workflow_run:
+    workflows: [risk-tier-trigger]
+    types: [completed]
 
-# 会被下面 if 跳过的运行（只改了标题或正文、只动了别的标签）用自己的组，不能取消同一 PR 正在跑的定级。
+# 同一个 PR 分支的新提交取消旧的定级；标签只按 PR 此刻的头提交打（见 Label 一步）。
 concurrency:
-  group: ${{ ((github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.changes.base || startsWith(github.event.label.name, 'risk:')) && format('risk-tier-{0}', github.event.pull_request.number) || format('risk-tier-skip-{0}', github.run_id) }}
+  group: risk-tier-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 permissions:
@@ -19,38 +21,65 @@ permissions:
 
 jobs:
   tier:
-    # edited 也包括改标题和正文，只有改了 base 分支才重新定级。有人手动改了 risk:* 标签就重新算一遍改回去
-    # （GITHUB_TOKEN 打的标签不触发工作流，不会循环）。
-    if: ${{ (github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.changes.base || startsWith(github.event.label.name, 'risk:') }}
+    if: ${{ github.event.workflow_run.event == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          # 来自 fork 的 PR，事件里的 pull_requests 是空的（按提交号查 PR 的接口对 fork 的提交也查不到）：
+          # 在打开的 PR 里找头提交就是它的那一个
+          if [ -z "$NUMBER" ]; then
+            NUMBER=$(gh pr list --repo "$REPO" --state open --limit 200 --json number,headRefOid \
+              --jq "[.[] | select(.headRefOid == \"$SHA\")][0].number // empty")
+          fi
+          if [ -z "$NUMBER" ]; then
+            echo "找不到提交 $SHA 对应的打开的 PR"; exit 1
+          fi
+          BASE=$(gh pr view "$NUMBER" --repo "$REPO" --json baseRefName --jq .baseRefName)
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
       - name: Check out the base branch (rules come from here)
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.ref }}
+          ref: ${{ steps.pr.outputs.base }}
           fetch-depth: 0
-      # 取这次事件对应的那个提交，不取 PR 此刻的最新头，标签才和 CI、批准对着同一个 SHA。
+      # 取触发这次定级的那个提交，标签才和 CI、批准对着同一个 SHA。fork 的提交按 PR 的 head 引用取。
       - name: Fetch the PR head (data only, never run)
         env:
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: git fetch --no-tags origin "$SHA"
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          git fetch --no-tags origin "$SHA" || git fetch --no-tags origin "refs/pull/$NUMBER/head"
+          git cat-file -e "$SHA^{commit}"
       - name: Risk tier
         id: tier
         env:
-          SHA: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           python3 scripts/risk_tier.py --base HEAD --head "$SHA" | tee tier.txt
           echo "tier=$(head -1 tier.txt)" >> "$GITHUB_OUTPUT"
           { echo "### Risk tier of $SHA (rules from the base branch)"; echo '```'; cat tier.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       # 定级失败（fetch、merge-base 出错）时按高风险标，不能让上一个提交的标签留着；被取消时不动（更新的运行会打）。
+      # PR 已经推了更新的提交就不打：那个提交的定级会来打，免得旧结果盖掉新结果。
       - name: Label
-        if: ${{ success() || failure() }}
+        if: ${{ (success() || failure()) && steps.pr.outputs.number }}
         env:
           GH_TOKEN: ${{ github.token }}
           TIER: ${{ steps.tier.outputs.tier || 'high' }}
-          PR: ${{ github.event.pull_request.number }}
+          PR: ${{ steps.pr.outputs.number }}
           REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
+          HEAD=$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid)
+          if [ "$HEAD" != "$SHA" ]; then
+            echo "PR #$PR 的头已经是 $HEAD，不再按 $SHA 打标签"; exit 0
+          fi
           for t in low medium high; do gh label create "risk:$t" --repo "$REPO" --force >/dev/null; done
           gh pr edit "$PR" --repo "$REPO" --remove-label risk:low,risk:medium,risk:high >/dev/null || true
           gh pr edit "$PR" --repo "$REPO" --add-label "risk:$TIER"

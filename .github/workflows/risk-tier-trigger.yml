@@ -1,0 +1,20 @@
+name: risk-tier-trigger
+
+# 只是一个信号：PR 有变化时跑完，触发 risk-tier.yml（workflow_run）去定级、打标签。
+# 这里不读 PR 的代码、不需要任何权限。定级不能直接放在 pull_request 事件里做：那样用的是 PR 里的工作流文件，
+# PR 能改掉评判它自己的规则。以前用 pull_request_target，GitHub 自 2026-12-02 起默认禁止公开仓库用它（启动即失败）。
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Signal
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: echo "PR $PR at $SHA"
