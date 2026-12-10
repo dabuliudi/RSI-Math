@@ -4,6 +4,8 @@
 
 方向与路线图见 [ROADMAP.md](ROADMAP.md)；给 AI agent 的入口见 [AGENTS.md](AGENTS.md)。
 
+> **想参与论文审计？去[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)，不需要安装本仓库。** 审计台有自己的 Lean 形式化和检查流程，只有在那里提交才计分。本仓库是维护者自用的批量工具。
+
 > 早期开发中。接口、目录和数据格式随时可能变。改动通过 PR 进入 `main`，流程见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
 > 项目曾叫 RSI Math（2026-11-16 至 12-07）。命令行和内部代码仍叫 `forge`（流水线的内部名）。
 
@@ -82,9 +84,11 @@ Windows 用 `forge.cmd` 代替 `./forge.sh`，步骤见 [forge/WINDOWS.md](forge
 
 ## 和论文审计台的分工
 
-[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)（仓库 [lizaixi01/paper-audit-desk](https://github.com/lizaixi01/paper-audit-desk)）是 AI 数学论文审计的入口：论文池、推荐论文、领取、提交、计分、展示和定理库浏览都在那里。
+[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)（仓库 [lizaixi01/paper-audit-desk](https://github.com/lizaixi01/paper-audit-desk)）是 AI 数学论文审计的入口：论文池、推荐论文、领取、Lean 形式化与检查、计分、展示和定理库浏览都在那里。
 
-本仓库只做 Lean：从审计台领论文，两个 agent 独立形式化、内核判定两版是否等价、证明或证伪，结果进 Mathlib2。审计台维护者用审计台仓库里的 `tools/export_from_forge.py`（体检结果）和 `tools/export_library.py`（定理库）导出到站点。
+**想参与审计，直接去审计台，不需要安装本仓库。** 审计台的 Lean 流程（开 `formalise <arXiv 编号>` 的 issue，CI 在沙箱里检查）就是提交入口，只有在那里提交才计分；往本仓库开的审计结果 PR 不计分。
+
+本仓库是维护者自用的 Lean 批量体检工具：从审计台领论文，两个 agent 独立形式化、内核判定两版是否等价、证明或证伪，结果进 Mathlib2。和审计台只剩两处联系：定理库由审计台仓库的 `tools/export_library.py` 导出到站点；审计台交叉一致线索的 Lean 核实（见审计台的 AUDIT_STANDARD.md）。
 
 - 想推荐论文：在审计台开标题为 `add <arXiv 编号>` 的 issue，不要往本仓库加。
 - 领取走审计台的机器人（`claim <编号>` issue），规则和参与者一样：每人同时最多 3 篇，24 小时没交就释放。
