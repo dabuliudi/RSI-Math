@@ -12,11 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / 'lean'
 DATA = ROOT / 'forge' / 'data'
 STAGING = DATA / 'staging'
-# agent 的草稿和拆解状态放在仓库外面：agent 在仓库里搜索时不会顺手翻到以前各轮的证明（抄写见 provenance.py）。
+# agent 的草稿和拆解状态放在仓库外面：agent 在仓库里搜索时不会顺手翻到以前各轮的证明。
 # 不能放在 /tmp：拆解要能接着上次的状态跑，重启后还得在。
 SCRATCH = Path(os.environ.get('FORGE_SCRATCH') or Path.home() / '.rsi-math' / 'scratch')
 # 每次 Lean 检查的临时文件：里面是完整的证明，所以放在仓库外面。检查完就删；进程被杀留下的由 _sweep_checks 清掉。
-# 它们不算抄写来源（provenance.py）：文件名里没有轮次，接着跑的组合拆解会把自己上一次的引理当成抄来的。
 CHECKS = SCRATCH / 'checks'
 CHECK_MAX_AGE = 24 * 3600   # 认不出进程号（Windows、旧文件名）时，超过一天的算遗留；单次检查最长 900 秒
 _swept = [0.0]

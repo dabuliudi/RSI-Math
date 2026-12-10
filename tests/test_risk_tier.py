@@ -13,13 +13,10 @@ class RiskTierTests(unittest.TestCase):
     def test_paths(self):
         cases = {
             'forge/verify.py': 'high',
-            'forge/data/bench/fc_pilot.jsonl': 'high',
-            'forge/data/bench/runs/fc-calib-0/results.jsonl': 'low',
             'lean/lakefile.toml': 'high',
             '.github/workflows/ci.yml': 'high',
             'docs/DEVELOPMENT.md': 'high',
             'forge/scheduler.py': 'medium',
-            'forge/data/improve/prompts/p.md': 'low',
             'lean/Mathlib2/Shard/S0059.lean': 'low',
             'forge/data/ledger.jsonl': 'low',
             'ROADMAP.md': 'low',

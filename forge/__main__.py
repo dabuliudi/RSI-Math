@@ -80,51 +80,27 @@ def main(argv=None):
     p = sub.add_parser('pattern', help='按类型模式检索 Mathlib（Loogle），例如 "_ ∣ _ ^ 2 + _ ^ 2"'); p.add_argument('pattern')
     p = sub.add_parser('site', help='生成给数学家用的挑选页面（单文件 HTML）'); p.add_argument('--out', type=Path, default=Path('forge/data/picker.html'))
     sub.add_parser('reindex', help='重建辅助引理索引（按命题内容），供检索与查重')
-    p = sub.add_parser('bench-import', help='导入固定评测集（JSONL，每行 {name, statement}）；评测题从此不能进库')
-    p.add_argument('set'); p.add_argument('file', type=Path)
-    p.add_argument('--opens', default='', help='题目依赖的记号设置，例如 "BigOperators Real Nat Topology Rat"')
-    p = sub.add_parser('bench-check', help='对一道评测题校验证明：只判对错，不入库，记入某个轮次')
-    p.add_argument('set'); p.add_argument('problem'); p.add_argument('file', type=Path)
-    p.add_argument('--run', required=True, help='轮次名，例如 2026-11-16-a'); p.add_argument('--agent', default='anonymous')
-    p = sub.add_parser('bench-score', help='评测集各轮次的成绩'); p.add_argument('set')
-    p = sub.add_parser('run', help='调度外部 agent（默认本机 Codex）无人值守地清队列或跑评测')
+    p = sub.add_parser('run', help='调度外部 agent（默认本机 Codex）无人值守地清队列或复核论文命题')
     p.add_argument('--run', required=True, help='轮次名，日志写到 forge/data/runs/<轮次>.jsonl')
     p.add_argument('--prefix', help='队列模式：只领名称以此开头的任务')
-    p.add_argument('--prompt', default='v2', help='提示词版本（评测与清队列都适用）：v2（默认）规则直接写在提示词里；v1 先读整份手册')
+    p.add_argument('--prompt', default='v2', help='提示词版本：v2（默认）规则直接写在提示词里；v1 先读整份手册')
     p.add_argument('--only-even', action='store_true', help='清队列模式：只领名称哈希为偶数的任务（A/B 对比用）')
     p.add_argument('--only-odd', action='store_true', help='清队列模式：只领名称哈希为奇数的任务（A/B 对比用）')
-    p.add_argument('--problems', help='评测模式：只做这些题，逗号分隔')
-    p.add_argument('--ladder', help='评测模式：分级尝试，例如 low:10,xhigh:40（推理强度:分钟）；做不出才升档')
     p.add_argument('--review-paper', help='复核模式：论文命题清单（forge/data/papers/<id>.json）')
     p.add_argument('--paper-text', help='复核模式：论文全文的本地文本文件，交给复核者对照阅读')
     p.add_argument('--reviewers', type=int, default=1, help='复核模式：每条命题要几份独立复核（多数决）')
-    p.add_argument('--bench', help='评测模式：评测集名称'); p.add_argument('--limit', type=int, help='评测模式：最多做几题')
-    p.add_argument('--shard', help='评测模式：多台机器分工，例如本机做第 1 份、共 2 份写 1/2')
     p.add_argument('--sandbox', default='workspace-write', help='Codex 沙箱：read-only / workspace-write / danger-full-access')
-    p.add_argument('--sample', type=int, help='评测模式：按固定种子抽这么多题（各轮次抽到的是同一组）')
-    p.add_argument('--seed', type=int, default=0, help='抽样种子，默认 0')
-    p.add_argument('--skip-refuted', action='store_true', help='评测模式：去掉以前已被反证（评测集写错）的题')
-    p.add_argument('--resume', action='store_true', help='评测模式：在同一轮次里接着跑，已认真做过的题跳过，agent 出错作废的重跑')
-    p.add_argument('--all', action='store_true', help='评测模式：所有题都重做（默认跳过以前已解出的），用于在同一设置下测基线')
     p.add_argument('--workers', type=int, default=2); p.add_argument('--max-tasks', type=int, default=10)
     p.add_argument('--budget-minutes', type=int, default=60); p.add_argument('--task-minutes', type=int, default=20)
     p.add_argument('--max-failures', type=int, default=4, help='连续这么多次没有进展就整体停下')
     p.add_argument('--cooldowns', type=int, default=2, help='agent 连续出错时，先暂停再探测恢复的次数（之后才真正停下）')
     p.add_argument('--cooldown-minutes', type=int, default=10)
     p.add_argument('--min-free-memory', type=_percent, default=0, metavar='0-90',
-                   help='系统空闲内存低于这个百分比时不派新活（0 = 关闭）。只用于不做对比的运行：评测对比要在同样负载下进行')
+                   help='系统空闲内存低于这个百分比时不派新活（0 = 关闭）。做对比实验时别开：对比要在同样负载下进行')
     p.add_argument('--agent-cmd', help='自定义 agent 命令（提示词从 stdin 传入）；默认 codex exec')
     p.add_argument('--model', default='gpt-6.1-sol', help='Codex 模型，默认 gpt-6.1-sol')
     p.add_argument('--effort', default='xhigh', help='Codex 推理强度：low/medium/high/xhigh，默认 xhigh')
     p.add_argument('--dry-run', action='store_true', help='不真的调用 agent，只走一遍流程')
-    p = sub.add_parser('improve', help='改进循环：提出 harness 改动（提示词、推理强度），开发集变好且保留集不变差才采纳')
-    p.add_argument('--bench', required=True); p.add_argument('--iterations', type=int, default=4)
-    p.add_argument('--dev-size', type=int, default=16); p.add_argument('--holdout-size', type=int, default=16)
-    p.add_argument('--seed', type=int, default=2026); p.add_argument('--workers', type=int, default=6)
-    p.add_argument('--task-minutes', type=int, default=20)
-    p.add_argument('--token-budget', type=int, default=6_000_000, help='整个循环最多花这么多 token（含基线）')
-    p.add_argument('--baseline-run', help='用这一轮已跑完的评测记录当基线（配置须为 v2 + xhigh），不再重跑')
-    p.add_argument('--dry-run', action='store_true')
     p = sub.add_parser('check-statement', help='只做类型检查：命题（`<绑定> : <结论>`）能否通过'); p.add_argument('statement')
     p = sub.add_parser('equiv-check', help='论文体检：校验两版命题的等价证明或反例'); p.add_argument('name'); p.add_argument('file', type=Path)
     p = sub.add_parser('audit-papers', help='批量论文体检：两个 agent 独立形式化，内核判定两版是否等价，一致的进队列')
@@ -143,9 +119,9 @@ def main(argv=None):
     desk_sub = p.add_subparsers(dest='desk_command', required=True)
     q = desk_sub.add_parser('tasks', help='没人审过的待领论文，按引用数排'); q.add_argument('--limit', type=int, default=20)
     q = desk_sub.add_parser('claim', help='在审计台领一篇（开 claim issue）；不给编号就领最知名的一篇'); q.add_argument('paper', nargs='?')
-    p = sub.add_parser('portfolio', help='组合拆解：每道难题拆成 K 张引理 DAG，各组并行证子引理，先拼完整的算解出')
-    p.add_argument('--run', required=True); p.add_argument('--bench', required=True)
-    p.add_argument('--problems', required=True, help='题目名，逗号分隔')
+    p = sub.add_parser('portfolio', help='组合拆解：直接证明做不出的队列任务，每道拆成 K 张引理 DAG，各组并行证子引理，先拼完整的提交入库')
+    p.add_argument('--run', required=True)
+    p.add_argument('--problems', required=True, help='任务名，逗号分隔（forge queue 里还没证出的任务）')
     p.add_argument('--k', type=int, default=6, help='每道题几张 DAG（几个规划者）')
     p.add_argument('--workers', type=int, default=8); p.add_argument('--task-minutes', type=int, default=40)
     p.add_argument('--lemma-minutes', type=int, default=40); p.add_argument('--lemma-attempts', type=int, default=2)
@@ -159,7 +135,7 @@ def main(argv=None):
     p = sub.add_parser('portfolio-summary', help='组合拆解：每道题的 DAG 与子引理进展'); p.add_argument('run')
     p = sub.add_parser('run-report', help='读回某一轮调度的记账'); p.add_argument('run')
     sub.add_parser('upgrade-migrate-records', help='把经过审核的陈述迁移同步到台账、任务与辅助引理索引')
-    sub.add_parser('upgrade-rehash', help='升级后重算评测集、台账、任务的结构哈希（评测题保护与查重依赖它）')
+    sub.add_parser('upgrade-rehash', help='升级后重算台账、任务的结构哈希（查重依赖它）')
     p = sub.add_parser('upgrade-repair', help='升级 Mathlib 后按分片顺序修复 Mathlib2：agent 只改证明，调度器核对陈述不变')
     p.add_argument('--run', required=True); p.add_argument('--target', required=True, help='新的 Mathlib 版本，例如 v4.33.1')
     p.add_argument('--attempts', type=int, default=3); p.add_argument('--minutes', type=int, default=25)
@@ -298,39 +274,19 @@ def main(argv=None):
             for owner in sorted(set(wanted.values())):
                 library.record_helpers(owner, {h: infos[h] for h, o in wanted.items() if o == owner and h in infos})
         emit(dict(ok=True, helpers=len(wanted), indexed=len(infos)))
-    elif args.command == 'bench-import':
-        from . import bench
-        emit(bench.import_set(args.set, args.file, args.opens))
-    elif args.command == 'bench-check':
-        from . import bench
-        result = bench.check(args.set, args.problem, args.file.read_text(encoding='utf-8'), args.run, args.agent)
-        emit(result); return 0 if result.get('solved') else 1
-    elif args.command == 'bench-score':
-        from . import bench
-        emit(bench.score(args.set))
     elif args.command == 'run':
         from .scheduler import Scheduler
         runner = Scheduler(args.run, workers=args.workers, max_tasks=args.max_tasks, budget_minutes=args.budget_minutes,
                            task_minutes=args.task_minutes, max_failures=args.max_failures, agent_cmd=args.agent_cmd,
                            model=args.model, effort=args.effort, dry_run=args.dry_run, sandbox=args.sandbox,
-                           ladder=[(step.split(':')[0], int(step.split(':')[1])) for step in args.ladder.split(',')] if args.ladder else None,
                            prompt=args.prompt, parity=0 if args.only_even else (1 if args.only_odd else None),
                            cooldowns=args.cooldowns, cooldown_minutes=args.cooldown_minutes,
                            min_free_memory=args.min_free_memory)
-        shard = None
-        if args.shard:
-            k, n = (int(x) for x in args.shard.split('/'))
-            if not 1 <= k <= n:
-                emit(dict(ok=False, reason='--shard 的格式是 k/n，且 1 ≤ k ≤ n')); return 1
-            shard = (k, n)
         if args.review_paper:
             if not args.paper_text:
                 emit(dict(ok=False, reason='复核模式需要 --paper-text（论文全文）')); return 1
             emit(runner.run_review(args.review_paper, args.paper_text, args.reviewers)); return 0
-        emit(runner.run_bench(args.bench, args.limit, only_unsolved=not args.all, resume=args.resume, shard=shard,
-                             sample=args.sample, seed=args.seed, skip_refuted=args.skip_refuted,
-                             problems=args.problems.split(',') if args.problems else None)
-             if args.bench else runner.run_queue(args.prefix))
+        emit(runner.run_queue(args.prefix))
     elif args.command == 'check-statement':
         from .statement import closed_form
         from .verify import validate_statements
@@ -393,7 +349,7 @@ def main(argv=None):
         runner = Portfolio(args.run, workers=args.workers, max_tasks=100000, budget_minutes=args.budget_minutes,
                            task_minutes=args.task_minutes, max_failures=1000, effort=args.effort, agent_error_limit=5, cooldowns=6,
                            min_free_memory=args.min_free_memory)
-        emit(runner.run_portfolio(args.bench, args.problems.split(','), k=args.k, lemma_minutes=args.lemma_minutes,
+        emit(runner.run_portfolio(args.problems.split(','), k=args.k, lemma_minutes=args.lemma_minutes,
                                   lemma_attempts=args.lemma_attempts, revive=args.revive,
                                   split=args.split, depth=args.depth))
     elif args.command == 'portfolio-sketch-check':
@@ -405,12 +361,6 @@ def main(argv=None):
     elif args.command == 'portfolio-summary':
         from .portfolio import summary
         emit(summary(args.run))
-    elif args.command == 'improve':
-        from . import improve
-        print(json.dumps(improve.run_loop(args.bench, iterations=args.iterations, dev_size=args.dev_size,
-                                          holdout_size=args.holdout_size, seed=args.seed, workers=args.workers,
-                                          minutes=args.task_minutes, token_budget=args.token_budget,
-                                          dry_run=args.dry_run, baseline_run=args.baseline_run), ensure_ascii=False, indent=2))
     elif args.command == 'run-compare':
         from .scheduler import compare
         emit(compare(args.runs, args.problems_from))

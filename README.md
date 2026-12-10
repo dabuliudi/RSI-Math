@@ -94,7 +94,7 @@ Windows 用 `forge.cmd` 代替 `./forge.sh`，步骤见 [forge/WINDOWS.md](forge
 ```
 forge/        流水线：分诊、入库、调度、评测、复核（Python）
 lean/         Lean 工程；Mathlib2 库在 lean/Mathlib2/
-forge/data/   任务队列、台账、评测集、运行记录
+forge/data/   任务队列、台账、运行记录
 docs/         开发流程等文档
 .claude/skills/project-lessons/  过去的真实结果与教训（agent 开跑前先读）
 ```

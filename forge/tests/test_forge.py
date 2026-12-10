@@ -137,8 +137,7 @@ class QueueTests(unittest.TestCase):
             tasks.release('alpha', 'owner', '调度器在校验期间代为归还')  # 例如进程被停、领取被回收
             return dict(ok=True, kind='proved', hash='h', helper_info={}, library_deps=[])
         with mock.patch.object(tasks, 'check_submission', side_effect=check), \
-             mock.patch.object(tasks.library, 'commit', return_value=dict(ok=True, entry=dict(name='alpha'))), \
-             mock.patch.object(tasks.bench, 'reserved', return_value={}):
+             mock.patch.object(tasks.library, 'commit', return_value=dict(ok=True, entry=dict(name='alpha'))):
             self.assertTrue(tasks.submit('alpha', 'theorem alpha : True := trivial\n', 'owner')['ok'])
         self.assertEqual(tasks.load('alpha')[0], 'done')
         self.assertIsNone(tasks.claim('again'))
@@ -687,23 +686,6 @@ with mock.patch.object(library, 'lake_build', side_effect=hang):
         self.assertEqual(sorted(r['batch'] for r in results.values()), [1, 3, 3, 3])
         self.assertFalse(list((self.root / 'pending').iterdir()))
 
-    def test_bench_reserves_statements_and_scores_runs(self):
-        from forge import bench
-        with mock.patch.object(bench, 'BENCH', self.root / 'bench'), mock.patch.object(bench, 'RUNS', self.root / 'bench' / 'runs'), \
-                mock.patch.object(bench, 'statement_hashes', return_value=['h1', None]):
-            source = self.root / 'in.jsonl'
-            source.write_text('{"name": "p1", "statement": "(n : ℕ) : n = n"}\n{"name": "p2", "statement": "bad"}\n', encoding='utf-8')
-            # p2 的命题格式本身不合法（没有 `binders : conclusion`），在求哈希之前就被剔出
-            self.assertEqual(bench.import_set('demo', source), dict(set='demo', imported=1, dropped=[], unfaithful=[], unusable=['p2']))
-            self.assertEqual(bench.reserved(), {'h1': 'demo/p1'})
-            verdicts = iter([dict(ok=False, kind='proved', reason='Lean 报错'), dict(ok=True, kind='proved', reason='通过')])
-            with mock.patch.object(bench, 'check_submission', side_effect=lambda *a, **k: next(verdicts)):
-                self.assertFalse(bench.check('demo', 'p1', 'x', 'r1', 'a')['solved'])
-                self.assertTrue(bench.check('demo', 'p1', 'y', 'r2', 'a')['solved'])
-            runs = {r['run']: r for r in bench.score('demo')['runs']}
-            self.assertEqual((runs['r1']['solved'], runs['r2']['solved'], runs['r2']['rate']), (0, 1, 1.0))
-            with self.assertRaises(ValueError):
-                bench.load('../escape')
 
     def test_triage_reports_vacuity_and_one_step_corollaries(self):
         from forge import verify
@@ -968,134 +950,6 @@ with mock.patch.object(library, 'lake_build', side_effect=hang):
             self.assertEqual(verify.statement_hashes([': True']), [None])
 
 
-class ImporterTests(unittest.TestCase):
-    def test_big_operator_bodies_keep_their_old_scope(self):
-        from forge.importers import convert_big_operators
-        cases = {
-            '(∏ k in Finset.Icc 1 n, 1 + (1 : ℝ) / 2 ^ k) < 5 / 2': '(∏ k ∈ Finset.Icc 1 n, (1 + (1 : ℝ) / 2 ^ k)) < 5 / 2',
-            '¬5 ∣ ∑ k in Finset.range (n + 1), f k * 2': '¬5 ∣ ∑ k ∈ Finset.range (n + 1), (f k * 2)',
-            '∑ k : ℤ in Finset.Icc 1 12, z ^ k = 0': '∑ k ∈ (Finset.Icc 1 12 : Finset ℤ), (z ^ k = 0)',
-            '(∑ i in s, ∑ j in t, a i j) = 0': '(∑ i ∈ s, (∑ j ∈ t, (a i j))) = 0',
-            '∑ x ∈ s, f x = 1': '∑ x ∈ s, f x = 1',  # 已经是新写法的不动
-        }
-        for old, new in cases.items():
-            self.assertEqual(convert_big_operators(old)[0], new, old)
-
-    def test_theorem_signature_extraction(self):
-        from forge.importers import theorem_signature
-        self.assertEqual(theorem_signature('theorem lw_1 (a b : ℝ) (h : 0 < a) :\n  a + b > b  :=  by sorry'),
-                         ('lw_1', '(a b : ℝ) (h : 0 < a) : a + b > b'))
-        self.assertEqual(theorem_signature('/-- doc -/\ntheorem t : 1 = 1 := sorry'), ('t', ': 1 = 1'))
-        self.assertIsNone(theorem_signature('def f := 1\ntheorem t : f = 1 := sorry'))
-        self.assertIsNone(theorem_signature('theorem t : 1 = 1 := rfl'))
-
-
-class PutnamImportTests(unittest.TestCase):
-    def test_answer_is_filled_from_the_comment(self):
-        from forge.importers import putnam_problem
-        src = ('import Mathlib\n\nopen Nat\n\ndef helper : ℕ → ℕ\n| 0 => 0\n| (n+1) => helper n + 1\n'
-               'abbrev putnam_x_solution : ℕ → ℕ := sorry\n-- fun n : ℕ => n * 2\n/--\nEvaluate.\n-/\n'
-               'theorem putnam_x\n: ∀ n, putnam_x_solution n = helper n * 2 :=\nsorry\n')
-        item = putnam_problem(src)
-        self.assertEqual(item['name'], 'putnam_x')
-        self.assertEqual(item['statement'], ': ∀ n, putnam_x_solution n = helper n * 2')
-        self.assertEqual(item['opens'], 'Nat')
-        self.assertIn('abbrev putnam_x_solution : ℕ → ℕ := fun n : ℕ => n * 2', item['preamble'])
-        self.assertIn('def helper', item['preamble'])
-        self.assertNotIn('sorry', item['preamble'])
-
-    def test_problems_without_an_answer_or_preamble(self):
-        from forge.importers import putnam_problem
-        item = putnam_problem('import Mathlib\n/-- text -/\ntheorem putnam_y (x : ℝ) : x = x :=\nsorry\n')
-        self.assertEqual(item, dict(name='putnam_y', statement='(x : ℝ) : x = x'))
-        self.assertIsNone(putnam_problem('import Mathlib\nabbrev putnam_z_solution : ℕ := sorry\ntheorem putnam_z : putnam_z_solution = 1 := sorry\n'))
-
-
-class FormalConjecturesImportTests(unittest.TestCase):
-    SOURCE = ('/-\nCopyright\n-/\nmodule\n\npublic import FormalConjecturesUtil\n\n@[expose] public section\n\n'
-              'open Filter\nopen scoped Topology\n\nnamespace Erdos9\n\ndef good (n : ℕ) : Prop := n = n\n\n'
-              '/-- Solved. -/\n@[category research solved, AMS 11]\ntheorem erdos_9 (n : ℕ) : good n := by\n  sorry\n\n'
-              '@[category research solved, AMS 11, formal_proof using lean4 at "https://x"]\n'
-              'theorem erdos_9.variants.known : good 1 := by\n  sorry\n\n'
-              '@[category research open, AMS 11]\ntheorem erdos_9.variants.open : good 2 := by\n  sorry\n\n'
-              '@[category test, AMS 11]\ntheorem erdos_9.test : good 3 := by\n  rfl\n\nend Erdos9\n')
-
-    def extract(self, **kwargs):
-        from forge.importers import formal_conjectures_problems
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'FormalConjectures' / 'ErdosProblems' / '9.lean'
-            path.parent.mkdir(parents=True)
-            path.write_text(self.SOURCE, encoding='utf-8')
-            return formal_conjectures_problems(tmp, **kwargs)
-
-    def test_public_section_does_not_hide_the_namespace(self):
-        items = self.extract()
-        self.assertEqual(len(items), 1)  # 带公开 Lean 证明的、开放的、测试用的都不收
-        item = items[0]
-        self.assertEqual(item['origin'], 'Erdos9.erdos_9')
-        self.assertEqual(item['statement'], '(n : ℕ) : good n')
-        self.assertEqual(item['imports'], ['FormalConjectures.ErdosProblems.«9»'])
-        self.assertEqual(item['preamble'], 'open Filter\nopen scoped Topology\nopen Erdos9')
-
-    def test_category_and_public_proof_filters(self):
-        names = {i['origin'] for i in self.extract(categories=('research solved', 'research open'), skip_public_proof=False)}
-        self.assertEqual(names, {'Erdos9.erdos_9', 'Erdos9.erdos_9.variants.known', 'Erdos9.erdos_9.variants.open'})
-
-    def test_extra_imports_go_after_the_fixed_ones_and_are_validated(self):
-        from forge.verify import HEADER, header
-        self.assertEqual(header(), HEADER)
-        text = header(['FormalConjectures.ErdosProblems.«9»'])
-        self.assertTrue(text.startswith('import Mathlib\nimport Mathlib2\nimport Forge\nimport FormalConjectures.ErdosProblems.«9»\nset_option'))
-        with self.assertRaises(ValueError):
-            header(['Foo\n#eval 1'])
-
-
-class BenchMidBuildTests(unittest.TestCase):
-    def test_missing_olean_is_rechecked_under_the_lock(self):
-        from forge import bench
-        broken = dict(ok=False, kind='proved', reason='Lean 报错',
-                      errors=[dict(line=0, column=0, message="object file '/x/Mathlib2.olean' of module Mathlib2 does not exist")])
-        good = dict(ok=True, kind='proved', reason='通过：命题匹配，公理合规')
-        with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch.object(bench, 'load', return_value=[dict(name='p', statement=': True')]), \
-                mock.patch.object(bench, 'RUNS', Path(tmp)), \
-                mock.patch('forge.library.LOCK', Path(tmp) / 'lock'), \
-                mock.patch.object(bench, 'check_submission', side_effect=[broken, good]) as checker:
-            self.assertTrue(bench.check('demo', 'p', 'proof', 'r', 'a')['solved'])
-            self.assertEqual(checker.call_count, 2)
-
-
-class BenchStaticRejectionTests(unittest.TestCase):
-    def test_malformed_submission_is_an_unsolved_attempt(self):
-        from forge import bench
-        body = 'theorem p : True := trivial\ntheorem p_aux1 : True := trivial\n'   # 主定理不在最后
-        with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch.object(bench, 'load', return_value=[dict(name='p', statement=': True')]), \
-                mock.patch.object(bench, 'RUNS', Path(tmp)):
-            verdict = bench.check('demo', 'p', body, 'r', 'a')
-            self.assertFalse(verdict['solved'])
-            self.assertIn('最后一个声明必须是主定理', verdict['reason'])
-            record = json.loads((Path(tmp) / 'demo.r.jsonl').read_text(encoding='utf-8'))
-            self.assertFalse(record['solved'])
-
-    def test_check_submission_returns_a_verdict_for_malformed_files(self):
-        from forge.verify import check_submission
-        task = dict(name='p', statement=': True')
-        only_helper = check_submission(task, 'theorem p_aux1 : True := trivial\n')
-        self.assertFalse(only_helper['ok'])
-        self.assertIn('提交格式不合规', only_helper['reason'])
-        disproof = check_submission(task, 'theorem p_disproof : ¬ True := sorry\ntheorem p_aux1 : True := trivial\n')
-        self.assertEqual(disproof['kind'], 'disproved')
-
-    def test_malformed_bench_statement_still_raises(self):
-        from forge.statement import StatementError
-        from forge.verify import check_submission
-        with mock.patch('forge.verify.run_source') as lean:
-            with self.assertRaises(StatementError):
-                check_submission(dict(name='p', statement='True := trivial'), 'theorem p : True := trivial\n')
-            lean.assert_not_called()
-
-
 class UpgradeRepairTests(unittest.TestCase):
     BEFORE = ('-- forge:entry foo kind=proved origin=x\nsection\n'
               'lemma foo_aux1 (n : ℕ) : n + 0 = n := by\n  simp\n'
@@ -1148,9 +1002,7 @@ class SchedulerTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
         self.patches = [mock.patch.object(scheduler, 'RUNS', root / 'runs'), mock.patch.object(scheduler, 'DATA', root),
-                        mock.patch.object(scheduler, 'SCRATCH', root / 'scratch'),
-                        mock.patch('forge.provenance.SCRATCH', root / 'scratch'), mock.patch('forge.provenance.LEGACY', ()),
-                        mock.patch('forge.provenance.checkouts', lambda: [Path('/nonexistent-checkout')])]
+                        mock.patch.object(scheduler, 'SCRATCH', root / 'scratch')]
         for p in self.patches:
             p.start()
         self.scheduler = scheduler
@@ -1210,88 +1062,6 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(summary['outcomes'], {'proved': 2})
         self.assertEqual(summary['stopped'], '任务数用完')
 
-    def test_bench_score_comes_from_the_schedulers_own_check(self):
-        s = self.scheduler.Scheduler('b1', workers=1, max_tasks=5, max_failures=5)
-        items = [dict(name='p1', statement=': True'), dict(name='p2', statement=': True')]
-        checked = []
-
-        def fake_invoke(prompt, worker):
-            if 'p1' in prompt.split('Problem name:')[1][:10]:  # agent 只为 p1 交了证明文件；p2 只声称做出来了
-                (s.scratch / worker / 'p1.lean').write_text('theorem p1 : True := trivial\n', encoding='utf-8')
-            return 0, 'RESULT: solved', 10, False
-
-        def fake_check(set_name, problem, body, run, agent, before=None):
-            checked.append((problem, agent))
-            return dict(ok=True, kind='proved', solved=True, reason='通过')
-
-        with mock.patch.object(s, '_invoke', side_effect=fake_invoke), \
-                mock.patch('forge.bench.load', return_value=items), mock.patch('forge.bench.check', side_effect=fake_check):
-            summary = s.run_bench('demo', only_unsolved=False)
-        self.assertEqual(checked, [('p1', 'scheduler')])
-        self.assertEqual(summary['outcomes'], {'solved': 1, 'unsolved': 1})
-
-    def test_shards_split_the_benchmark_without_overlap(self):
-        items = [dict(name=f'p{i}', statement=': True') for i in range(7)]
-        seen = []
-        for k in (1, 2):
-            s = self.scheduler.Scheduler(f's{k}@m{k}', workers=1, max_tasks=99, max_failures=99)
-            prompts = []
-            with mock.patch.object(s, '_invoke', side_effect=lambda prompt, worker: (prompts.append(prompt), (0, '', 0, False))[1]), \
-                    mock.patch('forge.bench.load', return_value=items):
-                s.run_bench('demo', only_unsolved=False, shard=(k, 2))
-            names = [p.split('Problem name: ')[1].split('\n')[0] for p in prompts]
-            self.assertTrue(all(self.scheduler.FORGE in p for p in prompts))  # 提示词里是本平台的 forge 命令
-            seen.append(names)
-        self.assertEqual(sorted(seen[0] + seen[1]), sorted(i['name'] for i in items))
-        self.assertFalse(set(seen[0]) & set(seen[1]))
-
-    def test_bench_prompt_shows_the_fixed_preamble(self):
-        s = self.scheduler.Scheduler('pre', workers=1, max_tasks=5, max_failures=5)
-        items = [dict(name='px', statement=': px_solution = 1', preamble='abbrev px_solution : ℕ := 1')]
-        prompts = []
-        with mock.patch.object(s, '_invoke', side_effect=lambda prompt, worker: (prompts.append(prompt), (0, '', 0, False))[1]), \
-                mock.patch('forge.bench.load', return_value=items):
-            s.run_bench('demo', only_unsolved=False)
-        self.assertIn('abbrev px_solution : ℕ := 1', prompts[0])
-
-    def test_bench_prompt_points_to_the_imported_source(self):
-        s = self.scheduler.Scheduler('src', workers=1, max_tasks=5, max_failures=5)
-        items = [dict(name='fc_x', statement='(n : ℕ) : good n', imports=['FormalConjectures.ErdosProblems.«9»'],
-                      source='FormalConjectures/ErdosProblems/9.lean', preamble='open Erdos9')]
-        prompts = []
-        with mock.patch.object(s, '_invoke', side_effect=lambda prompt, worker: (prompts.append(prompt), (0, '', 0, False))[1]), \
-                mock.patch('forge.bench.load', return_value=items):
-            s.run_bench('demo', only_unsolved=False)
-        self.assertIn('FormalConjectures.ErdosProblems.«9»', prompts[0])
-        self.assertIn(os.path.join('formal_conjectures', 'FormalConjectures', 'ErdosProblems', '9.lean'), prompts[0])
-        self.assertIn('sorryAx', prompts[0])
-
-    def test_ladder_escalates_only_when_unsolved_and_passes_the_draft_on(self):
-        s = self.scheduler.Scheduler('lad', workers=1, max_tasks=5, max_failures=5, ladder=[('low', 5), ('xhigh', 30)])
-        items = [dict(name='easy', statement=': True'), dict(name='hard', statement=': True')]
-        calls = []
-
-        def fake_invoke(prompt, worker, effort=None, seconds=None):
-            name = prompt.split('Problem name: ')[1].split('\n')[0]
-            calls.append((name, effort, seconds, 'previous attempt' in prompt))
-            (s.scratch / worker / f'{name}.lean').write_text(f'-- {name} by {effort}\n', encoding='utf-8')
-            return 0, f'RESULT from {effort}', 5, False
-
-        # easy 第一次就做出来；hard 第一档没做出、第二档做出
-        verdicts = {('easy', 1): True, ('hard', 1): False, ('hard', 2): True}
-        attempts = {}
-
-        def fake_check(set_name, problem, body, run, agent, before=None):
-            attempts[problem] = attempts.get(problem, 0) + 1
-            return dict(ok=True, kind='proved', solved=verdicts[(problem, attempts[problem])], reason='r')
-
-        with mock.patch.object(s, '_invoke', side_effect=fake_invoke), \
-                mock.patch('forge.bench.load', return_value=items), mock.patch('forge.bench.check', side_effect=fake_check):
-            summary = s.run_bench('demo', only_unsolved=False)
-        self.assertEqual(calls, [('easy', 'low', 300, False), ('hard', 'low', 300, False), ('hard', 'xhigh', 1800, True)])
-        self.assertEqual(summary['outcomes'], {'solved': 2, 'unsolved': 1})
-        draft = s.scratch / 'lad-w0' / 'hard.attempt1.lean'
-        self.assertEqual(draft.read_text(encoding='utf-8'), '-- hard by low\n')
 
     def test_review_mode_only_reviews_settled_unreviewed_items(self):
         root = Path(self.tmp.name)
@@ -1326,37 +1096,49 @@ class SchedulerTests(unittest.TestCase):
         self.assertIn('kernel verdict in the library: disproved', prompts[1])
         self.assertEqual(summary['outcomes'], {'faithful': 1, 'no_review': 1})
 
-    def _bench_with_outage(self, probe_ok):
+    def _queue_with_outage(self, probe_ok):
         s = self.scheduler.Scheduler('cool', workers=1, max_tasks=20, max_failures=2, cooldowns=1, cooldown_minutes=0)
-        items = [dict(name=f'p{i}', statement=': True') for i in range(6)]
+        waiting = [dict(name=f'p{i}', statement=': True') for i in range(6)]
+        state = {}
         calls = []
+
+        def claim(agent, prefix=None, parity=None):
+            if not waiting:
+                return None
+            task = waiting.pop(0)
+            state[task['name']] = ('claimed', dict(task, claimed_by=agent))
+            return task
+
+        def release(name, agent, note):  # 归还的任务排到队尾
+            state[name] = ('open', {})
+            waiting.append(dict(name=name, statement=': True'))
 
         def fake_invoke(prompt, worker, effort=None, seconds=None):
             if worker == 'probe':
                 calls.append('probe')
                 return (0, 'ok', 1, False) if probe_ok else (1, '', None, False)
-            name = prompt.split('Problem name: ')[1].split('\n')[0]
+            name = prompt.split('- name: ')[1].split('\n')[0]
             calls.append(name)
-            if name in ('p0', 'p1') and calls.count(name) == 1:  # 前两题第一次碰上 agent 故障（退出码 1、没交文件）
+            if name in ('p0', 'p1') and calls.count(name) == 1:  # 前两题第一次碰上 agent 故障（退出码 1、没用 token）
                 return 1, '', None, False
-            (s.scratch / worker / f'{name}.lean').write_text('x', encoding='utf-8')
-            return 0, 'RESULT: solved', 5, False
+            state[name] = ('done', dict(status='proved', closed_by=worker))
+            return 0, 'RESULT: proved', 5, False
 
         with mock.patch.object(s, '_invoke', side_effect=fake_invoke), \
-                mock.patch('forge.bench.load', return_value=items), \
-                mock.patch('forge.bench.check', return_value=dict(ok=True, kind='proved', solved=True, reason='r')):
-            summary = s.run_bench('demo', only_unsolved=False)
+                mock.patch('forge.tasks.claim', side_effect=claim), mock.patch('forge.tasks.release', side_effect=release), \
+                mock.patch('forge.tasks.load', side_effect=lambda n: state[n]):
+            summary = s.run_queue()
         return summary, calls
 
     def test_agent_outage_triggers_a_cooldown_then_the_run_continues(self):
-        summary, calls = self._bench_with_outage(probe_ok=True)
-        # 故障中失败的 p0、p1 放回队尾，恢复后补做成功
+        summary, calls = self._queue_with_outage(probe_ok=True)
+        # 故障中失败的 p0、p1 归还到队尾，恢复后补做成功
         self.assertEqual(calls, ['p0', 'p1', 'probe', 'p2', 'p3', 'p4', 'p5', 'p0', 'p1'])
-        self.assertEqual(summary['outcomes'], {'unsolved': 2, 'solved': 6})
+        self.assertEqual(summary['outcomes'], {'released_by_scheduler': 2, 'proved': 6})
         self.assertEqual([e['event'] for e in summary['events']], ['cooldown', 'probe'])
 
     def test_agent_still_down_after_cooldown_stops_the_run(self):
-        summary, calls = self._bench_with_outage(probe_ok=False)
+        summary, calls = self._queue_with_outage(probe_ok=False)
         self.assertEqual(calls, ['p0', 'p1', 'probe'])
         self.assertIn('仍不可用', summary['stopped'])
 
@@ -1406,333 +1188,9 @@ class SchedulerTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.scheduler.find_codex()
 
-    def test_scores_from_several_machines_are_merged(self):
-        from forge import bench
-        root = Path(self.tmp.name)
-        with mock.patch.object(bench, 'BENCH', root / 'bench'), mock.patch.object(bench, 'RUNS', root / 'bench' / 'runs'), \
-                mock.patch.object(bench, 'load', return_value=[dict(name=f'p{i}') for i in range(4)]):
-            (root / 'bench' / 'runs').mkdir(parents=True)
-            for machine, rows in (('mac', [('p0', True), ('p2', False)]), ('win', [('p1', True), ('p3', True)])):
-                (root / 'bench' / 'runs' / f'demo.r2@{machine}.jsonl').write_text(
-                    ''.join(json.dumps(dict(problem=p, solved=s)) + '\n' for p, s in rows), encoding='utf-8')
-            combined = bench.score('demo')['combined']
-        self.assertEqual(combined, [dict(run='r2', machines=['mac', 'win'], solved=3, total=4, rate=0.75, attempts=4)])
-
 
 if __name__ == '__main__':
     unittest.main()
-
-
-class CopyIsolationTests(unittest.TestCase):
-    """事故（2026-11-17）：评测 agent 读得到以前各轮留下的证明，改进循环里有题是抄来的。"""
-
-    PROOF = '\n'.join(f'  have h{i} : some_long_fact_number_{i} = other_side_{i} := by ring_nf' for i in range(8))
-
-    def setUp(self):
-        from forge import scheduler
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
-        self.patches = [mock.patch.object(scheduler, 'RUNS', self.root / 'runs'), mock.patch.object(scheduler, 'DATA', self.root),
-                        mock.patch.object(scheduler, 'SCRATCH', self.root / 'scratch'),
-                        mock.patch('forge.provenance.SCRATCH', self.root / 'scratch'), mock.patch('forge.provenance.LEGACY', ()),
-                        mock.patch('forge.provenance.checkouts', lambda: [Path('/nonexistent-checkout')])]
-        for p in self.patches:
-            p.start()
-        self.scheduler = scheduler
-
-    def tearDown(self):
-        for p in self.patches:
-            p.stop()
-        self.tmp.cleanup()
-
-    def _old_file(self, rel, text, age=3600):
-        path = self.root / 'scratch' / rel
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding='utf-8')
-        old = time.time() - age
-        os.utime(path, (old, old))
-        return path
-
-    def test_check_flags_only_files_older_than_the_run(self):
-        from forge import provenance
-        source = self._old_file('agents/old-run/w0/p.lean', 'theorem p : True := by\n' + self.PROOF)
-        verdict = provenance.check('theorem p : True := by\n' + self.PROOF, time.time())
-        self.assertTrue(verdict['copied'])
-        self.assertEqual(verdict['source'], str(source))
-        self.assertFalse(provenance.check(self.PROOF, time.time() - 7200)['copied'])   # 文件比本轮新：不算来源
-
-    def test_short_or_common_lines_are_not_a_copy(self):
-        from forge import provenance
-        self._old_file('agents/old/w0/p.lean', 'theorem p : True := by\n  simp\n  omega\n' + self.PROOF.splitlines()[0])
-        verdict = provenance.check('theorem p : True := by\n  simp\n  omega\n' + self.PROOF.splitlines()[0], time.time())
-        self.assertFalse(verdict['copied'])   # 只有 1 行够长且相同，少于 MIN_SHARED
-
-    def test_portfolio_state_json_is_a_source(self):
-        from forge import provenance
-        self._old_file('portfolio/pf.json', json.dumps(dict(lemmas=dict(L=dict(proof=self.PROOF)))))
-        self.assertTrue(provenance.check(self.PROOF, time.time())['copied'])
-
-    def test_scratch_lives_outside_the_repo_and_is_writable_for_the_agent(self):
-        s = self.scheduler.Scheduler('iso', workers=1)
-        self.assertEqual(s.scratch, self.root / 'scratch' / 'agents' / 'iso')
-        with mock.patch.object(self.scheduler, 'find_codex', return_value='codex'):
-            cmd = s._command(s.scratch / 'w.last.txt')
-        self.assertEqual(cmd[cmd.index('--add-dir') + 1], str(s.scratch))
-        from forge.leanrun import ROOT, SCRATCH
-        self.assertNotIn(ROOT, SCRATCH.parents)
-
-    def test_lean_check_files_are_written_outside_the_repo_and_removed(self):
-        from forge import leanrun
-        seen = []
-        class FakeProc:
-            pid, returncode = 1, 0
-            def __init__(self, command, **kw):
-                seen.append(Path(command[-1]))
-            def communicate(self, timeout=None):
-                return '', ''
-        checks = self.root / 'scratch' / 'checks'
-        lake = mock.patch.object(leanrun, 'find_lake', return_value='lake')   # CI 上没装 Lean
-        lake.start(); self.addCleanup(lake.stop)
-        with mock.patch.object(leanrun, 'CHECKS', checks), mock.patch.object(leanrun.subprocess, 'Popen', FakeProc):
-            leanrun.run_source('theorem t : True := trivial\n')
-        self.assertEqual(seen[0].parent, checks)
-        self.assertTrue(seen[0].name.startswith(f'check_{os.getpid()}_'))
-        self.assertNotIn(leanrun.ROOT, leanrun.CHECKS.parents)
-        self.assertFalse(seen[0].exists())
-        with mock.patch.object(leanrun, 'CHECKS', checks), \
-                mock.patch.object(leanrun.subprocess, 'Popen', side_effect=FileNotFoundError('lake')):
-            with self.assertRaises(FileNotFoundError):
-                leanrun.run_source('theorem t : True := trivial\n')
-        self.assertEqual(list(checks.iterdir()), [])   # 出错也删
-
-    def test_sweep_removes_check_files_of_dead_processes_only(self):
-        from forge import leanrun
-        checks = self.root / 'scratch' / 'checks'
-        checks.mkdir(parents=True)
-        live = checks / f'check_{os.getpid()}_aa.lean'
-        dead = checks / 'check_999999999_bb.lean'
-        old = checks / 'check_0123456789abcdef.lean'   # 旧文件名，认不出进程号
-        new = checks / 'check_fedcba9876543210.lean'
-        odd = [checks / 'check_4294967296_x.lean', checks / 'check_²_x.lean']   # 进程号溢出、非 ASCII 数字
-        for path in (live, dead, old, new, *odd):
-            path.write_text('x', encoding='utf-8')
-        os.utime(old, (time.time() - 2 * leanrun.CHECK_MAX_AGE,) * 2)
-        with mock.patch.object(leanrun, 'CHECKS', checks), mock.patch.object(leanrun, '_swept', [0.0]):
-            leanrun._sweep_checks()
-        expected = [live.name, new.name] + ([dead.name] if os.name == 'nt' else []) + [p.name for p in odd]
-        self.assertEqual(sorted(p.name for p in checks.iterdir()), sorted(expected))
-        if os.name == 'nt':
-            os.utime(dead, (time.time() - 2 * leanrun.CHECK_MAX_AGE,) * 2)
-            with mock.patch.object(leanrun, 'CHECKS', checks), mock.patch.object(leanrun, '_swept', [0.0]):
-                leanrun._sweep_checks()
-            self.assertEqual(sorted(p.name for p in checks.iterdir()), sorted([live.name, new.name] + [p.name for p in odd]))
-
-    def test_lean_check_files_are_not_copy_sources(self):
-        from forge import provenance
-        self._old_file('checks/check_1_ab.lean', self.PROOF)
-        with mock.patch.object(provenance, 'CHECKS', self.root / 'scratch' / 'checks'):
-            self.assertFalse(provenance.check(self.PROOF, time.time())['copied'])
-
-    def test_other_worktrees_old_drafts_are_sources(self):
-        from forge import provenance
-        other = self.root / 'other-checkout'
-        draft = other / 'forge' / 'data' / 'staging' / 'portfolio' / 'pf.json'
-        draft.parent.mkdir(parents=True)
-        draft.write_text(json.dumps(dict(lemmas=dict(L=dict(proof=self.PROOF)))), encoding='utf-8')
-        os.utime(draft, (time.time() - 3600,) * 2)
-        with mock.patch.object(provenance, 'checkouts', lambda: [provenance.ROOT, other]):
-            self.assertEqual(provenance.check(self.PROOF, time.time())['source'], str(draft))
-            self.assertFalse(provenance.check(self.PROOF, time.time(), exclude=[draft])['copied'])
-        self.assertFalse(provenance.check(self.PROOF, time.time())['copied'])   # 只有当前检出时看不到
-
-    def test_checkouts_lists_every_worktree_once(self):
-        from forge import provenance
-        real = next(p for p in self.patches if p.attribute == 'checkouts').temp_original   # setUp 换掉了它
-        out = (f'worktree {provenance.ROOT}\nHEAD abc\nbranch refs/heads/main\n\n'
-               'worktree /x/wt-a\nHEAD def\nbranch refs/heads/a\n\nworktree /x/wt-b\nHEAD 123\ndetached\n')
-        with mock.patch.object(provenance, '_checkouts', [0.0, None]):
-            with mock.patch.object(provenance.subprocess, 'run', return_value=mock.Mock(stdout=out)) as run:
-                self.assertEqual(real(), [provenance.ROOT, Path('/x/wt-a'), Path('/x/wt-b')])
-                real()
-            self.assertEqual(run.call_count, 1)   # 缓存
-        cache = [0.0, None]
-        with mock.patch.object(provenance, '_checkouts', cache), \
-                mock.patch.object(provenance.subprocess, 'run', side_effect=OSError):
-            self.assertEqual(real(), [provenance.ROOT])
-        self.assertIsNone(cache[1])   # 失败不缓存
-
-    def _bench(self, run, agent_writes):
-        s = self.scheduler.Scheduler(run, workers=1, max_tasks=5, max_failures=5)
-        def fake_invoke(prompt, worker):
-            if agent_writes is not None:
-                (s.scratch / worker / 'p.lean').write_text(agent_writes, encoding='utf-8')
-            return 0, 'RESULT: solved', 10, False
-        checked = []
-        def fake_check(set_name, problem, body, run, agent, before=None):
-            from forge import provenance   # 只替掉 Lean 检查，抄写检测照常做
-            checked.append(body)
-            return dict(ok=True, kind='proved', solved=True, reason='通过', copy=provenance.check(body, before))
-        with mock.patch.object(s, '_invoke', side_effect=fake_invoke), \
-                mock.patch('forge.bench.load', return_value=[dict(name='p', statement=': True')]), \
-                mock.patch('forge.bench.check', side_effect=fake_check):
-            s.run_bench('demo', only_unsolved=False)
-        return s, checked
-
-    def test_bench_record_marks_a_copied_solve(self):
-        self._old_file('agents/pf-old/w3/p.d1.final.lean', 'theorem p : True := by\n' + self.PROOF)
-        s, _ = self._bench('cp', 'theorem p : True := by\n' + self.PROOF)
-        row = s.records[0]
-        self.assertEqual(row['outcome'], 'solved')
-        self.assertTrue(row['copied'])
-        self.assertIn('pf-old', row['copy_source'])
-
-    def test_bench_record_of_an_original_solve(self):
-        self._old_file('agents/pf-old/w3/q.lean', 'theorem q : True := by\n' + self.PROOF)
-        s, _ = self._bench('orig', 'theorem p : True := by\n' + self.PROOF.replace('ring_nf', 'nlinarith [sq_nonneg x]'))
-        self.assertFalse(s.records[0]['copied'])
-
-    def test_a_proof_left_by_an_earlier_run_of_the_same_name_is_not_a_solve(self):
-        stale = self._old_file('agents/same/same-w0/p.lean', 'theorem p : True := trivial')
-        s, checked = self._bench('same', None)   # agent 什么都没写
-        self.assertEqual(checked, [])
-        self.assertEqual(s.records[0]['outcome'], 'unsolved')
-        self.assertFalse(stale.exists())
-        self.assertEqual(len(list(stale.parent.glob('p.stale-*.lean'))), 1)
-
-    def test_old_attempt_drafts_are_moved_aside_too(self):
-        draft = self._old_file('agents/lad2/lad2-w0/p.attempt1.lean', 'old draft')
-        self._bench('lad2', None)
-        self.assertFalse(draft.exists())
-        self.assertEqual(len(list(draft.parent.glob('p.attempt1.stale-*.lean'))), 1)
-
-    def test_excluded_folders_are_not_sources(self):
-        from forge import provenance
-        own = self._old_file('agents/pf-run/w0/L.proved.lean', self.PROOF)
-        self.assertTrue(provenance.check(self.PROOF, time.time())['copied'])
-        self.assertFalse(provenance.check(self.PROOF, time.time(), exclude=[own.parent.parent])['copied'])
-
-    def test_compare_and_only_unsolved_ignore_copied_solves(self):
-        runs = self.root / 'runs'
-        runs.mkdir(parents=True, exist_ok=True)
-        rows = [dict(task='a', outcome='solved', copied=True, seconds=1), dict(task='b', outcome='solved', copied=False, seconds=1)]
-        (runs / 'cmp.jsonl').write_text('\n'.join(json.dumps(r) for r in rows))
-        row = self.scheduler.compare(['cmp'])['runs'][0]
-        self.assertEqual(row['solved'], 1)
-        from forge import bench
-        (runs / 'demo.r.jsonl').write_text('\n'.join(json.dumps(dict(problem=p, solved=True, copied=c, agent='scheduler'))
-                                                     for p, c in (('a', True), ('b', False))))
-        s = self.scheduler.Scheduler('ou', workers=1)
-        with mock.patch.object(bench, 'RUNS', runs), mock.patch('forge.bench.load', return_value=[dict(name='a'), dict(name='b')]), \
-                mock.patch.object(s, '_run_threads', side_effect=lambda fn, args: [i['name'] for i in args[1]]):
-            self.assertEqual(s.run_bench('demo', only_unsolved=True), ['a'])
-
-    def test_bench_score_leaves_out_copied_solves(self):
-        from forge import bench
-        runs = self.root / 'runs'
-        runs.mkdir(parents=True, exist_ok=True)
-        rows = [dict(problem='a', solved=True, copied=True), dict(problem='b', solved=True, copied=False), dict(problem='c', solved=True)]
-        (runs / 'demo.r1.jsonl').write_text('\n'.join(json.dumps(r) for r in rows))
-        with mock.patch.object(bench, 'RUNS', runs), mock.patch.object(bench, 'load', return_value=[dict(name=n) for n in 'abcd']):
-            row = next(r for r in bench.score('demo')['runs'] if r['run'] == 'r1')
-        self.assertEqual(row['solved'], 2)
-
-    def test_bench_check_records_the_copy(self):
-        from forge import bench
-        self._old_file('agents/pf-old/w3/p.final.lean', 'theorem p : True := by\n' + self.PROOF)
-        runs = self.root / 'runs'
-        with mock.patch.object(bench, 'RUNS', runs), mock.patch.object(bench, 'load', return_value=[dict(name='p', statement=': True')]), \
-                mock.patch.object(bench, 'check_submission', return_value=dict(ok=True, kind='proved', reason='通过')):
-            verdict = bench.check('demo', 'p', 'theorem p : True := by\n' + self.PROOF, 'r2', 'scheduler', before=time.time())
-            self.assertTrue(verdict['copy']['copied'])
-            self.assertFalse(bench.check('demo', 'p', 'theorem p : True := by\n' + self.PROOF, 'r2', 'x')['copy'])  # 没给 before：不检测
-        row = json.loads((runs / 'demo.r2.jsonl').read_text().splitlines()[0])
-        self.assertTrue(row['copied'])
-
-
-class ImproveCopyTests(unittest.TestCase):
-    def test_copied_solves_do_not_count(self):
-        from forge import improve
-        per = improve._tally([dict(task='a', outcome='solved', copied=True, copy_source='x.lean', tokens=1, seconds=1),
-                              dict(task='b', outcome='solved', copied=False, tokens=1, seconds=1),
-                              dict(task='c', outcome='solved', tokens=1, seconds=1),          # 旧记录没有检测字段
-                              dict(task='d', outcome='unsolved', tokens=1, seconds=1)])
-        score = improve._score('r', ['a', 'b', 'c', 'd'], per)
-        self.assertEqual(score['solved'], 2)
-        self.assertEqual(score['copied'], ['a'])
-
-    def test_old_state_is_rechecked_before_any_candidate(self):
-        from forge import improve
-        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
-        best = dict(config=dict(prompt='auto003', effort='xhigh'), dev=dict(solved=11, tokens=100, per={}),
-                    holdout=dict(solved=12, tokens=100, per={}))
-        (root / 'state-x.json').write_text(json.dumps(dict(best=best, iteration=4, tokens_spent=0, set='x', dev=['a'], holdout=['b'])))
-        runs = []
-        def fake(run, set_name, problems, config, workers, minutes, dry_run=False):
-            runs.append((run, config['prompt']))
-            return dict(run=run, solved=9, problems=1, tokens=10, per={}, copied=['a'], complete=True)
-        with mock.patch.object(improve, 'STATE', root / 'state.json'), mock.patch.object(improve, 'HISTORY', root / 'h.jsonl'), \
-             mock.patch.object(improve, 'split', return_value=(['a'], ['b'])), \
-             mock.patch.object(improve, 'evaluate', side_effect=fake):
-            improve.run_loop('x', iterations=0)
-        self.assertEqual(runs, [('improve-x-004-recheck-dev', 'auto003'), ('improve-x-004-recheck-holdout', 'auto003')])
-        state = json.loads((root / 'state-x.json').read_text())
-        self.assertTrue(state['copy_checked'])
-        self.assertEqual((state['best']['dev']['solved'], state['best']['holdout']['solved']), (9, 9))
-        row = json.loads((root / 'h.jsonl').read_text().splitlines()[-1])
-        self.assertEqual((row['event'], row['old_dev_solved'], row['dev_copied']), ('recheck', 11, ['a']))
-
-    def _old_state(self, root, tokens_spent=0):
-        best = dict(config=dict(prompt='auto003', effort='xhigh'), dev=dict(solved=11, tokens=100, per={}),
-                    holdout=dict(solved=12, tokens=100, per={}))
-        (root / 'state-x.json').write_text(json.dumps(dict(best=best, iteration=4, tokens_spent=tokens_spent, set='x',
-                                                            dev=['a'], holdout=['b'])))
-
-    def _run(self, root, **kw):
-        from forge import improve
-        runs = []
-        def fake(run, set_name, problems, config, workers, minutes, dry_run=False):
-            runs.append(run)
-            return dict(run=run, solved=0, problems=1, tokens=0, per={}, copied=[], complete=True)
-        with mock.patch.object(improve, 'STATE', root / 'state.json'), mock.patch.object(improve, 'HISTORY', root / 'h.jsonl'), \
-             mock.patch.object(improve, 'split', return_value=(['a'], ['b'])), \
-             mock.patch.object(improve, 'evaluate', side_effect=fake):
-            improve.run_loop('x', iterations=0, **kw)
-        return runs, json.loads((root / 'state-x.json').read_text())
-
-    def test_baseline_run_without_copy_fields_is_rechecked(self):
-        from forge import improve
-        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
-        (root / 'runs').mkdir()
-        rows = [dict(task='a', outcome='solved', tokens=1, seconds=1), dict(task='b', outcome='solved', tokens=1, seconds=1)]
-        (root / 'runs' / 'old.jsonl').write_text('\n'.join(json.dumps(r) for r in rows))
-        runs = []
-        def fake(run, set_name, problems, config, workers, minutes, dry_run=False):
-            runs.append(run)
-            return dict(run=run, solved=1, problems=1, tokens=0, per={}, copied=[], complete=True)
-        with mock.patch('forge.scheduler.RUNS', root / 'runs'), mock.patch.object(improve, 'STATE', root / 'state.json'), \
-             mock.patch.object(improve, 'HISTORY', root / 'h.jsonl'), mock.patch.object(improve, 'split', return_value=(['a'], ['b'])), \
-             mock.patch.object(improve, 'evaluate', side_effect=fake):
-            improve.run_loop('x', iterations=0, baseline_run='old')
-        self.assertEqual(runs, ['improve-x-000-recheck-dev', 'improve-x-000-recheck-holdout'])
-
-    def test_dry_run_does_not_overwrite_the_best_with_empty_scores(self):
-        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
-        self._old_state(root)
-        runs, state = self._run(root, dry_run=True)
-        self.assertEqual(runs, [])
-        self.assertEqual(state['best']['dev']['solved'], 11)
-        self.assertNotIn('copy_checked', state)
-
-    def test_recheck_respects_the_token_budget(self):
-        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
-        self._old_state(root, tokens_spent=10_000)
-        runs, state = self._run(root, token_budget=5_000)
-        self.assertEqual(runs, [])
-        self.assertNotIn('copy_checked', state)
 
 
 class PortfolioLegacyStateTests(unittest.TestCase):
@@ -1745,67 +1203,6 @@ class PortfolioLegacyStateTests(unittest.TestCase):
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'new'), mock.patch.object(portfolio, 'LEGACY_STATE_DIR', root / 'old'):
             self.assertEqual(portfolio._state_path('pf-k6-1'), root / 'old' / 'pf-k6-1.json')
             self.assertEqual(portfolio._state_path('pf-new'), root / 'new' / 'pf-new.json')
-
-
-class ImproveTests(unittest.TestCase):
-    """改进循环的采纳规则：不调用真实 agent。"""
-
-    def setUp(self):
-        from forge import improve, scheduler
-        self.tmp = tempfile.TemporaryDirectory()
-        root = Path(self.tmp.name)
-        self.patches = [mock.patch.object(improve, 'STATE', root / 'state.json'),
-                        mock.patch.object(improve, 'HISTORY', root / 'history.jsonl'),
-                        mock.patch.object(improve, 'PROMPT_DIR', root / 'prompts'),
-                        mock.patch.object(scheduler, 'PROMPT_DIR', root / 'prompts')]
-        for p in self.patches:
-            p.start()
-        self.improve, self.root = improve, root
-
-    def tearDown(self):
-        for p in self.patches:
-            p.stop()
-        self.tmp.cleanup()
-
-    def test_better(self):
-        better = self.improve.better
-        self.assertTrue(better(dict(solved=5, tokens=900), dict(solved=4, tokens=100)))
-        self.assertFalse(better(dict(solved=3, tokens=1), dict(solved=4, tokens=100)))
-        self.assertTrue(better(dict(solved=4, tokens=80), dict(solved=4, tokens=100)))
-        self.assertFalse(better(dict(solved=4, tokens=95), dict(solved=4, tokens=100)))
-
-    def test_check_prompt_rejects_bad_templates(self):
-        from forge.scheduler import bench_prompt, check_prompt
-        self.assertEqual(check_prompt(bench_prompt('v2')), [])
-        self.assertTrue(check_prompt('{name} {statement}'))                       # 缺占位符
-        good = bench_prompt('v2')
-        self.assertTrue(check_prompt(good + ' {answer}'))                          # 不认识的占位符
-        self.assertTrue(check_prompt(good + ' {}'))                                # 位置占位符
-
-    def test_loop_adopts_only_with_holdout_confirmation(self):
-        scores = iter([(4, 100), (4, 100),      # 基线：开发集、保留集
-                       (5, 120), (3, 90),       # 第 1 轮：开发集更好，保留集变差 → 不采纳
-                       (4, 50), (4, 60)])       # 第 2 轮：解出一样多、token 少一半，保留集不变差 → 采纳
-        def fake(run, set_name, problems, config, workers, minutes, dry_run=False):
-            solved, tokens = next(scores)
-            return dict(run=run, solved=solved, problems=len(problems), tokens=tokens, per={})
-        with mock.patch.object(self.improve, 'split', return_value=(['a'], ['b'])), \
-             mock.patch.object(self.improve, 'evaluate', side_effect=fake), \
-             mock.patch.object(self.improve, 'propose_prompt', return_value=('auto001', [])):
-            result = self.improve.run_loop('x', iterations=2)
-        rows = [json.loads(l) for l in (self.root / 'history.jsonl').read_text().splitlines()]
-        self.assertEqual([r.get('decision') for r in rows], [None, 'rejected_on_holdout', 'adopted'])
-        self.assertEqual(result['best']['effort'], 'low')
-        self.assertEqual(result['best']['prompt'], 'v2')
-        self.assertEqual(result['tokens_spent'], 100 + 100 + 120 + 90 + 50 + 60)
-
-    def test_loop_stops_at_token_budget(self):
-        def fake(run, set_name, problems, config, workers, minutes, dry_run=False):
-            return dict(run=run, solved=1, problems=1, tokens=1000, per={})
-        with mock.patch.object(self.improve, 'split', return_value=(['a'], ['b'])), \
-             mock.patch.object(self.improve, 'evaluate', side_effect=fake):
-            result = self.improve.run_loop('x', iterations=5, token_budget=1500)
-        self.assertEqual(result['iterations'], 0)
 
 
 class AuditTests(unittest.TestCase):
@@ -2044,41 +1441,6 @@ class LockTests(unittest.TestCase):
             self.assertEqual(done, [1], '同一线程嵌套持锁不能死锁')
 
 
-class ImproveBaselineTests(unittest.TestCase):
-    def test_baseline_from_finished_run(self):
-        from forge import improve
-        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
-        (root / 'runs').mkdir()
-        rows = [dict(task='a', outcome='solved', tokens=10, seconds=5), dict(task='b', outcome='unsolved', tokens=20, seconds=6),
-                dict(task='c', outcome='solved', tokens=30, seconds=7)]
-        (root / 'runs' / 'r0.jsonl').write_text('\n'.join(json.dumps(r) for r in rows))
-        with mock.patch('forge.scheduler.RUNS', root / 'runs'):
-            score = improve.from_run('r0', ['a', 'b'])
-            self.assertEqual((score['solved'], score['tokens']), (1, 30))
-            with self.assertRaises(ValueError):
-                improve.from_run('r0', ['a', 'zz'])
-
-
-class ImproveAbortTests(unittest.TestCase):
-    def test_incomplete_evaluation_stops_the_loop(self):
-        from forge import improve
-        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
-        calls = iter([dict(solved=4, tokens=100, complete=True), dict(solved=4, tokens=100, complete=True),
-                      dict(solved=0, tokens=0, complete=False, stop_reason='agent 不可用')])
-        def fake(run, set_name, problems, config, workers, minutes, dry_run=False):
-            return dict(next(calls), run=run, problems=len(problems), per={})
-        with mock.patch.object(improve, 'STATE', root / 'state.json'), mock.patch.object(improve, 'HISTORY', root / 'h.jsonl'), \
-             mock.patch.object(improve, 'split', return_value=(['a'], ['b'])), \
-             mock.patch.object(improve, 'evaluate', side_effect=fake), \
-             mock.patch.object(improve, 'propose_prompt', return_value=('p1', [])):
-            result = improve.run_loop('x', iterations=5)
-        rows = [json.loads(l) for l in (root / 'h.jsonl').read_text().splitlines()]
-        self.assertEqual([r['event'] for r in rows], ['baseline', 'aborted'])
-        self.assertEqual(result['iterations'], 0)
-
-
 class PortfolioTests(unittest.TestCase):
     """组合拆解：拼装与作废逻辑，不调用真实 agent。"""
 
@@ -2087,7 +1449,7 @@ class PortfolioTests(unittest.TestCase):
         body = assemble_body('p', 'theorem p : True ∧ True := by\n  exact ⟨by sorry, by sorry⟩',
                              ['theorem p_d1_h1 : True := trivial'], [('p_d1_h1', [])])
         self.assertNotIn('sorry', body)
-        # 评测检查器要求附加定理叫 `<题名>_aux…`：引理和用到它的地方一起改名
+        # 提交检查要求附加定理叫 `<题名>_aux…`：引理和用到它的地方一起改名
         self.assertTrue(body.startswith('theorem p_aux_d1_h1'))
         self.assertIn('exact p_aux_d1_h1', body)
         self.assertNotIn('p_d1_h1', body)
@@ -2098,7 +1460,7 @@ class PortfolioTests(unittest.TestCase):
         root = Path(tmp.name)
         item = dict(name='p', statement=': True')
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.bench, 'load', return_value=[item]):
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', item)):
             runner = portfolio.Portfolio('t-pf', workers=2, max_tasks=1000, dry_run=True)
             def sketch(agent, problem, k):
                 with runner.file_lock:
@@ -2114,9 +1476,35 @@ class PortfolioTests(unittest.TestCase):
                     for d in runner.state['lemmas'][name]['dags']:
                         runner.state['problems'][problem]['dags'][d]['status'] = 'dead'
             runner._sketch, runner._lemma = sketch, lemma
-            result = runner.run_portfolio('s', ['p'], k=3)
+            result = runner.run_portfolio(['p'], k=3)
         self.assertEqual(result['solved'], 0)
         self.assertEqual({d['status'] for d in runner.state['problems']['p']['dags'].values()}, {'dead'})
+
+    def test_only_unsolved_queue_tasks_can_be_decomposed(self):
+        from forge import portfolio
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
+             mock.patch('forge.scheduler.DATA', root), \
+             mock.patch.object(portfolio.tasks, 'load', side_effect=lambda n: {'done1': ('done', dict(name='done1'))}.get(n, (None, None))):
+            runner = portfolio.Portfolio('t-pf', workers=1, max_tasks=10, dry_run=True)
+            for name in ('done1', 'missing'):
+                with self.assertRaises(ValueError):
+                    runner.run_portfolio([name], k=1)
+
+    def test_assembled_proof_is_submitted_as_the_task(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        portfolio, runner = self._runner(Path(tmp.name), dict(name='p', statement=': True'))
+        runner.state = dict(run='t-pf', problems={'p': dict(solved_by=None, dags={'d1': dict(
+            skeleton='theorem p : True := by\n  exact (by sorry)', holes=[dict(lemma='p_d1_h1', args=[])], status='assembling')})},
+            lemmas={'p_d1_h1': dict(problem='p', statement='True', status='proved', body='theorem p_d1_h1 : True := trivial', dags=['d1'])})
+        runner.file_lock = threading.Lock()
+        with mock.patch.object(portfolio.tasks, 'submit', return_value=dict(ok=True, kind='proved')) as submit:
+            runner._assemble('w', 'p', 'd1')
+        name, body, agent = submit.call_args[0]
+        self.assertEqual((name, agent), ('p', 't-pf-portfolio'))
+        self.assertIn('theorem p_aux_d1_h1', body)
+        self.assertEqual(runner.state['problems']['p']['solved_by'], 'd1')
 
     def test_aux_names_renames_only_whole_lemma_names(self):
         from forge.portfolio import aux_names
@@ -2127,7 +1515,7 @@ class PortfolioTests(unittest.TestCase):
         from forge import portfolio
         stack = contextlib.ExitStack(); self.addCleanup(stack.close)
         for patch in (mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'),
-                      mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.bench, 'load', return_value=[item])):
+                      mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', item))):
             stack.enter_context(patch)
         return portfolio, portfolio.Portfolio('t-pf', workers=1, max_tasks=1000, dry_run=True)
 
@@ -2183,7 +1571,7 @@ class PortfolioTests(unittest.TestCase):
             'L': dict(set='s', problem='p', statement='True', hash='h', status='open', dags=['d1'], queued=True)})))
         seen = []
         runner._sketch = lambda agent, problem, k: seen.append(runner.state['lemmas']['L'].get('queued'))
-        runner.run_portfolio('s', ['p'], k=2)
+        runner.run_portfolio(['p'], k=2)
         self.assertEqual(seen, [False])  # 重新拆解时这条引理不再被旧的排队标记挡住
 
     def test_library_task_closed_field_cannot_change_what_is_proved(self):
@@ -2439,91 +1827,6 @@ store.write_text(json.dumps(prs), encoding='utf-8')
         self.assertTrue(result['ok'] and not result['committed'], result)
 
 
-class PortfolioCopyTests(unittest.TestCase):
-    """组合拆解的抄写检测：子引理抄来的，用到它的题也不算解出；自己上一次留下的引理不算来源。"""
-
-    PROOF = '\n'.join(f'  have h{i} : some_long_fact_number_{i} = other_side_{i} := by ring_nf' for i in range(8))
-
-    def setUp(self):
-        from forge import portfolio
-        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.root = root = Path(self.tmp.name)
-        stack = contextlib.ExitStack(); self.addCleanup(stack.close)
-        for patch in (mock.patch.object(portfolio, 'STATE_DIR', root / 'scratch' / 'portfolio'),
-                      mock.patch.object(portfolio, 'LEGACY_STATE_DIR', root / 'legacy' / 'portfolio'),
-                      mock.patch.object(portfolio, 'SCRATCH', root / 'scratch'), mock.patch.object(portfolio, 'DATA', root / 'data'),
-                      mock.patch('forge.scheduler.SCRATCH', root / 'scratch'), mock.patch('forge.scheduler.RUNS', root / 'runs'),
-                      mock.patch('forge.provenance.SCRATCH', root / 'scratch'), mock.patch('forge.provenance.LEGACY', ()),
-                        mock.patch('forge.provenance.checkouts', lambda: [Path('/nonexistent-checkout')]),
-                      mock.patch.object(portfolio.bench, 'load', return_value=[dict(name='p', statement=': True')])):
-            stack.enter_context(patch)
-        self.portfolio = portfolio
-        self.runner = portfolio.Portfolio('pf-now', workers=1, max_tasks=1000, dry_run=True)
-        self.runner.items = {'p': dict(name='p', statement=': True')}
-        self.runner.set_name, self.runner.file_lock = 's', threading.Lock()
-        self.runner.state = dict(run='pf-now', problems={'p': dict(set='s', solved_by=None, dags={
-            'd1': dict(skeleton='', holes=[dict(lemma='L', args=[])], status='assembling')})},
-            lemmas={'L': dict(set='s', problem='p', statement='True', hash='h', status='proved', dags=['d1'], body='x')})
-
-    def _old(self, rel):
-        path = self.root / 'scratch' / rel
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(self.PROOF)
-        old = time.time() - 3600
-        os.utime(path, (old, old))
-
-    def test_own_earlier_files_are_not_sources_but_other_runs_are(self):
-        self._old('agents/pf-now/pf-now-w1/L.proved.lean')
-        self.assertIsNone(self.runner._copy_of(self.PROOF))
-        self._old('agents/pf-other/w1/L.proved.lean')
-        self.assertIn('pf-other', self.runner._copy_of(self.PROOF))
-
-    def test_own_drafts_in_another_worktree_are_not_sources(self):
-        other = self.root / 'other-checkout'
-        own = other / 'forge' / 'data' / 'staging' / 'agents' / 'pf-now' / 'w1' / 'L.final.lean'
-        state = other / 'forge' / 'data' / 'staging' / 'portfolio' / 'pf-now.json'
-        foreign = other / 'forge' / 'data' / 'staging' / 'agents' / 'pf-other' / 'w1' / 'L.final.lean'
-        for path in (own, state):
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(self.PROOF if path.suffix == '.lean' else json.dumps(dict(x=self.PROOF)))
-            os.utime(path, (time.time() - 3600,) * 2)
-        with mock.patch('forge.provenance.checkouts', lambda: [Path('/nonexistent-checkout'), other]):
-            self.assertIsNone(self.runner._copy_of(self.PROOF))   # 同名轮次在别的检出里留下的是自己的
-            foreign.parent.mkdir(parents=True)
-            foreign.write_text(self.PROOF)
-            os.utime(foreign, (time.time() - 3600,) * 2)
-            self.assertIn('pf-other', self.runner._copy_of(self.PROOF))
-
-    def test_a_problem_using_a_copied_lemma_is_not_solved(self):
-        self.runner.state['lemmas']['L']['copied'] = '/old/x.lean'
-        def check(set_name, problem, body, run, agent, before=None, exclude=(), inherited=None):
-            return dict(ok=True, kind='proved', solved=True, reason='通过',
-                        copy=dict(copied=bool(inherited), source=inherited, overlap=0.0))
-        with mock.patch.object(self.portfolio.bench, 'check', side_effect=check), \
-                mock.patch.object(self.portfolio, 'assemble_body', return_value='theorem p : True := trivial'):
-            self.runner._assemble('a1', 'p', 'd1')
-        d = self.runner.state['problems']['p']['dags']['d1']
-        self.assertEqual((d['status'], d['copied']), ('copied', 'lemma:L'))
-        self.assertIsNone(self.runner.state['problems']['p']['solved_by'])
-        self.assertEqual(self.runner.records[-1]['outcome'], 'copied')
-
-    def test_a_proved_lemma_is_checked(self):
-        self._old('agents/pf-other/w1/L.final.lean')
-        info = self.runner.state['lemmas']['L']
-        info.update(status='open', attempts=0)
-        self.runner.state['problems']['p']['dags']['d1']['status'] = 'open'   # 引理还有图在用，才会去证
-        self.runner.lemma_seconds, self.runner.lemma_attempts = 60, 1
-        def invoke(prompt, agent, seconds=None):
-            (self.runner.scratch / agent).mkdir(parents=True, exist_ok=True)
-            (self.runner.scratch / agent / 'L.lean').write_text('theorem L : True := by\n' + self.PROOF)
-            return 0, '', 0, False
-        with mock.patch.object(self.runner, '_invoke', side_effect=invoke), \
-                mock.patch('forge.verify.check_submission', return_value=dict(ok=True, kind='proved', reason='通过')), \
-                mock.patch.object(self.runner, '_resolved'):
-            self.runner._lemma('a1', 'p', 'L')
-        self.assertIn('pf-other', info['copied'])
-
-
 class PortfolioMainLastTests(unittest.TestCase):
     def test_main_last_moves_the_main_theorem_after_its_helpers(self):
         from forge.portfolio import main_last
@@ -2561,10 +1864,10 @@ class PortfolioSplitTests(unittest.TestCase):
             bodies.append((task['name'], body))
             return dict(ok=True, kind='proved')
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.bench, 'load', return_value=[dict(name='p', statement=': True')]), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
              mock.patch('forge.verify.check_sketch', return_value=dict(ok=True, holes=[dict(statement='True', hash='h2', args=[])])), \
              mock.patch('forge.verify.check_submission', side_effect=fake_submission), \
-             mock.patch.object(portfolio.bench, 'check', return_value=dict(ok=True, solved=True)):
+             mock.patch.object(portfolio.tasks, 'submit', return_value=dict(ok=True, kind='proved')):
             runner = portfolio.Portfolio('t-s', workers=2, max_tasks=1000, dry_run=True)
 
             def fake_invoke(prompt, agent, **kw):
@@ -2575,7 +1878,7 @@ class PortfolioSplitTests(unittest.TestCase):
                     (folder / 'p_d1_h1_d1_h1.lean').write_text('theorem p_d1_h1_d1_h1 : True := trivial')
                 return 0, '', 0, False
             runner._invoke = fake_invoke
-            result = runner.run_portfolio('s', ['p'], k=1, split=1)
+            result = runner.run_portfolio(['p'], k=1, split=1)
         lemmas = runner.state['lemmas']
         self.assertEqual(lemmas['p_d1_h1_d1_h1']['parents'], [['p_d1_h1', 'd1']])
         self.assertEqual(lemmas['p_d1_h1']['status'], 'proved')
@@ -2604,10 +1907,10 @@ class PortfolioSplitTests(unittest.TestCase):
             bodies.append((task['name'], body))
             return dict(ok=True, kind='proved')
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.bench, 'load', return_value=[dict(name='p', statement=': True')]), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
              mock.patch('forge.verify.check_sketch', return_value=dict(ok=True, holes=[dict(statement='True  ∧ True', hash='h2', args=[])])), \
              mock.patch('forge.verify.check_submission', side_effect=fake_submission), \
-             mock.patch.object(portfolio.bench, 'check', return_value=dict(ok=True, solved=True)):
+             mock.patch.object(portfolio.tasks, 'submit', return_value=dict(ok=True, kind='proved')):
             runner = portfolio.Portfolio('t-s', workers=2, max_tasks=1000, dry_run=True)
 
             def fake_invoke(prompt, agent, **kw):
@@ -2618,7 +1921,7 @@ class PortfolioSplitTests(unittest.TestCase):
                     (folder / 'p_d1_h1_d1_h1.lean').write_text('theorem p_d1_h1_d1_h1 : True := trivial')
                 return 0, '', 0, False
             runner._invoke = fake_invoke
-            result = runner.run_portfolio('s', ['p'], k=1, split=1)
+            result = runner.run_portfolio(['p'], k=1, split=1)
         self.assertNotIn('p_d1_h1_d1_h1', runner.state['lemmas'])
         self.assertEqual(runner.state['lemmas']['p_d1_h1']['splits']['d1']['status'], 'failed')  # 记下失败，接着跑不再重派
         self.assertEqual(result['solved'], 0)
@@ -2636,7 +1939,7 @@ class PortfolioRetryTests(unittest.TestCase):
         (root / 'pf' / 't-p.json').write_text(json.dumps(state))
         prompts = []
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.bench, 'load', return_value=[dict(name='p', statement=': True')]), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
              mock.patch('forge.verify.check_submission', return_value=dict(ok=False, reason='Lean 报错', errors=[dict(line=1, message='boom')])):
             runner = portfolio.Portfolio('t-p', workers=1, max_tasks=1000, dry_run=True)
 
@@ -2645,7 +1948,7 @@ class PortfolioRetryTests(unittest.TestCase):
                 (runner.scratch / agent / 'l1.lean').write_text(f'theorem l1 : True := by\n  attempt{len(prompts)}')
                 return 0, '', 0, False
             runner._invoke = fake_invoke
-            runner.run_portfolio('s', ['p'], k=1)
+            runner.run_portfolio(['p'], k=1)
         self.assertEqual(len(prompts), 2)
         self.assertNotIn('earlier agent', prompts[0])
         self.assertIn('earlier agent', prompts[1])
@@ -2675,7 +1978,7 @@ class PortfolioRetryTests(unittest.TestCase):
         self._split_state(root, 'open')
         seen = []
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.bench, 'load', return_value=[dict(name='p', statement=': True')]), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
              mock.patch('forge.verify.check_submission', return_value=dict(ok=True, kind='disproved')):
             runner = portfolio.Portfolio('t-k', workers=1, max_tasks=1000, dry_run=True)
             real = runner._lemma
@@ -2687,7 +1990,7 @@ class PortfolioRetryTests(unittest.TestCase):
                 real(agent, p, name)
             runner._lemma = lemma
             runner._split_sketch = lambda *a: seen.append(('split_sketch',) + a[1:])
-            runner.run_portfolio('s', ['p'], k=1, split=2)
+            runner.run_portfolio(['p'], k=1, split=2)
         self.assertEqual(seen, ['p_d1_h1_d1_h1'])  # 失败过的规划者 d2 不重派
         lemmas = runner.state['lemmas']
         self.assertEqual(lemmas['p_d1_h1']['splits']['d1']['status'], 'dead')
@@ -2704,12 +2007,12 @@ class PortfolioRetryTests(unittest.TestCase):
         state['lemmas']['p_d1_h1']['splits']['d1']['status'] = 'assembling'  # 上次拼到一半被打断
         (root / 'pf' / 't-k.json').write_text(json.dumps(state))
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.bench, 'load', return_value=[dict(name='p', statement=': True')]), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
              mock.patch('forge.verify.check_submission', return_value=dict(ok=True, kind='proved')), \
-             mock.patch.object(portfolio.bench, 'check', return_value=dict(ok=True, solved=True)):
+             mock.patch.object(portfolio.tasks, 'submit', return_value=dict(ok=True, kind='proved')):
             runner = portfolio.Portfolio('t-k', workers=1, max_tasks=1000, dry_run=True)
             runner._invoke = lambda *a, **kw: self.fail('no agent should be needed')
-            result = runner.run_portfolio('s', ['p'], k=1, split=2)
+            result = runner.run_portfolio(['p'], k=1, split=2)
         self.assertEqual(runner.state['lemmas']['p_d1_h1']['status'], 'proved')
         self.assertEqual(result['solved'], 1)
 
@@ -2723,9 +2026,9 @@ class PortfolioRetryTests(unittest.TestCase):
         (root / 'pf' / 't-k.json').write_text(json.dumps(state))
         verdicts = [dict(ok=False, reason='mechanical: type mismatch'), dict(ok=True, kind='proved')]
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.bench, 'load', return_value=[dict(name='p', statement=': True')]), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
              mock.patch('forge.verify.check_submission', side_effect=lambda *a, **kw: verdicts.pop(0)), \
-             mock.patch.object(portfolio.bench, 'check', return_value=dict(ok=True, solved=True)):
+             mock.patch.object(portfolio.tasks, 'submit', return_value=dict(ok=True, kind='proved')):
             runner = portfolio.Portfolio('t-k', workers=1, max_tasks=1000, dry_run=True)
             prompts = []
 
@@ -2735,7 +2038,7 @@ class PortfolioRetryTests(unittest.TestCase):
                     'theorem p_d1_h1_aux_d1_h1 : True := trivial\ntheorem p_d1_h1 : True ∧ True := ⟨p_d1_h1_aux_d1_h1, trivial⟩')
                 return 0, '', 0, False
             runner._invoke = fake_invoke
-            result = runner.run_portfolio('s', ['p'], k=1, split=2)
+            result = runner.run_portfolio(['p'], k=1, split=2)
         self.assertEqual(len(prompts), 1)
         self.assertIn('mechanical: type mismatch', prompts[0])
         self.assertEqual(runner.state['lemmas']['p_d1_h1']['status'], 'proved')
@@ -2829,7 +2132,7 @@ class MemoryGateTests(unittest.TestCase):
             scheduler.Scheduler('t-mem4', workers=1, max_tasks=1, dry_run=True, min_free_memory=300)
         from forge.__main__ import main
         with self.assertRaises(SystemExit):
-            main(['portfolio', '--run', 'x', '--bench', 's', '--problems', 'p', '--min-free-memory', '300'])
+            main(['portfolio', '--run', 'x', '--problems', 'p', '--min-free-memory', '300'])
 
     def test_portfolio_cli_passes_the_gate_to_the_scheduler(self):
         from forge import __main__ as cli, portfolio
@@ -2840,7 +2143,7 @@ class MemoryGateTests(unittest.TestCase):
                 raise SystemExit(0)
         with mock.patch.object(portfolio, 'Portfolio', Fake):
             with self.assertRaises(SystemExit):
-                cli.main(['portfolio', '--run', 'x', '--bench', 's', '--problems', 'p', '--min-free-memory', '30'])
+                cli.main(['portfolio', '--run', 'x', '--problems', 'p', '--min-free-memory', '30'])
         self.assertEqual(seen['min_free_memory'], 30)
 
     def test_free_memory_reading_is_cached_briefly(self):
@@ -2894,7 +2197,7 @@ class AgentOutageTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.bench, 'load', return_value=[dict(name='p', statement=': True')]):
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))):
             runner = portfolio.Portfolio('t-out', workers=1, max_tasks=1000, dry_run=True)
             runner.items = {'p': dict(name='p', statement=': True')}
             runner.state = dict(run='t-out', problems={'p': dict(set='s', solved_by=None, dags={'d1': dict(skeleton='', holes=[dict(lemma='L', args=[])], status='open')})},

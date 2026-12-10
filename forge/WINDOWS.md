@@ -3,7 +3,7 @@
 目标：让 Windows 本和 Mac 一起跑。分工固定为：
 
 - **Mac 是主机**：只有它往 Mathlib2 库里写（清队列、`submit`、入库构建），库和队列以 Mac 上的为准。
-- **Windows 只跑评测**：用 `--shard` 拿一半评测题，成绩写进带 `@win` 的轮次文件，推到 GitHub 后由 Mac 拉回来合并。
+- **Windows 不写库**：以前 Windows 用 `--shard` 分担评测题；评测已于 2026-12-10 删除。要在 Windows 上跑论文体检，结果按 `docs/DEVELOPMENT.md` 的数据车道进库。
 
 这样两台机器永远不会同时改同一个文件，git 合并不会冲突。
 
@@ -74,37 +74,7 @@ setx FORGE_CODEX "C:\完整路径\codex.exe"
 - 推荐：改用 WSL2（Windows 自带的 Linux 子系统），在里面按 Mac/Linux 的方式装，命令换成 `./forge.sh`；
 - 或者在这台专门跑任务的电脑上加 `--sandbox danger-full-access`。这样 Codex 能改电脑上的任何文件，只在你确定这台电脑上没有重要资料时这么做。
 
-## 5. 分工跑评测
-
-两台机器用**同一个轮次名**、不同的 `@机器` 后缀，各拿一半题：
-
-Mac 上：
-
-```bash
-./forge.sh run --run mf2f-r2@mac --bench minif2f_test --all --shard 1/2 --workers 5
-```
-
-Windows 上：
-
-```powershell
-.\forge.cmd run --run mf2f-r2@win --bench minif2f_test --all --shard 2/2 --workers 5
-```
-
-两边各自跑完后，Windows 上把成绩推回去：
-
-```powershell
-git add forge/data/bench/runs forge/data/runs
-git commit -m "Benchmark run mf2f-r2@win"
-git push
-```
-
-Mac 上 `git pull`，然后：
-
-```bash
-./forge.sh bench-score minif2f_test   # "combined" 里的 mf2f-r2 就是两台合起来的总成绩
-```
-
 ## 不要在 Windows 上做的事
 
-- 不要在 Windows 上 `submit`、清队列（`run` 不带 `--bench`）或 `define`：这些会改库和队列，和 Mac 上的版本冲突。
+- 不要在 Windows 上 `submit`、清队列（`run`）或 `define`：这些会改库和队列，和 Mac 上的版本冲突。
 - 不要把 Windows 上的 `lean/Mathlib2`、`forge/data/ledger.jsonl`、`forge/data/tasks` 的改动推上去。
