@@ -83,7 +83,7 @@ def main(argv=None):
     p = sub.add_parser('run', help='调度外部 agent（默认本机 Codex）无人值守地清队列或复核论文命题')
     p.add_argument('--run', required=True, help='轮次名，日志写到 forge/data/runs/<轮次>.jsonl')
     p.add_argument('--prefix', help='队列模式：只领名称以此开头的任务')
-    p.add_argument('--prompt', default='v2', help='提示词版本：v2（默认）规则直接写在提示词里；v1 先读整份手册')
+    p.add_argument('--prompt', default='v2', choices=['v1', 'v2'], help='提示词版本：v2（默认）规则直接写在提示词里；v1 先读整份手册')
     p.add_argument('--only-even', action='store_true', help='清队列模式：只领名称哈希为偶数的任务（A/B 对比用）')
     p.add_argument('--only-odd', action='store_true', help='清队列模式：只领名称哈希为奇数的任务（A/B 对比用）')
     p.add_argument('--review-paper', help='复核模式：论文命题清单（forge/data/papers/<id>.json）')

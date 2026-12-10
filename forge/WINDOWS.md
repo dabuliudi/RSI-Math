@@ -3,7 +3,7 @@
 目标：让 Windows 本和 Mac 一起跑。分工固定为：
 
 - **Mac 是主机**：只有它往 Mathlib2 库里写（清队列、`submit`、入库构建），库和队列以 Mac 上的为准。
-- **Windows 不写库**：以前 Windows 用 `--shard` 分担评测题；评测已于 2026-12-10 删除。要在 Windows 上跑论文体检，结果按 `docs/DEVELOPMENT.md` 的数据车道进库。
+- **Windows 不写库**：以前 Windows 用 `--shard` 分担评测题；评测已于 2026-12-10 删除，目前 Windows 没有固定分工，下面“不要在 Windows 上做的事”仍然适用。
 
 这样两台机器永远不会同时改同一个文件，git 合并不会冲突。
 

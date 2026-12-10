@@ -13,6 +13,7 @@
 ~/.rsi-math/scratch/portfolio/<轮次>.json（仓库外；旧轮次仍在 forge/data/staging/portfolio）。
 """
 import json
+import os
 import re
 import threading
 import time
@@ -127,6 +128,24 @@ def _task(item, name=None, statement=None):
                 opens=item.get('opens', ''))
 
 
+def _library_mid_build(result):
+    return any('.olean' in e.get('message', '') and 'does not exist' in e.get('message', '')
+               for e in result.get('errors') or [] if isinstance(e, dict))
+
+
+def _kernel(kind, task, body, **kw):
+    """check_sketch / check_submission。检查导入 Mathlib2：别的进程（或本轮自己）入库重建时 .olean 会暂时缺失，
+    这不是证明的错，拿着入库锁再查一次；其他失败不碰锁。"""
+    from . import verify
+    check = verify.check_sketch if kind == 'sketch' else verify.check_submission
+    result = check(task, body, **kw)
+    if not result.get('ok') and _library_mid_build(result):
+        from .library import locked
+        with locked():
+            result = check(task, body, **kw)
+    return result
+
+
 def _item(name):
     """任务队列里的题目（任何状态都读得到：解出后检查命令仍要能找到它）。"""
     state, task = tasks.load(name)
@@ -136,7 +155,6 @@ def _item(name):
 
 
 def sketch_check(run, problem, path):
-    from .verify import check_sketch
     state = load_state(run)
     info = state['problems'].get(problem)
     lemma = state['lemmas'].get(problem)  # 再拆一层时，“题目”是一条子引理
@@ -145,23 +163,22 @@ def sketch_check(run, problem, path):
     try:
         if lemma:
             item = _item(lemma['problem'])
-            return check_sketch(_task(item, problem, ': ' + lemma['statement']), Path(path).read_text(encoding='utf-8'),
+            return _kernel('sketch', _task(item, problem, ': ' + lemma['statement']), Path(path).read_text(encoding='utf-8'),
                                 closed=lemma['statement'])
         item = _item(problem)
-        return check_sketch(_task(item), Path(path).read_text(encoding='utf-8'))
+        return _kernel('sketch', _task(item), Path(path).read_text(encoding='utf-8'))
     except Exception as exc:  # noqa: BLE001 - 静态检查的报错（名称不符、禁用词）原样告诉 agent
         return dict(ok=False, reason=str(exc))
 
 
 def lemma_check(run, lemma, path):
-    from .verify import check_submission
     state = load_state(run)
     info = state['lemmas'].get(lemma)
     if not info:
         return dict(ok=False, reason=f'轮次 {run} 里没有引理 {lemma}')
     try:
         item = _item(info['problem'])
-        return check_submission(_task(item, lemma, ': ' + info['statement']),
+        return _kernel('submission', _task(item, lemma, ': ' + info['statement']),
                                 main_last(Path(path).read_text(encoding='utf-8'), lemma), closed=info['statement'])
     except Exception as exc:  # noqa: BLE001
         return dict(ok=False, reason=str(exc))
@@ -218,19 +235,38 @@ class Portfolio(Scheduler):
     """在调度器上加几种工作项：sketch、lemma、assemble，以及卡住的子引理再拆一层用的 split、split_sketch，
     放在一个共享队列里，前一步完成后把下一步放进去。"""
     split, depth = 0, 1
+    items = {}
+
+    @property
+    def agent(self):
+        """这一轮领取任务、提交证明用的名字。"""
+        return f'{self.run}-portfolio'
 
     def run_portfolio(self, problems, k=6, lemma_minutes=None, lemma_attempts=2, revive=False, split=0, depth=1):
         # split：一条子引理用完尝试次数还没证出、而且还有图在等它时，再把它拆成 split 张子图（递归，最多 depth 层）
         self.k, self.lemma_attempts = k, lemma_attempts
         self.split, self.depth = split, depth
         self.lemma_seconds = (lemma_minutes or self.task_seconds // 60) * 60
-        self.items = {}
+        self.items, done = {}, []
         for p in problems:
             state, task = tasks.load(p)
+            if state == 'done':  # 已经证完（可能就是上次这一轮解出的）：接着跑时跳过，不派活
+                done.append(p)
+                continue
+            if state == 'claimed' and task.get('claimed_by') != self.agent:
+                raise ValueError(f'{p} 正由 {task.get("claimed_by")} 领取；等它归还后再拆（否则拼好的证明会被拒收）')
             if state not in ('open', 'claimed'):
                 raise ValueError(f'{p} 不是待证任务（当前：{state or "不存在"}）；组合拆解只做队列里还没证出的任务')
             self.items[p] = task
+        for p in self.items:
+            # 领下来：拆解期间清队列的工人不会再领它，拼好的证明能以领取者身份提交
+            if tasks.load(p)[0] == 'open' and tasks.claim(self.agent, name=p) is None:
+                raise ValueError(f'{p} 刚被别人领走，这次不拆')
+        problems = list(self.items)
         self.state = load_state(self.run)
+        for p in done:
+            if p in self.state['problems']:
+                self.state['problems'][p]['solved_by'] = self.state['problems'][p]['solved_by'] or 'queue'
         legacy = DATA / 'staging' / 'agents' / self.run
         if legacy.is_dir() and not self.scratch.exists():
             self.scratch = legacy  # 旧轮次接着跑：引理文件都在旧位置
@@ -280,10 +316,16 @@ class Portfolio(Scheduler):
         for name, lemma in list(self.state['lemmas'].items()):
             if lemma['problem'] in self.items and lemma.get('splits'):
                 self._maybe_assemble_lemma(name)
-        out = self._run_threads(self._worker, ())
+        try:
+            out = self._run_threads(self._worker, ())
+        finally:
+            for p in problems:  # 没拆出来的归还队列，别的工人还能接着试
+                state, task = tasks.load(p)
+                if state == 'claimed' and task.get('claimed_by') == self.agent:
+                    tasks.release(p, self.agent, f'组合拆解 {self.run} 本次没有拼出证明')
         solved = [p for p in problems if self.state['problems'][p]['solved_by']]
-        return dict(out or {}, solved=len(solved), problems=len(problems), solved_list=solved, tokens=self.tokens,
-                    state=str(_state_path(self.run)))
+        return dict(out or {}, solved=len(solved), problems=len(problems), solved_list=solved, skipped_done=done,
+                    tokens=self.tokens, state=str(_state_path(self.run)))
 
     # ---- 状态 ----
     def _save(self):
@@ -300,6 +342,7 @@ class Portfolio(Scheduler):
                 # 已经解出的题不再派活
                 self.queue = [w for w in self.queue if not self.state['problems'][w[1]]['solved_by']]
                 if self.queue:
+                    self._keep_claims()
                     self.busy += 1
                     # 先做离拼完一张题目图最近的活（同分时先来先做）：工人少时别把时间花在还差很多步的图上
                     best = min(range(len(self.queue)), key=lambda i: (self._distance(self.queue[i]), i))
@@ -308,6 +351,15 @@ class Portfolio(Scheduler):
                     self.stop_reason = '所有题目的拆解都已处理完'
                     return None
             time.sleep(5)
+
+    def _keep_claims(self):
+        """领取超过一小时没动静会被回收（tasks.STALE_SECONDS）：每派一份活就刷新一下这一轮领着的任务。"""
+        for p in self.items:
+            path = tasks._dir('claimed') / f'{p}.json'
+            try:
+                os.utime(path)
+            except OSError:
+                pass
 
     def _push(self, *items):
         with self.lock:
@@ -400,7 +452,6 @@ class Portfolio(Scheduler):
 
     # ---- sketch ----
     def _sketch(self, agent, problem, k):
-        from .verify import check_sketch
         item = self.items[problem]
         dag = f'd{k}'
         path = self.scratch / agent / f'{problem}.{dag}.sketch.lean'
@@ -415,7 +466,7 @@ class Portfolio(Scheduler):
         check = dict(ok=False, reason='没有交出骨架')
         if path.exists():
             try:
-                check = check_sketch(_task(item), path.read_text(encoding='utf-8'))
+                check = _kernel('sketch', _task(item), path.read_text(encoding='utf-8'))
             except Exception as exc:  # noqa: BLE001
                 check = dict(ok=False, reason=str(exc))
         holes = []
@@ -466,7 +517,6 @@ class Portfolio(Scheduler):
         self._push(*[('split_sketch', problem, lemma, i) for i in range(1, self.split + 1)])
 
     def _split_sketch(self, agent, problem, lemma, k):
-        from .verify import check_sketch
         info = self.state['lemmas'][lemma]
         if info['status'] == 'proved' or not self._live(info):
             return
@@ -484,7 +534,7 @@ class Portfolio(Scheduler):
         check = dict(ok=False, reason='没有交出骨架')
         if path.exists():
             try:
-                check = check_sketch(_task(item, lemma, ': ' + info['statement']), path.read_text(encoding='utf-8'),
+                check = _kernel('sketch', _task(item, lemma, ': ' + info['statement']), path.read_text(encoding='utf-8'),
                                      closed=info['statement'])
             except Exception as exc:  # noqa: BLE001
                 check = dict(ok=False, reason=str(exc))
@@ -517,7 +567,6 @@ class Portfolio(Scheduler):
 
     def _maybe_assemble_lemma(self, lemma):
         """子图的空洞全部证出：机械拼成这条引理的证明，由内核按这条引理的命题检查。"""
-        from .verify import check_submission
         info = self.state['lemmas'][lemma]
         with self.file_lock:
             if info['status'] == 'proved':
@@ -532,7 +581,7 @@ class Portfolio(Scheduler):
             subs = list(dict.fromkeys(h['lemma'] for h in d['holes']))
             body = main_last(assemble_body(lemma, d['skeleton'], [self.state['lemmas'][l]['body'] for l in subs],
                                            [(h['lemma'], h['args']) for h in d['holes']]), lemma)
-            result = check_submission(_task(item, lemma, ': ' + info['statement']), body, closed=info['statement'])
+            result = _kernel('submission', _task(item, lemma, ': ' + info['statement']), body, closed=info['statement'])
             if not result.get('ok'):  # 机械拼装失败：派一个 agent 手工拼（排队，不在这里同步等）
                 self._push(('assemble_lemma', info['problem'], lemma, sdag, result.get('reason', '')[:300]))
                 self._record(dict(mode='portfolio-lemma-assemble', task=f'{lemma}/{sdag}', worker='-', outcome='mechanical failed',
@@ -552,7 +601,6 @@ class Portfolio(Scheduler):
                 return
 
     def _assemble_lemma(self, agent, problem, lemma, sdag, reason):
-        from .verify import check_submission
         info = self.state['lemmas'][lemma]
         d = info['splits'][sdag]
         if info['status'] == 'proved':
@@ -580,7 +628,7 @@ class Portfolio(Scheduler):
         result = dict(ok=False, reason='没有交出拼装结果')
         if out.exists():
             body = main_last(out.read_text(encoding='utf-8'), lemma)
-            result = check_submission(_task(item, lemma, ': ' + info['statement']), body, closed=info['statement'])
+            result = _kernel('submission', _task(item, lemma, ': ' + info['statement']), body, closed=info['statement'])
         ok = result.get('ok') and result.get('kind') == 'proved'
         with self.file_lock:
             d['status'] = 'solved' if ok else 'assembly_failed'
@@ -596,7 +644,6 @@ class Portfolio(Scheduler):
 
     # ---- lemma ----
     def _lemma(self, agent, problem, lemma):
-        from .verify import check_submission
         info = self.state['lemmas'][lemma]
         if info['status'] == 'proved' or not self._live(info):  # 用到它的图都已作废，或已经由子图拼出
             return
@@ -617,7 +664,7 @@ class Portfolio(Scheduler):
         if path.exists():
             body = main_last(path.read_text(encoding='utf-8'), lemma)
             try:
-                result = check_submission(_task(item, lemma, ': ' + info['statement']), body, closed=info['statement'])
+                result = _kernel('submission', _task(item, lemma, ': ' + info['statement']), body, closed=info['statement'])
             except StatementError as exc:  # 提交本身不合规（剩 sorry、辅助引理名不对……）：算没证出来，可以再试
                 result = dict(ok=False, reason=str(exc))
             reason = result.get('reason', '')
@@ -707,7 +754,7 @@ class Portfolio(Scheduler):
         """拼好的证明按普通任务提交入库；静态检查拒收（命名、禁用词）时记为没解出。
         Lean、磁盘等基础设施错误照常抛出，不当成没解出。"""
         try:
-            return tasks.submit(problem, body, f'{self.run}-portfolio')
+            return tasks.submit(problem, body, self.agent)
         except StatementError as exc:
             return dict(ok=False, reason=str(exc))
 

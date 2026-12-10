@@ -1460,7 +1460,7 @@ class PortfolioTests(unittest.TestCase):
         root = Path(tmp.name)
         item = dict(name='p', statement=': True')
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', item)):
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', item)), mock.patch.object(portfolio.tasks, 'claim', return_value={}):
             runner = portfolio.Portfolio('t-pf', workers=2, max_tasks=1000, dry_run=True)
             def sketch(agent, problem, k):
                 with runner.file_lock:
@@ -1480,17 +1480,52 @@ class PortfolioTests(unittest.TestCase):
         self.assertEqual(result['solved'], 0)
         self.assertEqual({d['status'] for d in runner.state['problems']['p']['dags'].values()}, {'dead'})
 
-    def test_only_unsolved_queue_tasks_can_be_decomposed(self):
+    def test_done_tasks_are_skipped_and_missing_or_foreign_claims_refused(self):
         from forge import portfolio
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
+        states = {'done1': ('done', dict(name='done1')), 'theirs': ('claimed', dict(name='theirs', claimed_by='run-w1'))}
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
              mock.patch('forge.scheduler.DATA', root), \
-             mock.patch.object(portfolio.tasks, 'load', side_effect=lambda n: {'done1': ('done', dict(name='done1'))}.get(n, (None, None))):
+             mock.patch.object(portfolio.tasks, 'load', side_effect=lambda n: states.get(n, (None, None))), \
+             mock.patch.object(portfolio.tasks, 'claim', side_effect=AssertionError('should not claim')):
             runner = portfolio.Portfolio('t-pf', workers=1, max_tasks=10, dry_run=True)
-            for name in ('done1', 'missing'):
+            # 已经证完的题（例如上次这一轮解出的）：跳过，不报错，接着跑别的
+            out = runner.run_portfolio(['done1'], k=1)
+            self.assertEqual(out['skipped_done'], ['done1'])
+            for name in ('missing', 'theirs'):
                 with self.assertRaises(ValueError):
                     runner.run_portfolio([name], k=1)
+
+    def test_problems_are_claimed_for_the_run_and_released_if_unsolved(self):
+        from forge import portfolio
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        states = {'p': ('open', dict(name='p', statement=': True'))}
+
+        def claim(agent, name=None, **kw):
+            states[name] = ('claimed', dict(states[name][1], claimed_by=agent))
+            return states[name][1]
+        with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
+             mock.patch('forge.scheduler.DATA', root), \
+             mock.patch.object(portfolio.tasks, 'load', side_effect=lambda n: states[n]), \
+             mock.patch.object(portfolio.tasks, 'claim', side_effect=claim) as claimed, \
+             mock.patch.object(portfolio.tasks, 'release') as released:
+            runner = portfolio.Portfolio('t-cl', workers=1, max_tasks=10, dry_run=True)
+            runner._sketch = lambda agent, problem, k: None  # 规划者什么都没交
+            runner.run_portfolio(['p'], k=1)
+        claimed.assert_called_once_with('t-cl-portfolio', name='p')
+        self.assertEqual(released.call_args[0][:2], ('p', 't-cl-portfolio'))
+
+    def test_a_check_that_hits_a_library_rebuild_is_retried_under_the_lock(self):
+        from forge import portfolio
+        missing = dict(ok=False, reason='Lean 报错', errors=[dict(message='object file .../Mathlib2/Shard/S1.olean of module Mathlib2.Shard.S1 does not exist')])
+        results = [missing, dict(ok=True, kind='proved')]
+        with mock.patch('forge.verify.check_submission', side_effect=lambda *a, **k: results.pop(0)) as check, \
+                mock.patch('forge.library.locked') as locked:
+            self.assertTrue(portfolio._kernel('submission', dict(name='p', statement=': True'), 'x')['ok'])
+        self.assertEqual(check.call_count, 2)
+        locked.assert_called_once()
 
     def test_assembled_proof_is_submitted_as_the_task(self):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
@@ -1515,7 +1550,7 @@ class PortfolioTests(unittest.TestCase):
         from forge import portfolio
         stack = contextlib.ExitStack(); self.addCleanup(stack.close)
         for patch in (mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'),
-                      mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', item))):
+                      mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', item)), mock.patch.object(portfolio.tasks, 'claim', return_value={})):
             stack.enter_context(patch)
         return portfolio, portfolio.Portfolio('t-pf', workers=1, max_tasks=1000, dry_run=True)
 
@@ -1540,7 +1575,7 @@ class PortfolioTests(unittest.TestCase):
         self.assertEqual(runner.state['problems']['p']['dags']['d1']['status'], 'open')
 
     def test_failing_lemma_check_does_not_take_the_library_lock(self):
-        # 子引理检查不导入 Mathlib2，库重建与它无关：没过的检查不该再持全局入库锁重跑一遍
+        # 普通的检查失败（不是库重建造成的 .olean 缺失）不该再持全局入库锁重跑一遍
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         portfolio, runner = self._runner(root, dict(name='p', statement=': True'))
@@ -1864,7 +1899,7 @@ class PortfolioSplitTests(unittest.TestCase):
             bodies.append((task['name'], body))
             return dict(ok=True, kind='proved')
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), mock.patch.object(portfolio.tasks, 'claim', return_value={}), \
              mock.patch('forge.verify.check_sketch', return_value=dict(ok=True, holes=[dict(statement='True', hash='h2', args=[])])), \
              mock.patch('forge.verify.check_submission', side_effect=fake_submission), \
              mock.patch.object(portfolio.tasks, 'submit', return_value=dict(ok=True, kind='proved')):
@@ -1907,7 +1942,7 @@ class PortfolioSplitTests(unittest.TestCase):
             bodies.append((task['name'], body))
             return dict(ok=True, kind='proved')
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), mock.patch.object(portfolio.tasks, 'claim', return_value={}), \
              mock.patch('forge.verify.check_sketch', return_value=dict(ok=True, holes=[dict(statement='True  ∧ True', hash='h2', args=[])])), \
              mock.patch('forge.verify.check_submission', side_effect=fake_submission), \
              mock.patch.object(portfolio.tasks, 'submit', return_value=dict(ok=True, kind='proved')):
@@ -1939,7 +1974,7 @@ class PortfolioRetryTests(unittest.TestCase):
         (root / 'pf' / 't-p.json').write_text(json.dumps(state))
         prompts = []
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), mock.patch.object(portfolio.tasks, 'claim', return_value={}), \
              mock.patch('forge.verify.check_submission', return_value=dict(ok=False, reason='Lean 报错', errors=[dict(line=1, message='boom')])):
             runner = portfolio.Portfolio('t-p', workers=1, max_tasks=1000, dry_run=True)
 
@@ -1978,7 +2013,7 @@ class PortfolioRetryTests(unittest.TestCase):
         self._split_state(root, 'open')
         seen = []
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), mock.patch.object(portfolio.tasks, 'claim', return_value={}), \
              mock.patch('forge.verify.check_submission', return_value=dict(ok=True, kind='disproved')):
             runner = portfolio.Portfolio('t-k', workers=1, max_tasks=1000, dry_run=True)
             real = runner._lemma
@@ -2007,7 +2042,7 @@ class PortfolioRetryTests(unittest.TestCase):
         state['lemmas']['p_d1_h1']['splits']['d1']['status'] = 'assembling'  # 上次拼到一半被打断
         (root / 'pf' / 't-k.json').write_text(json.dumps(state))
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), mock.patch.object(portfolio.tasks, 'claim', return_value={}), \
              mock.patch('forge.verify.check_submission', return_value=dict(ok=True, kind='proved')), \
              mock.patch.object(portfolio.tasks, 'submit', return_value=dict(ok=True, kind='proved')):
             runner = portfolio.Portfolio('t-k', workers=1, max_tasks=1000, dry_run=True)
@@ -2026,7 +2061,7 @@ class PortfolioRetryTests(unittest.TestCase):
         (root / 'pf' / 't-k.json').write_text(json.dumps(state))
         verdicts = [dict(ok=False, reason='mechanical: type mismatch'), dict(ok=True, kind='proved')]
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), \
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), mock.patch.object(portfolio.tasks, 'claim', return_value={}), \
              mock.patch('forge.verify.check_submission', side_effect=lambda *a, **kw: verdicts.pop(0)), \
              mock.patch.object(portfolio.tasks, 'submit', return_value=dict(ok=True, kind='proved')):
             runner = portfolio.Portfolio('t-k', workers=1, max_tasks=1000, dry_run=True)
@@ -2197,7 +2232,7 @@ class AgentOutageTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         with mock.patch.object(portfolio, 'STATE_DIR', root / 'pf'), mock.patch('forge.scheduler.RUNS', root / 'runs'), \
-             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))):
+             mock.patch('forge.scheduler.DATA', root), mock.patch.object(portfolio.tasks, 'load', return_value=('open', dict(name='p', statement=': True'))), mock.patch.object(portfolio.tasks, 'claim', return_value={}):
             runner = portfolio.Portfolio('t-out', workers=1, max_tasks=1000, dry_run=True)
             runner.items = {'p': dict(name='p', statement=': True')}
             runner.state = dict(run='t-out', problems={'p': dict(set='s', solved_by=None, dags={'d1': dict(skeleton='', holes=[dict(lemma='L', args=[])], status='open')})},
