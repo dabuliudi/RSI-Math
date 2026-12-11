@@ -1,0 +1,16 @@
+{
+  "name": "x1109_3550_cayleyReach",
+  "statement": "def x1109_3550_cayleyReach {G : Type*} [Group G] (A : Set G) : ℕ → Set G\n  | 0 => {1}\n  | k + 1 => x1109_3550_cayleyReach A k ∪ { g | ∃ x ∈ x1109_3550_cayleyReach A k, ∃ a ∈ A, g = x * a ∨ g = x * a⁻¹ }",
+  "informal": "Set of elements of a group G reachable from 1 in at most k steps in the undirected Cayley graph Γ(G, A) (Helfgott-Seress 1109.3550, Sec. 1.1).",
+  "origin": "definition",
+  "source": "arxiv:1109.3550",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T05:03:10-0600",
+  "status": "defined",
+  "closed_by": "audit-batch5",
+  "finished_at": "2026-12-11T05:04:16-0600",
+  "type": "{G : Type u_1} → [Group G] → Set G → ℕ → Set G"
+}

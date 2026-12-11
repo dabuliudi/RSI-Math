@@ -1,0 +1,15 @@
+{
+  "name": "x1509_05363_cor1_2",
+  "statement": "(f : ℕ → ℤ) (hf : ∀ n, 1 ≤ n → f n = 1 ∨ f n = -1) (C : ℕ) : ∃ n d : ℕ, 1 ≤ n ∧ 1 ≤ d ∧ (C : ℤ) < |∑ j ∈ Finset.Icc 1 n, f (j * d)|",
+  "closed": "∀ (f : ℕ → ℤ) (hf : ∀ n, 1 ≤ n → f n = 1 ∨ f n = -1) (C : ℕ), ∃ n d : ℕ, 1 ≤ n ∧ 1 ≤ d ∧ (C : ℤ) < |∑ j ∈ Finset.Icc 1 n, f (j * d)|",
+  "informal": "Main theorem specialized to {-1, +1}-valued sequences (Corollary 1.2).",
+  "origin": "conjecture",
+  "source": "arxiv:1509.05363",
+  "original": "Every sequence f(1), f(2), ... taking values in {-1, +1} has infinite discrepancy.",
+  "proposed_by": "audit-batch5",
+  "hash": "3794826247",
+  "type": "∀ (f : ℕ → ℤ), (∀ (n : ℕ), 1 ≤ n → f n = 1 ∨ f n = -1) → ∀ (C : ℕ), ∃ n d, 1 ≤ n ∧ 1 ≤ d ∧ ↑C < |∑ j ∈ Finset.Icc 1 n, f (j * d)|",
+  "attempts": [],
+  "created_at": "2026-12-11T05:11:39-0600",
+  "status": "open"
+}

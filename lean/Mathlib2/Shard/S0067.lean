@@ -2671,4 +2671,107 @@ theorem x2107_11599_lem5_disproof :
   simp [Fin.sum_univ_two, Fin.sum_univ_three] at h01
 end
 
+-- forge:entry x1509_05363_bccSign kind=definition origin=definition
+section
+/- Borwein-Choi-Coons completely multiplicative sign function χ̃_3 on ℕ: strips powers of 3 and returns +1 if m ≡ 1 (mod 3), -1 if m ≡ 2 (mod 3), 0 if n = 0 (Tao 1509.05363, Example 1.4). -/
+noncomputable def x1509_05363_bccSign (n : ℕ) : ℤ :=
+  if n = 0 then 0 else if (n / 3 ^ (padicValNat 3 n)) % 3 = 1 then 1 else -1
+end
+
+-- forge:entry x1311_4600_admissible kind=definition origin=definition
+section
+/- A finite set H of non-negative integers is admissible if for every prime p there is a residue class a mod p missed by H (Maynard 1311.4600, Sec. 1). -/
+def x1311_4600_admissible (H : Finset ℕ) : Prop :=
+  ∀ p : ℕ, Nat.Prime p → ∃ a : ℕ, ∀ h ∈ H, h % p ≠ a % p
+end
+
+-- forge:entry x1109_3550_cayleyReach kind=definition origin=definition
+section
+/- Set of elements of a group G reachable from 1 in at most k steps in the undirected Cayley graph Γ(G, A) (Helfgott-Seress 1109.3550, Sec. 1.1). -/
+def x1109_3550_cayleyReach {G : Type*} [Group G] (A : Set G) : ℕ → Set G
+  | 0 => {1}
+  | k + 1 => x1109_3550_cayleyReach A k ∪ { g | ∃ x ∈ x1109_3550_cayleyReach A k, ∃ a ∈ A, g = x * a ∨ g = x * a⁻¹ }
+end
+
+-- forge:entry x1109_3550_diamLe kind=definition origin=definition
+section
+/- The undirected Cayley graph Γ(G, A) has diameter at most d (Helfgott-Seress 1109.3550, Sec. 1.1). -/
+def x1109_3550_diamLe {G : Type*} [Group G] (A : Set G) (d : ℕ) : Prop :=
+  ∀ g : G, g ∈ x1109_3550_cayleyReach A d
+end
+
+-- forge:entry x1311_4600_primes_admissible kind=proved origin=conjecture
+section
+/- Standard admissibility criterion for prime tuples in Sec. 1. -/
+theorem x1311_4600_primes_admissible (H : Finset ℕ) (hp : ∀ h ∈ H, Nat.Prime h ∧ H.card < h) : x1311_4600_admissible H := by
+  intro p hprime
+  by_cases hle : p ≤ H.card
+  · refine ⟨0, fun h hh => ?_⟩
+    obtain ⟨hhp, hhgt⟩ := hp h hh
+    simp only [Nat.zero_mod]
+    intro hmod
+    have hdvd : p ∣ h := Nat.dvd_of_mod_eq_zero hmod
+    have heq : p = h := (Nat.prime_dvd_prime_iff_eq hprime hhp).mp hdvd
+    omega
+  · push_neg at hle
+    have himg : (H.image (fun h => h % p)).card < (Finset.range p).card := by
+      rw [Finset.card_range]
+      exact (Finset.card_image_le).trans_lt hle
+    have hne : (Finset.range p \ H.image (fun h => h % p)).Nonempty := by
+      rw [Finset.nonempty_iff_ne_empty]
+      intro hempty
+      have hsub : Finset.range p ⊆ H.image (fun h => h % p) := Finset.sdiff_eq_empty_iff_subset.mp hempty
+      have := Finset.card_le_card hsub
+      omega
+    obtain ⟨a, ha⟩ := hne
+    rw [Finset.mem_sdiff, Finset.mem_range, Finset.mem_image] at ha
+    refine ⟨a, fun h hh hmod => ha.2 ⟨h, hh, ?_⟩⟩
+    rwa [Nat.mod_eq_of_lt ha.1] at hmod
+end
+
+-- forge:entry x1509_05363_ex1_3 kind=proved origin=conjecture
+section
+/- Example 1.3: discrepancy of a non-principal Dirichlet character of period q is at most q. -/
+theorem x1509_05363_ex1_3 (q : ℕ) (hq : 1 ≤ q) (χ : ℕ → ℂ) (hmul : ∀ a b, χ (a * b) = χ a * χ b) (hbdd : ∀ n, ‖χ n‖ ≤ 1) (hper : ∀ n, χ (n + q) = χ n) (hzero : ∑ j ∈ Finset.range q, χ j = 0) (n d : ℕ) : ‖∑ j ∈ Finset.Icc 1 n, χ (j * d)‖ ≤ (q : ℝ) := by
+  have hfac : ∑ j ∈ Finset.Icc 1 n, χ (j * d) = (∑ j ∈ Finset.Icc 1 n, χ j) * χ d := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun j _ => hmul j d
+  rw [hfac, norm_mul]
+  have h1 : ∀ m : ℕ, ‖∑ j ∈ Finset.Icc 1 m, χ j‖ ≤ (q : ℝ) := by
+    have hblock : ∀ a : ℕ, ∑ j ∈ Finset.Ico a (a + q), χ j = 0 := by
+      intro a
+      induction a with
+      | zero => simpa [Nat.Ico_zero_eq_range] using hzero
+      | succ a ih =>
+        have h1 : Finset.Ico (a + 1) (a + 1 + q) = insert (a + q) ((Finset.Ico a (a + q)).erase a) := by
+          ext x; simp only [Finset.mem_Ico, Finset.mem_insert, Finset.mem_erase]; omega
+        rw [h1, Finset.sum_insert (by simp)]
+        have h2 : ∑ x ∈ (Finset.Ico a (a + q)).erase a, χ x + χ a = ∑ x ∈ Finset.Ico a (a + q), χ x :=
+          Finset.sum_erase_add _ _ (by simp; omega)
+        have h3 : χ (a + q) = χ a := hper a
+        rw [h3]
+        have h4 : χ a + ∑ x ∈ (Finset.Ico a (a + q)).erase a, χ x = 0 := by
+          rw [add_comm, h2, ih]
+        exact h4
+    intro m
+    induction m using Nat.strong_induction_on with
+    | h m ih =>
+      by_cases hlt : m < q
+      · calc ‖∑ j ∈ Finset.Icc 1 m, χ j‖ ≤ ∑ j ∈ Finset.Icc 1 m, ‖χ j‖ := norm_sum_le _ _
+          _ ≤ ∑ _j ∈ Finset.Icc 1 m, (1 : ℝ) := Finset.sum_le_sum fun j _ => hbdd j
+          _ = (m : ℝ) := by simp
+          _ ≤ (q : ℝ) := by exact_mod_cast le_of_lt hlt
+      · push_neg at hlt
+        have hsplit : Finset.Icc 1 m = Finset.Icc 1 (m - q) ∪ Finset.Ico (m - q + 1) (m - q + 1 + q) := by
+          ext x; simp only [Finset.mem_Icc, Finset.mem_union, Finset.mem_Ico]; omega
+        have hdisj : Disjoint (Finset.Icc 1 (m - q)) (Finset.Ico (m - q + 1) (m - q + 1 + q)) := by
+          rw [Finset.disjoint_left]; intro x hx1 hx2
+          simp only [Finset.mem_Icc, Finset.mem_Ico] at hx1 hx2; omega
+        rw [hsplit, Finset.sum_union hdisj, hblock (m - q + 1), add_zero]
+        exact ih (m - q) (by omega)
+  calc ‖∑ j ∈ Finset.Icc 1 n, χ j‖ * ‖χ d‖ ≤ (q : ℝ) * 1 :=
+        mul_le_mul (h1 n) (hbdd d) (norm_nonneg _) (by positivity)
+    _ = (q : ℝ) := mul_one _
+end
+
 end Mathlib2

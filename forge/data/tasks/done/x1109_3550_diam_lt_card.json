@@ -1,0 +1,17 @@
+{
+  "name": "x1109_3550_diam_lt_card",
+  "statement": "(G : Type) [Group G] [Fintype G] (A : Set G) (hgen : Subgroup.closure A = ⊤) : x1109_3550_diamLe A (Fintype.card G - 1)",
+  "closed": "∀ (G : Type) [Group G] [Fintype G] (A : Set G) (hgen : Subgroup.closure A = ⊤), x1109_3550_diamLe A (Fintype.card G - 1)",
+  "informal": "Fundamental diameter bound for finite Cayley graphs (Sec. 1.1).",
+  "origin": "conjecture",
+  "source": "arxiv:1109.3550",
+  "original": "For any finite group G and generating set A, every element is reachable in at most |G| - 1 steps in Γ(G, A).",
+  "proposed_by": "audit-batch5",
+  "hash": "1905427150",
+  "type": "∀ (G : Type) [inst : Group G] [inst_1 : Fintype G] (A : Set G), Subgroup.closure A = ⊤ → Mathlib2.x1109_3550_diamLe A (Fintype.card G - 1)",
+  "attempts": [],
+  "created_at": "2026-12-11T05:26:21-0600",
+  "status": "proved",
+  "closed_by": "audit-batch5",
+  "finished_at": "2026-12-11T05:45:52-0600"
+}

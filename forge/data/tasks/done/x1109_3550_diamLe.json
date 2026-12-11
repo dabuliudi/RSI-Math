@@ -1,0 +1,16 @@
+{
+  "name": "x1109_3550_diamLe",
+  "statement": "def x1109_3550_diamLe {G : Type*} [Group G] (A : Set G) (d : ℕ) : Prop :=\n  ∀ g : G, g ∈ x1109_3550_cayleyReach A d",
+  "informal": "The undirected Cayley graph Γ(G, A) has diameter at most d (Helfgott-Seress 1109.3550, Sec. 1.1).",
+  "origin": "definition",
+  "source": "arxiv:1109.3550",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T05:04:44-0600",
+  "status": "defined",
+  "closed_by": "audit-batch5",
+  "finished_at": "2026-12-11T05:05:49-0600",
+  "type": "{G : Type u_1} → [Group G] → Set G → ℕ → Prop"
+}

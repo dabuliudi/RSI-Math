@@ -1,0 +1,17 @@
+{
+  "name": "x1509_05363_ex1_4_mult",
+  "statement": "(a b : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b) : x1509_05363_bccSign (a * b) = x1509_05363_bccSign a * x1509_05363_bccSign b",
+  "closed": "∀ (a b : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b), x1509_05363_bccSign (a * b) = x1509_05363_bccSign a * x1509_05363_bccSign b",
+  "informal": "Example 1.4: complete multiplicativity of χ̃_3.",
+  "origin": "conjecture",
+  "source": "arxiv:1509.05363",
+  "original": "The Borwein-Choi-Coons function χ̃_3 : ℕ → {-1, +1} is completely multiplicative on positive integers.",
+  "proposed_by": "audit-batch5",
+  "hash": "3488027687",
+  "type": "∀ (a b : ℕ), 1 ≤ a → 1 ≤ b → Mathlib2.x1509_05363_bccSign (a * b) = Mathlib2.x1509_05363_bccSign a * Mathlib2.x1509_05363_bccSign b",
+  "attempts": [],
+  "created_at": "2026-12-11T05:15:53-0600",
+  "status": "proved",
+  "closed_by": "audit-batch5",
+  "finished_at": "2026-12-11T05:42:50-0600"
+}

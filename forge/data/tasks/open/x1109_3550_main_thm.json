@@ -1,0 +1,15 @@
+{
+  "name": "x1109_3550_main_thm",
+  "statement": ": ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ), 3 ≤ n → ∀ (A : Set (Equiv.Perm (Fin n))), Subgroup.closure A = ⊤ → ∃ d : ℕ, (d : ℝ) ≤ Real.exp (C * (Real.log (n : ℝ)) ^ 4 * Real.log (Real.log (n : ℝ))) ∧ x1109_3550_diamLe A d",
+  "closed": "∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ), 3 ≤ n → ∀ (A : Set (Equiv.Perm (Fin n))), Subgroup.closure A = ⊤ → ∃ d : ℕ, (d : ℝ) ≤ Real.exp (C * (Real.log (n : ℝ)) ^ 4 * Real.log (Real.log (n : ℝ))) ∧ x1109_3550_diamLe A d",
+  "informal": "Main theorem of Helfgott-Seress (Annals of Math 2014).",
+  "origin": "conjecture",
+  "source": "arxiv:1109.3550",
+  "original": "diam(Sym(n)) = exp(O((log n)^4 log log n)) for all generating sets of Sym(n).",
+  "proposed_by": "audit-batch5",
+  "hash": "17965201",
+  "type": "∃ C, 0 < C ∧ ∀ (n : ℕ), 3 ≤ n → ∀ (A : Set (Equiv.Perm (Fin n))), Subgroup.closure A = ⊤ → ∃ d, ↑d ≤ Real.exp (C * Real.log ↑n ^ 4 * Real.log (Real.log ↑n)) ∧ Mathlib2.x1109_3550_diamLe A d",
+  "attempts": [],
+  "created_at": "2026-12-11T05:32:15-0600",
+  "status": "open"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "x1311_4600_primes_admissible",
+  "statement": "(H : Finset ℕ) (hp : ∀ h ∈ H, Nat.Prime h ∧ H.card < h) : x1311_4600_admissible H",
+  "closed": "∀ (H : Finset ℕ) (hp : ∀ h ∈ H, Nat.Prime h ∧ H.card < h), x1311_4600_admissible H",
+  "informal": "Standard admissibility criterion for prime tuples in Sec. 1.",
+  "origin": "conjecture",
+  "source": "arxiv:1311.4600",
+  "original": "Any finite set H of primes all strictly larger than |H| is admissible.",
+  "proposed_by": "audit-batch5",
+  "hash": "946057734",
+  "type": "∀ (H : Finset ℕ), (∀ h ∈ H, Nat.Prime h ∧ H.card < h) → Mathlib2.x1311_4600_admissible H",
+  "attempts": [],
+  "created_at": "2026-12-11T05:19:46-0600",
+  "status": "proved",
+  "closed_by": "audit-batch5",
+  "finished_at": "2026-12-11T05:36:50-0600"
+}
