@@ -1,0 +1,16 @@
+{
+  "name": "x1605_01506_entropy_symm",
+  "statement": "(x : ℝ) : x1605_01506_binEntropy x = x1605_01506_binEntropy (1 - x)",
+  "closed": "∀ (x : ℝ), x1605_01506_binEntropy x = x1605_01506_binEntropy (1 - x)",
+  "informal": "Symmetry of the binary entropy function used in Section 1–2.",
+  "origin": "conjecture",
+  "source": "arxiv:1605.01506",
+  "original": "The binary entropy function H(x) = -x log_2 x - (1 - x) log_2 (1 - x) satisfies H(x) = H(1 - x).",
+  "proposed_by": "audit-batch4",
+  "hash": "2433695880",
+  "type": "∀ (x : ℝ), Mathlib2.x1605_01506_binEntropy x = Mathlib2.x1605_01506_binEntropy (1 - x)",
+  "attempts": [],
+  "created_at": "2026-12-11T04:27:03-0600",
+  "status": "known",
+  "known_as": "Mathlib2.x1605_01506_binEntropy（grind [Mathlib2.x1605_01506_binEntropy]）"
+}

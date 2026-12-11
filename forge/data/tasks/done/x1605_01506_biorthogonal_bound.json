@@ -1,0 +1,17 @@
+{
+  "name": "x1605_01506_biorthogonal_bound",
+  "statement": "(F : Type) [Field F] (m : ℕ) (A : Type) [Fintype A] (u v : A → Fin m → F) (horth : ∀ a b : A, (∑ i : Fin m, u a i * v b i) = 0 ↔ a ≠ b) : Fintype.card A ≤ m",
+  "closed": "∀ (F : Type) [Field F] (m : ℕ) (A : Type) [Fintype A] (u v : A → Fin m → F) (horth : ∀ a b : A, (∑ i : Fin m, u a i * v b i) = 0 ↔ a ≠ b), Fintype.card A ≤ m",
+  "informal": "Core linear-algebraic argument in the proof of Lemma 1 (lines 176–180).",
+  "origin": "conjecture",
+  "source": "arxiv:1605.01506",
+  "original": "If u(a), v(b) ∈ F^m satisfy ⟨u(a), v(b)⟩ = 0 iff a ≠ b for all a, b ∈ A, then the vectors u(a) are linearly independent, hence |A| ≤ m.",
+  "proposed_by": "audit-batch4",
+  "hash": "1607237136",
+  "type": "∀ (F : Type) [inst : Field F] (m : ℕ) (A : Type) [inst_1 : Fintype A] (u v : A → Fin m → F), (∀ (a b : A), ∑ i, u a i * v b i = 0 ↔ a ≠ b) → Fintype.card A ≤ m",
+  "attempts": [],
+  "created_at": "2026-12-11T04:20:01-0600",
+  "status": "proved",
+  "closed_by": "audit-batch4",
+  "finished_at": "2026-12-11T04:36:45-0600"
+}

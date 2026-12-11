@@ -1,0 +1,16 @@
+{
+  "name": "x1907_00847_cubeGraph",
+  "statement": "def x1907_00847_cubeGraph (n : ℕ) : SimpleGraph (Fin n → Bool) :=\n  { Adj := fun x y => (Finset.univ.filter (fun i : Fin n => x i ≠ y i)).card = 1\n    symm := ⟨fun x y h => by convert h using 2; ext i; simp [ne_comm]⟩\n    loopless := ⟨fun x h => by simp at h⟩ }",
+  "informal": "The n-dimensional hypercube graph Q^n on (Fin n → Bool), where two vertices are adjacent iff they differ in exactly one coordinate (Huang 1907.00847, Sec. 1).",
+  "origin": "definition",
+  "source": "arxiv:1907.00847",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T03:43:57-0600",
+  "status": "defined",
+  "closed_by": "audit-batch4",
+  "finished_at": "2026-12-11T03:45:13-0600",
+  "type": "(n : ℕ) → SimpleGraph (Fin n → Bool)"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "x1605_09223_thm4",
+  "statement": "(F : Type) [Field F] [Fintype F] (n : ℕ) (α β γ : F) (hsum : α + β + γ = 0) (hγ : γ ≠ 0) (A : Finset (Fin n → F)) (hfree : ∀ a1 ∈ A, ∀ a2 ∈ A, ∀ a3 ∈ A, α • a1 + β • a2 + γ • a3 = 0 → a1 = a2 ∧ a2 = a3) : A.card ≤ 3 * x1605_09223_monomialCount (Fintype.card F) n ((Fintype.card F - 1) * n / 3)",
+  "closed": "∀ (F : Type) [Field F] [Fintype F] (n : ℕ) (α β γ : F) (hsum : α + β + γ = 0) (hγ : γ ≠ 0) (A : Finset (Fin n → F)) (hfree : ∀ a1 ∈ A, ∀ a2 ∈ A, ∀ a3 ∈ A, α • a1 + β • a2 + γ • a3 = 0 → a1 = a2 ∧ a2 = a3), A.card ≤ 3 * x1605_09223_monomialCount (Fintype.card F) n ((Fintype.card F - 1) * n / 3)",
+  "informal": "Main theorem (Theorem 4): general linear-equation-free bound over F_q^n.",
+  "origin": "conjecture",
+  "source": "arxiv:1605.09223",
+  "original": "Let α, β, γ ∈ F_q with α + β + γ = 0 and γ ≠ 0, and let A ⊆ F_q^n have no solutions to α a_1 + β a_2 + γ a_3 = 0 except a_1 = a_2 = a_3. Then |A| ≤ 3 m_{(q-1)n/3}.",
+  "proposed_by": "audit-batch4",
+  "hash": "1004007992",
+  "type": "∀ (F : Type) [inst : Field F] [inst_1 : Fintype F] (n : ℕ) (α β γ : F), α + β + γ = 0 → γ ≠ 0 → ∀ (A : Finset (Fin n → F)), (∀ a1 ∈ A, ∀ a2 ∈ A, ∀ a3 ∈ A, α • a1 + β • a2 + γ • a3 = 0 → a1 = a2 ∧ a2 = a3) → A.card ≤ 3 * Mathlib2.x1605_09223_monomialCount (Fintype.card F) n ((Fintype.card F - 1) * n / 3)",
+  "attempts": [],
+  "created_at": "2026-12-11T04:15:54-0600",
+  "status": "open"
+}

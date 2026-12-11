@@ -1,0 +1,16 @@
+{
+  "name": "x1907_00847_huangMatrix",
+  "statement": "def x1907_00847_huangMatrix : (n : ℕ) → Matrix (Fin n → Bool) (Fin n → Bool) ℝ\n  | 0 => 0\n  | n + 1 => fun x y =>\n      if x 0 = y 0 then\n        if x 0 = false then x1907_00847_huangMatrix n (Fin.tail x) (Fin.tail y)\n        else -x1907_00847_huangMatrix n (Fin.tail x) (Fin.tail y)\n      else\n        if Fin.tail x = Fin.tail y then 1 else 0",
+  "informal": "Huang's recursive signed adjacency matrix A_n of the n-dimensional hypercube Q^n, satisfying A_n^2 = n I (Huang 1907.00847, Lemma 2.2).",
+  "origin": "definition",
+  "source": "arxiv:1907.00847",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T03:45:46-0600",
+  "status": "defined",
+  "closed_by": "audit-batch4",
+  "finished_at": "2026-12-11T03:47:36-0600",
+  "type": "(n : ℕ) → Matrix (Fin n → Bool) (Fin n → Bool) ℝ"
+}

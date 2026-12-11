@@ -1,0 +1,70 @@
+{
+  "arxiv": "1605.01506",
+  "title": "Progression-free sets in Z_4^n are exponentially small",
+  "url": "https://arxiv.org/abs/1605.01506",
+  "auditor": "audit-batch4",
+  "definitions": [
+    {
+      "name": "x1605_01506_binEntropy",
+      "lean": "noncomputable def x1605_01506_binEntropy (x : ℝ) : ℝ :=\n  -x * (Real.log x / Real.log 2) - (1 - x) * (Real.log (1 - x) / Real.log 2)",
+      "notes": "Binary entropy function H(x) on (0,1)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Sec. 2 biorthogonal vector bound (proof of Lemma 1)",
+      "name": "x1605_01506_biorthogonal_bound",
+      "original": "If u(a), v(b) ∈ F^m satisfy ⟨u(a), v(b)⟩ = 0 iff a ≠ b for all a, b ∈ A, then the vectors u(a) are linearly independent, hence |A| ≤ m.",
+      "lean": "(F : Type) [Field F] (m : ℕ) (A : Type) [Fintype A] (u v : A → Fin m → F) (horth : ∀ a b : A, (∑ i : Fin m, u a i * v b i) = 0 ↔ a ≠ b) : Fintype.card A ≤ m",
+      "notes": "Core linear-algebraic argument in the proof of Lemma 1 (lines 176–180).",
+      "fidelity": {
+        "twin": "{F A : Type} [Field F] [Fintype A] (m : ℕ) (u v : A → Fin m → F) (h : ∀ a b : A, (∑ i : Fin m, u a i * v b i) = 0 ↔ a ≠ b) : Fintype.card A ≤ m",
+        "twin_by": "twin-batch4",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1605_01506_biorthogonal_bound : (∀ (F : Type) [Field F] (m : ℕ) (A : Type) [Fintype A] (u v : A → Fin m → F) (horth : ∀ a b : A, (∑ i : Fin m, u a i * v b i) = 0 ↔ a ≠ b), Fintype.card A ≤ m) ↔ (∀ {F A : Type} [Field F] [Fintype A] (m : ℕ) (u v : A → Fin m → F) (h : ∀ a b : A, (∑ i : Fin m, u a i * v b i) = 0 ↔ a ≠ b), Fintype.card A ≤ m) := by\n  constructor\n  · intro hA F A _ _ m u v h; exact hA F m A u v h\n  · intro hB F _ m A _ u v h; exact hB m u v h\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1 translation invariance of progression-free sets",
+      "name": "x1605_01506_translate_3ap",
+      "original": "Translation by any element of an abelian group preserves the property of being progression-free.",
+      "lean": "(G : Type) [AddCommGroup G] [DecidableEq G] (A : Finset G) (g : G) (hA : x1605_09223_is3APFree A) : x1605_09223_is3APFree (A.image (fun x => x + g))",
+      "notes": "Used in Corollary 1's coset decomposition argument (lines 124–126).",
+      "fidelity": {
+        "twin": "{G : Type} [AddCommGroup G] [DecidableEq G] (A : Finset G) (g : G) (hA : x1605_09223_is3APFree A) : x1605_09223_is3APFree (A.image (fun x => x + g))",
+        "twin_by": "twin-batch4",
+        "verdict": "defeq",
+        "queued": "known"
+      }
+    },
+    {
+      "label": "Theorem 1 (Croot-Lev-Pach main theorem)",
+      "name": "x1605_01506_thm1",
+      "original": "If n ≥ 1 and A ⊆ Z_4^n is progression-free, then |A| ≤ 4^{γ n} where γ = max { (1/2)(H(0.5 - ε) + H(2ε)) : 0 < ε < 0.25 }.",
+      "lean": "(n : ℕ) (hn : 1 ≤ n) (A : Finset (Fin n → ZMod 4)) (hA : x1605_09223_is3APFree A) (γ : ℝ) (hγ : ∀ ε : ℝ, 0 < ε → ε < 1 / 4 → (x1605_01506_binEntropy (1 / 2 - ε) + x1605_01506_binEntropy (2 * ε)) / 2 ≤ γ) : (A.card : ℝ) ≤ (4 : ℝ) ^ (γ * (n : ℝ))",
+      "notes": "Main theorem (Theorem 1): exponential bound for 3-AP-free subsets of Z_4^n.",
+      "fidelity": {
+        "twin": "(n : ℕ) (hn : 1 ≤ n) (A : Finset (Fin n → ZMod 4)) (hA : x1605_09223_is3APFree A) (γ : ℝ) (hγ : ∀ ε : ℝ, 0 < ε → ε < 1 / 4 → (x1605_01506_binEntropy (1 / 2 - ε) + x1605_01506_binEntropy (2 * ε)) / 2 ≤ γ) : (A.card : ℝ) ≤ (4 : ℝ) ^ (γ * (n : ℝ))",
+        "twin_by": "twin-batch4",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1 binary entropy symmetry H(x) = H(1 - x)",
+      "name": "x1605_01506_entropy_symm",
+      "original": "The binary entropy function H(x) = -x log_2 x - (1 - x) log_2 (1 - x) satisfies H(x) = H(1 - x).",
+      "lean": "(x : ℝ) : x1605_01506_binEntropy x = x1605_01506_binEntropy (1 - x)",
+      "notes": "Symmetry of the binary entropy function used in Section 1–2.",
+      "fidelity": {
+        "twin": "(x : ℝ) : x1605_01506_binEntropy x = x1605_01506_binEntropy (1 - x)",
+        "twin_by": "twin-batch4",
+        "verdict": "defeq",
+        "queued": "known"
+      }
+    }
+  ]
+}

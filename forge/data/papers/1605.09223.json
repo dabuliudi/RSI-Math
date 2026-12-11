@@ -1,0 +1,78 @@
+{
+  "arxiv": "1605.09223",
+  "title": "On large subsets of F_q^n with no three-term arithmetic progression",
+  "url": "https://arxiv.org/abs/1605.09223",
+  "auditor": "audit-batch4",
+  "definitions": [
+    {
+      "name": "x1605_09223_monomialCount",
+      "lean": "def x1605_09223_monomialCount (q n d : ℕ) : ℕ :=\n  (Finset.univ.filter (fun e : Fin n → Fin q => ∑ i : Fin n, (e i : ℕ) ≤ d)).card",
+      "notes": "Dimension m_d of S_n^d."
+    },
+    {
+      "name": "x1605_09223_is3APFree",
+      "lean": "def x1605_09223_is3APFree {G : Type*} [AddCommMonoid G] (A : Finset G) : Prop :=\n  ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, a ≠ b → b ≠ c → a ≠ c → a + b ≠ c + c",
+      "notes": "3-term arithmetic progression free subset."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Sec. 1 monomial complement bound",
+      "name": "x1605_09223_monomial_compl",
+      "original": "q^n - m_d is the number of q-power-free monomials whose degree is greater than d; these are naturally in bijection with those monomials whose degree is less than (q-1)n - d, of which there are at most m_{(q-1)n - d}.",
+      "lean": "(q n d : ℕ) (hq : 1 ≤ q) (hd : d ≤ (q - 1) * n) : q ^ n ≤ x1605_09223_monomialCount q n d + x1605_09223_monomialCount q n ((q - 1) * n - d)",
+      "notes": "Key duality step in the proof of Theorem 4 (line 117).",
+      "fidelity": {
+        "twin": "(q n d : ℕ) (hq : 1 ≤ q) (hd : d ≤ (q - 1) * n) : q ^ n ≤ x1605_09223_monomialCount q n d + x1605_09223_monomialCount q n ((q - 1) * n - d)",
+        "twin_by": "twin-batch4",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1 maximal support lemma",
+      "name": "x1605_09223_max_support",
+      "original": "View the elements of V as functions on X and let P ∈ V have maximal support Σ. Then |Σ| ≥ dim V.",
+      "lean": "(F : Type) [Field F] (X : Type) [Fintype X] [DecidableEq X] (V : Submodule F (X → F)) : ∃ f ∈ V, open Classical in Module.finrank F V ≤ (Finset.univ.filter (fun x : X => f x ≠ 0)).card",
+      "notes": "Linear-algebraic support lemma used in the proof of Theorem 4 (line 107).",
+      "fidelity": {
+        "twin": "{F X : Type} [Field F] [Fintype X] [DecidableEq X] (V : Submodule F (X → F)) : ∃ f ∈ V, open Classical in Module.finrank F V ≤ (Finset.univ.filter (fun x : X => f x ≠ 0)).card",
+        "twin_by": "twin-batch4",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1605_09223_max_support : (∀ (F : Type) [Field F] (X : Type) [Fintype X] [DecidableEq X] (V : Submodule F (X → F)), ∃ f ∈ V, open Classical in Module.finrank F V ≤ (Finset.univ.filter (fun x : X => f x ≠ 0)).card) ↔ (∀ {F X : Type} [Field F] [Fintype X] [DecidableEq X] (V : Submodule F (X → F)), ∃ f ∈ V, open Classical in Module.finrank F V ≤ (Finset.univ.filter (fun x : X => f x ≠ 0)).card) := by\n  constructor\n  · intro hA F X _ _ _ V; exact hA F X V\n  · intro hB F _ X _ _ V; exact hB V\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 4 (Ellenberg-Gijswijt main theorem)",
+      "name": "x1605_09223_thm4",
+      "original": "Let α, β, γ ∈ F_q with α + β + γ = 0 and γ ≠ 0, and let A ⊆ F_q^n have no solutions to α a_1 + β a_2 + γ a_3 = 0 except a_1 = a_2 = a_3. Then |A| ≤ 3 m_{(q-1)n/3}.",
+      "lean": "(F : Type) [Field F] [Fintype F] (n : ℕ) (α β γ : F) (hsum : α + β + γ = 0) (hγ : γ ≠ 0) (A : Finset (Fin n → F)) (hfree : ∀ a1 ∈ A, ∀ a2 ∈ A, ∀ a3 ∈ A, α • a1 + β • a2 + γ • a3 = 0 → a1 = a2 ∧ a2 = a3) : A.card ≤ 3 * x1605_09223_monomialCount (Fintype.card F) n ((Fintype.card F - 1) * n / 3)",
+      "notes": "Main theorem (Theorem 4): general linear-equation-free bound over F_q^n.",
+      "fidelity": {
+        "twin": "{F : Type} [Field F] [Fintype F] (n : ℕ) (α β γ : F) (hsum : α + β + γ = 0) (hγ : γ ≠ 0) (A : Finset (Fin n → F)) (hA : ∀ a1 ∈ A, ∀ a2 ∈ A, ∀ a3 ∈ A, α • a1 + β • a2 + γ • a3 = 0 → a1 = a2 ∧ a2 = a3) : A.card ≤ 3 * x1605_09223_monomialCount (Fintype.card F) n ((Fintype.card F - 1) * n / 3)",
+        "twin_by": "twin-batch4",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Corollary 5 (Cap set bound in F_3^n)",
+      "name": "x1605_09223_cor5",
+      "original": "Let A be a subset of (Z/3Z)^n containing no three-term arithmetic progression. Then |A| = o(2.756^n).",
+      "lean": "(ε : ℝ) (hε : 0 < ε) : ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ A : Finset (Fin n → ZMod 3), x1605_09223_is3APFree A → (A.card : ℝ) ≤ ε * (2.756 : ℝ) ^ n",
+      "notes": "Corollary 5: exponential upper bound on cap sets in (Z/3Z)^n.",
+      "fidelity": {
+        "twin": "(ε : ℝ) (hε : 0 < ε) : ∃ N : ℕ, ∀ n ≥ N, ∀ A : Finset (Fin n → ZMod 3), x1605_09223_is3APFree A → (A.card : ℝ) ≤ ε * (2.756 : ℝ) ^ n",
+        "twin_by": "twin-batch4",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1605_09223_cor5 : (∀ (ε : ℝ) (hε : 0 < ε), ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ A : Finset (Fin n → ZMod 3), x1605_09223_is3APFree A → (A.card : ℝ) ≤ ε * (2.756 : ℝ) ^ n) ↔ (∀ (ε : ℝ) (hε : 0 < ε), ∃ N : ℕ, ∀ n ≥ N, ∀ A : Finset (Fin n → ZMod 3), x1605_09223_is3APFree A → (A.card : ℝ) ≤ ε * (2.756 : ℝ) ^ n) := by\n  constructor <;> intro h ε hε <;> exact h ε hε\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    }
+  ]
+}

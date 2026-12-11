@@ -1,0 +1,78 @@
+{
+  "arxiv": "1907.00847",
+  "title": "Induced subgraphs of hypercubes and a proof of the Sensitivity Conjecture",
+  "url": "https://arxiv.org/abs/1907.00847",
+  "auditor": "audit-batch4",
+  "definitions": [
+    {
+      "name": "x1907_00847_cubeGraph",
+      "lean": "def x1907_00847_cubeGraph (n : ℕ) : SimpleGraph (Fin n → Bool) :=\n  { Adj := fun x y => (Finset.univ.filter (fun i : Fin n => x i ≠ y i)).card = 1\n    symm := ⟨fun x y h => by convert h using 2; ext i; simp [ne_comm]⟩\n    loopless := ⟨fun x h => by simp at h⟩ }",
+      "notes": "Hypercube graph Q^n on {0,1}^n."
+    },
+    {
+      "name": "x1907_00847_huangMatrix",
+      "lean": "def x1907_00847_huangMatrix : (n : ℕ) → Matrix (Fin n → Bool) (Fin n → Bool) ℝ\n  | 0 => 0\n  | n + 1 => fun x y =>\n      if x 0 = y 0 then\n        if x 0 = false then x1907_00847_huangMatrix n (Fin.tail x) (Fin.tail y)\n        else -x1907_00847_huangMatrix n (Fin.tail x) (Fin.tail y)\n      else\n        if Fin.tail x = Fin.tail y then 1 else 0",
+      "notes": "Recursive signed adjacency matrix A_n of Q^n (Lemma 2.2)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Lemma 2.2 (A_n^2 = n I and Tr(A_n) = 0)",
+      "name": "x1907_00847_lem2_2",
+      "original": "A_n^2 = n I and Tr[A_n] = 0.",
+      "lean": "(n : ℕ) : x1907_00847_huangMatrix n * x1907_00847_huangMatrix n = (n : ℝ) • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℝ) ∧ Matrix.trace (x1907_00847_huangMatrix n) = 0",
+      "notes": "Core algebraic identities of Lemma 2.2 implying eigenvalues are ±√n with equal multiplicity.",
+      "fidelity": {
+        "twin": "(n : ℕ) : x1907_00847_huangMatrix n * x1907_00847_huangMatrix n = (n : ℝ) • 1 ∧ Matrix.trace (x1907_00847_huangMatrix n) = 0",
+        "twin_by": "twin-batch4",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Lemma 2.3 (spectral radius bounded by max degree)",
+      "name": "x1907_00847_lem2_3",
+      "original": "Suppose H is an m-vertex undirected graph, and A is a symmetric matrix whose entries are in {-1, 0, 1}, and whenever u and v are non-adjacent in H, A_{u,v} = 0. Then |λ| ≤ Δ(H) for any eigenvalue λ of A.",
+      "lean": "(m : ℕ) (H : SimpleGraph (Fin m)) [DecidableRel H.Adj] (A : Matrix (Fin m) (Fin m) ℝ) (hval : ∀ u v, |A u v| ≤ 1) (hsupp : ∀ u v, ¬ H.Adj u v → A u v = 0) (lam : ℝ) (v : Fin m → ℝ) (hv : v ≠ 0) (heig : A.mulVec v = lam • v) : ∃ u : Fin m, |lam| ≤ (H.degree u : ℝ)",
+      "notes": "Lemma 2.3: any eigenvalue λ of a {-1,0,1}-signed adjacency matrix of H satisfies |λ| ≤ Δ(H).",
+      "fidelity": {
+        "twin": "(m : ℕ) (H : SimpleGraph (Fin m)) [DecidableRel H.Adj] (A : Matrix (Fin m) (Fin m) ℝ) (hA_le : ∀ u v, |A u v| ≤ 1) (hA_zero : ∀ u v, ¬ H.Adj u v → A u v = 0) (v : Fin m → ℝ) (lam : ℝ) (hv : v ≠ 0) (heig : A.mulVec v = lam • v) : ∃ u : Fin m, |lam| ≤ (H.degree u : ℝ)",
+        "twin_by": "twin-batch4",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1907_00847_lem2_3 : (∀ (m : ℕ) (H : SimpleGraph (Fin m)) [DecidableRel H.Adj] (A : Matrix (Fin m) (Fin m) ℝ) (hval : ∀ u v, |A u v| ≤ 1) (hsupp : ∀ u v, ¬ H.Adj u v → A u v = 0) (lam : ℝ) (v : Fin m → ℝ) (hv : v ≠ 0) (heig : A.mulVec v = lam • v), ∃ u : Fin m, |lam| ≤ (H.degree u : ℝ)) ↔ (∀ (m : ℕ) (H : SimpleGraph (Fin m)) [DecidableRel H.Adj] (A : Matrix (Fin m) (Fin m) ℝ) (hA_le : ∀ u v, |A u v| ≤ 1) (hA_zero : ∀ u v, ¬ H.Adj u v → A u v = 0) (v : Fin m → ℝ) (lam : ℝ) (hv : v ≠ 0) (heig : A.mulVec v = lam • v), ∃ u : Fin m, |lam| ≤ (H.degree u : ℝ)) := by\n  constructor\n  · intro hA m H _ A h1 h2 v lam hv heig\n    exact hA m H A h1 h2 lam v hv heig\n  · intro hB m H _ A h1 h2 lam v hv heig\n    exact hB m H A h1 h2 v lam hv heig\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1 even-parity vertices form an independent set",
+      "name": "x1907_00847_even_indep",
+      "original": "Note that the 2^{n-1} even vertices of Q^n induce an empty subgraph.",
+      "lean": "(n : ℕ) (hn : 1 ≤ n) : ∃ S : Finset (Fin n → Bool), S.card = 2 ^ (n - 1) ∧ (x1907_00847_cubeGraph n).IsIndepSet (S : Set (Fin n → Bool))",
+      "notes": "Baseline remark in Sec. 1 showing 2^{n-1} vertices can induce an empty subgraph of Q^n.",
+      "fidelity": {
+        "twin": "(n : ℕ) (hn : 1 ≤ n) : ∃ S : Finset (Fin n → Bool), S.card = 2 ^ (n - 1) ∧ ∀ u ∈ S, ∀ v ∈ S, ¬ (x1907_00847_cubeGraph n).Adj u v",
+        "twin_by": "twin-batch4",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1907_00847_even_indep : (∀ (n : ℕ) (hn : 1 ≤ n), ∃ S : Finset (Fin n → Bool), S.card = 2 ^ (n - 1) ∧ (x1907_00847_cubeGraph n).IsIndepSet (S : Set (Fin n → Bool))) ↔ (∀ (n : ℕ) (hn : 1 ≤ n), ∃ S : Finset (Fin n → Bool), S.card = 2 ^ (n - 1) ∧ ∀ u ∈ S, ∀ v ∈ S, ¬ (x1907_00847_cubeGraph n).Adj u v) := by\n  constructor\n  · intro hA n hn\n    obtain ⟨S, hcard, hind⟩ := hA n hn\n    refine ⟨S, hcard, fun u hu v hv hadj => hind hu hv ((x1907_00847_cubeGraph n).ne_of_adj hadj) hadj⟩\n  · intro hB n hn\n    obtain ⟨S, hcard, hind⟩ := hB n hn\n    refine ⟨S, hcard, fun u hu v hv _ hadj => hind u hu v hv hadj⟩\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 1.1 (Main Theorem)",
+      "name": "x1907_00847_thm1_1",
+      "original": "For every integer n ≥ 1, let H be an arbitrary (2^{n-1}+1)-vertex induced subgraph of Q^n, then Δ(H) ≥ √n.",
+      "lean": "(n : ℕ) (hn : 1 ≤ n) (S : Finset (Fin n → Bool)) (hS : S.card = 2 ^ (n - 1) + 1) : open Classical in ∃ u ∈ S, Real.sqrt (n : ℝ) ≤ ((S.filter (fun v => (x1907_00847_cubeGraph n).Adj u v)).card : ℝ)",
+      "notes": "Huang's Main Theorem (Theorem 1.1): every (2^{n-1}+1)-vertex induced subgraph of Q^n has a vertex of degree at least √n.",
+      "fidelity": {
+        "twin": "(n : ℕ) (hn : 1 ≤ n) (S : Finset (Fin n → Bool)) (hS : S.card = 2 ^ (n - 1) + 1) : open Classical in ∃ u ∈ S, Real.sqrt (n : ℝ) ≤ ((S.filter (fun v => (x1907_00847_cubeGraph n).Adj u v)).card : ℝ)",
+        "twin_by": "twin-batch4",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

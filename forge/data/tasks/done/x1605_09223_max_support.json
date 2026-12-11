@@ -1,0 +1,17 @@
+{
+  "name": "x1605_09223_max_support",
+  "statement": "(F : Type) [Field F] (X : Type) [Fintype X] [DecidableEq X] (V : Submodule F (X → F)) : ∃ f ∈ V, open Classical in Module.finrank F V ≤ (Finset.univ.filter (fun x : X => f x ≠ 0)).card",
+  "closed": "∀ (F : Type) [Field F] (X : Type) [Fintype X] [DecidableEq X] (V : Submodule F (X → F)), ∃ f ∈ V, open Classical in Module.finrank F V ≤ (Finset.univ.filter (fun x : X => f x ≠ 0)).card",
+  "informal": "Linear-algebraic support lemma used in the proof of Theorem 4 (line 107).",
+  "origin": "conjecture",
+  "source": "arxiv:1605.09223",
+  "original": "View the elements of V as functions on X and let P ∈ V have maximal support Σ. Then |Σ| ≥ dim V.",
+  "proposed_by": "audit-batch4",
+  "hash": "1221609895",
+  "type": "∀ (F : Type) [inst : Field F] (X : Type) [inst_1 : Fintype X] [DecidableEq X] (V : Submodule F (X → F)), ∃ f ∈ V, Module.finrank F ↥V ≤ {x | f x ≠ 0}.card",
+  "attempts": [],
+  "created_at": "2026-12-11T04:13:46-0600",
+  "status": "proved",
+  "closed_by": "audit-batch4",
+  "finished_at": "2026-12-11T04:52:21-0600"
+}

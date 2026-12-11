@@ -1,0 +1,16 @@
+{
+  "name": "x1605_01506_translate_3ap",
+  "statement": "(G : Type) [AddCommGroup G] [DecidableEq G] (A : Finset G) (g : G) (hA : x1605_09223_is3APFree A) : x1605_09223_is3APFree (A.image (fun x => x + g))",
+  "closed": "∀ (G : Type) [AddCommGroup G] [DecidableEq G] (A : Finset G) (g : G) (hA : x1605_09223_is3APFree A), x1605_09223_is3APFree (A.image (fun x => x + g))",
+  "informal": "Used in Corollary 1's coset decomposition argument (lines 124–126).",
+  "origin": "conjecture",
+  "source": "arxiv:1605.01506",
+  "original": "Translation by any element of an abelian group preserves the property of being progression-free.",
+  "proposed_by": "audit-batch4",
+  "hash": "3666720796",
+  "type": "∀ (G : Type) [inst : AddCommGroup G] [inst_1 : DecidableEq G] (A : Finset G) (g : G), Mathlib2.x1605_09223_is3APFree A → Mathlib2.x1605_09223_is3APFree (Finset.image (fun x => x + g) A)",
+  "attempts": [],
+  "created_at": "2026-12-11T04:22:12-0600",
+  "status": "known",
+  "known_as": "Mathlib2.x1605_09223_is3APFree（grind [Mathlib2.x1605_09223_is3APFree]）"
+}

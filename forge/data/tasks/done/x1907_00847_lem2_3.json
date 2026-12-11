@@ -1,0 +1,17 @@
+{
+  "name": "x1907_00847_lem2_3",
+  "statement": "(m : ℕ) (H : SimpleGraph (Fin m)) [DecidableRel H.Adj] (A : Matrix (Fin m) (Fin m) ℝ) (hval : ∀ u v, |A u v| ≤ 1) (hsupp : ∀ u v, ¬ H.Adj u v → A u v = 0) (lam : ℝ) (v : Fin m → ℝ) (hv : v ≠ 0) (heig : A.mulVec v = lam • v) : ∃ u : Fin m, |lam| ≤ (H.degree u : ℝ)",
+  "closed": "∀ (m : ℕ) (H : SimpleGraph (Fin m)) [DecidableRel H.Adj] (A : Matrix (Fin m) (Fin m) ℝ) (hval : ∀ u v, |A u v| ≤ 1) (hsupp : ∀ u v, ¬ H.Adj u v → A u v = 0) (lam : ℝ) (v : Fin m → ℝ) (hv : v ≠ 0) (heig : A.mulVec v = lam • v), ∃ u : Fin m, |lam| ≤ (H.degree u : ℝ)",
+  "informal": "Lemma 2.3: any eigenvalue λ of a {-1,0,1}-signed adjacency matrix of H satisfies |λ| ≤ Δ(H).",
+  "origin": "conjecture",
+  "source": "arxiv:1907.00847",
+  "original": "Suppose H is an m-vertex undirected graph, and A is a symmetric matrix whose entries are in {-1, 0, 1}, and whenever u and v are non-adjacent in H, A_{u,v} = 0. Then |λ| ≤ Δ(H) for any eigenvalue λ of A.",
+  "proposed_by": "audit-batch4",
+  "hash": "3846255656",
+  "type": "∀ (m : ℕ) (H : SimpleGraph (Fin m)) [inst : DecidableRel H.Adj] (A : Matrix (Fin m) (Fin m) ℝ), (∀ (u v : Fin m), |A u v| ≤ 1) → (∀ (u v : Fin m), ¬H.Adj u v → A u v = 0) → ∀ (lam : ℝ) (v : Fin m → ℝ), v ≠ 0 → A.mulVec v = lam • v → ∃ u, |lam| ≤ ↑(H.degree u)",
+  "attempts": [],
+  "created_at": "2026-12-11T04:04:12-0600",
+  "status": "proved",
+  "closed_by": "audit-batch4",
+  "finished_at": "2026-12-11T04:31:50-0600"
+}

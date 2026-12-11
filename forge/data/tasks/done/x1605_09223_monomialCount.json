@@ -1,0 +1,16 @@
+{
+  "name": "x1605_09223_monomialCount",
+  "statement": "def x1605_09223_monomialCount (q n d : ℕ) : ℕ :=\n  (Finset.univ.filter (fun e : Fin n → Fin q => ∑ i : Fin n, (e i : ℕ) ≤ d)).card",
+  "informal": "Number m_d of monomials in n variables with each variable degree ≤ q - 1 and total degree ≤ d (Ellenberg-Gijswijt 1605.09223, Sec. 1).",
+  "origin": "definition",
+  "source": "arxiv:1605.09223",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T03:48:07-0600",
+  "status": "defined",
+  "closed_by": "audit-batch4",
+  "finished_at": "2026-12-11T03:49:45-0600",
+  "type": "ℕ → ℕ → ℕ → ℕ"
+}

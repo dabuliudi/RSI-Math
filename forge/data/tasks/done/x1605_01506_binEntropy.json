@@ -1,0 +1,16 @@
+{
+  "name": "x1605_01506_binEntropy",
+  "statement": "noncomputable def x1605_01506_binEntropy (x : ℝ) : ℝ :=\n  -x * (Real.log x / Real.log 2) - (1 - x) * (Real.log (1 - x) / Real.log 2)",
+  "informal": "Binary entropy function H(x) = -x log_2(x) - (1-x) log_2(1-x) (Croot-Lev-Pach 1605.01506, Sec. 1).",
+  "origin": "definition",
+  "source": "arxiv:1605.01506",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T03:52:01-0600",
+  "status": "defined",
+  "closed_by": "audit-batch4",
+  "finished_at": "2026-12-11T03:53:12-0600",
+  "type": "ℝ → ℝ"
+}

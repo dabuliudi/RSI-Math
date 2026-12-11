@@ -1,0 +1,15 @@
+{
+  "name": "x1907_00847_thm1_1",
+  "statement": "(n : ℕ) (hn : 1 ≤ n) (S : Finset (Fin n → Bool)) (hS : S.card = 2 ^ (n - 1) + 1) : open Classical in ∃ u ∈ S, Real.sqrt (n : ℝ) ≤ ((S.filter (fun v => (x1907_00847_cubeGraph n).Adj u v)).card : ℝ)",
+  "closed": "∀ (n : ℕ) (hn : 1 ≤ n) (S : Finset (Fin n → Bool)) (hS : S.card = 2 ^ (n - 1) + 1), open Classical in ∃ u ∈ S, Real.sqrt (n : ℝ) ≤ ((S.filter (fun v => (x1907_00847_cubeGraph n).Adj u v)).card : ℝ)",
+  "informal": "Huang's Main Theorem (Theorem 1.1): every (2^{n-1}+1)-vertex induced subgraph of Q^n has a vertex of degree at least √n.",
+  "origin": "conjecture",
+  "source": "arxiv:1907.00847",
+  "original": "For every integer n ≥ 1, let H be an arbitrary (2^{n-1}+1)-vertex induced subgraph of Q^n, then Δ(H) ≥ √n.",
+  "proposed_by": "audit-batch4",
+  "hash": "1874325416",
+  "type": "∀ (n : ℕ), 1 ≤ n → ∀ (S : Finset (Fin n → Bool)), S.card = 2 ^ (n - 1) + 1 → ∃ u ∈ S, √↑n ≤ ↑{v ∈ S | (Mathlib2.x1907_00847_cubeGraph n).Adj u v}.card",
+  "attempts": [],
+  "created_at": "2026-12-11T04:08:28-0600",
+  "status": "open"
+}

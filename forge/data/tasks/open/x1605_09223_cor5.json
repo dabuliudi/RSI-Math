@@ -1,0 +1,15 @@
+{
+  "name": "x1605_09223_cor5",
+  "statement": "(ε : ℝ) (hε : 0 < ε) : ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ A : Finset (Fin n → ZMod 3), x1605_09223_is3APFree A → (A.card : ℝ) ≤ ε * (2.756 : ℝ) ^ n",
+  "closed": "∀ (ε : ℝ) (hε : 0 < ε), ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ A : Finset (Fin n → ZMod 3), x1605_09223_is3APFree A → (A.card : ℝ) ≤ ε * (2.756 : ℝ) ^ n",
+  "informal": "Corollary 5: exponential upper bound on cap sets in (Z/3Z)^n.",
+  "origin": "conjecture",
+  "source": "arxiv:1605.09223",
+  "original": "Let A be a subset of (Z/3Z)^n containing no three-term arithmetic progression. Then |A| = o(2.756^n).",
+  "proposed_by": "audit-batch4",
+  "hash": "3042884268",
+  "type": "∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (n : ℕ), N ≤ n → ∀ (A : Finset (Fin n → ZMod 3)), Mathlib2.x1605_09223_is3APFree A → ↑A.card ≤ ε * 2.756 ^ n",
+  "attempts": [],
+  "created_at": "2026-12-11T04:17:58-0600",
+  "status": "open"
+}

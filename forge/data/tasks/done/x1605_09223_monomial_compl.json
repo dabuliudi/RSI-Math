@@ -1,0 +1,17 @@
+{
+  "name": "x1605_09223_monomial_compl",
+  "statement": "(q n d : ℕ) (hq : 1 ≤ q) (hd : d ≤ (q - 1) * n) : q ^ n ≤ x1605_09223_monomialCount q n d + x1605_09223_monomialCount q n ((q - 1) * n - d)",
+  "closed": "∀ (q n d : ℕ) (hq : 1 ≤ q) (hd : d ≤ (q - 1) * n), q ^ n ≤ x1605_09223_monomialCount q n d + x1605_09223_monomialCount q n ((q - 1) * n - d)",
+  "informal": "Key duality step in the proof of Theorem 4 (line 117).",
+  "origin": "conjecture",
+  "source": "arxiv:1605.09223",
+  "original": "q^n - m_d is the number of q-power-free monomials whose degree is greater than d; these are naturally in bijection with those monomials whose degree is less than (q-1)n - d, of which there are at most m_{(q-1)n - d}.",
+  "proposed_by": "audit-batch4",
+  "hash": "2173346064",
+  "type": "∀ (q n d : ℕ), 1 ≤ q → d ≤ (q - 1) * n → q ^ n ≤ Mathlib2.x1605_09223_monomialCount q n d + Mathlib2.x1605_09223_monomialCount q n ((q - 1) * n - d)",
+  "attempts": [],
+  "created_at": "2026-12-11T04:11:38-0600",
+  "status": "proved",
+  "closed_by": "audit-batch4",
+  "finished_at": "2026-12-11T04:48:36-0600"
+}

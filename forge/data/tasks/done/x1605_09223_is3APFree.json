@@ -1,0 +1,16 @@
+{
+  "name": "x1605_09223_is3APFree",
+  "statement": "def x1605_09223_is3APFree {G : Type*} [AddCommMonoid G] (A : Finset G) : Prop :=\n  ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, a ≠ b → b ≠ c → a ≠ c → a + b ≠ c + c",
+  "informal": "A finite subset A of an additive commutative monoid is progression-free if it contains no pairwise distinct a, b, c with a + b = c + c (Ellenberg-Gijswijt 1605.09223 & Croot-Lev-Pach 1605.01506).",
+  "origin": "definition",
+  "source": "arxiv:1605.09223",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T03:50:14-0600",
+  "status": "defined",
+  "closed_by": "audit-batch4",
+  "finished_at": "2026-12-11T03:51:32-0600",
+  "type": "{G : Type u_1} → [AddCommMonoid G] → Finset G → Prop"
+}

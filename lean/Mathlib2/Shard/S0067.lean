@@ -2671,4 +2671,88 @@ theorem x2107_11599_lem5_disproof :
   simp [Fin.sum_univ_two, Fin.sum_univ_three] at h01
 end
 
+-- forge:entry x1907_00847_cubeGraph kind=definition origin=definition
+section
+/- The n-dimensional hypercube graph Q^n on (Fin n → Bool), where two vertices are adjacent iff they differ in exactly one coordinate (Huang 1907.00847, Sec. 1). -/
+def x1907_00847_cubeGraph (n : ℕ) : SimpleGraph (Fin n → Bool) :=
+  { Adj := fun x y => (Finset.univ.filter (fun i : Fin n => x i ≠ y i)).card = 1
+    symm := ⟨fun x y h => by convert h using 2; ext i; simp [ne_comm]⟩
+    loopless := ⟨fun x h => by simp at h⟩ }
+end
+
+-- forge:entry x1907_00847_huangMatrix kind=definition origin=definition
+section
+/- Huang's recursive signed adjacency matrix A_n of the n-dimensional hypercube Q^n, satisfying A_n^2 = n I (Huang 1907.00847, Lemma 2.2). -/
+def x1907_00847_huangMatrix : (n : ℕ) → Matrix (Fin n → Bool) (Fin n → Bool) ℝ
+  | 0 => 0
+  | n + 1 => fun x y =>
+      if x 0 = y 0 then
+        if x 0 = false then x1907_00847_huangMatrix n (Fin.tail x) (Fin.tail y)
+        else -x1907_00847_huangMatrix n (Fin.tail x) (Fin.tail y)
+      else
+        if Fin.tail x = Fin.tail y then 1 else 0
+end
+
+-- forge:entry x1605_09223_monomialCount kind=definition origin=definition
+section
+/- Number m_d of monomials in n variables with each variable degree ≤ q - 1 and total degree ≤ d (Ellenberg-Gijswijt 1605.09223, Sec. 1). -/
+def x1605_09223_monomialCount (q n d : ℕ) : ℕ :=
+  (Finset.univ.filter (fun e : Fin n → Fin q => ∑ i : Fin n, (e i : ℕ) ≤ d)).card
+end
+
+-- forge:entry x1605_09223_is3APFree kind=definition origin=definition
+section
+/- A finite subset A of an additive commutative monoid is progression-free if it contains no pairwise distinct a, b, c with a + b = c + c (Ellenberg-Gijswijt 1605.09223 & Croot-Lev-Pach 1605.01506). -/
+def x1605_09223_is3APFree {G : Type*} [AddCommMonoid G] (A : Finset G) : Prop :=
+  ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, a ≠ b → b ≠ c → a ≠ c → a + b ≠ c + c
+end
+
+-- forge:entry x1605_01506_binEntropy kind=definition origin=definition
+section
+/- Binary entropy function H(x) = -x log_2(x) - (1-x) log_2(1-x) (Croot-Lev-Pach 1605.01506, Sec. 1). -/
+noncomputable def x1605_01506_binEntropy (x : ℝ) : ℝ :=
+  -x * (Real.log x / Real.log 2) - (1 - x) * (Real.log (1 - x) / Real.log 2)
+end
+
+-- forge:entry x1907_00847_lem2_3 kind=proved origin=conjecture
+section
+/- Lemma 2.3: any eigenvalue λ of a {-1,0,1}-signed adjacency matrix of H satisfies |λ| ≤ Δ(H). -/
+theorem x1907_00847_lem2_3 (m : ℕ) (H : SimpleGraph (Fin m)) [DecidableRel H.Adj] (A : Matrix (Fin m) (Fin m) ℝ) (hval : ∀ u v, |A u v| ≤ 1) (hsupp : ∀ u v, ¬ H.Adj u v → A u v = 0) (lam : ℝ) (v : Fin m → ℝ) (hv : v ≠ 0) (heig : A.mulVec v = lam • v) : ∃ u : Fin m, |lam| ≤ (H.degree u : ℝ) := by
+  have hm : (Finset.univ : Finset (Fin m)).Nonempty := by
+    by_contra h
+    rw [Finset.not_nonempty_iff_eq_empty] at h
+    apply hv; ext i
+    exact absurd (Finset.mem_univ i) (by rw [h]; simp)
+  obtain ⟨u, -, hu⟩ := Finset.exists_max_image (Finset.univ : Finset (Fin m)) (fun i => |v i|) hm
+  have hvu_pos : 0 < |v u| := by
+    by_contra hle
+    have h0 : |v u| = 0 := le_antisymm (not_lt.mp hle) (abs_nonneg _)
+    apply hv; ext i
+    have hi : |v i| ≤ 0 := (hu i (Finset.mem_univ i)).trans h0.le
+    exact abs_eq_zero.mp (le_antisymm hi (abs_nonneg _))
+  refine ⟨u, ?_⟩
+  have hrow : lam * v u = ∑ j : Fin m, A u j * v j := by
+    have h := congrFun heig u
+    simpa [Matrix.mulVec, dotProduct] using h.symm
+  have habs : |lam| * |v u| ≤ (H.degree u : ℝ) * |v u| := by
+    calc |lam| * |v u| = |lam * v u| := (abs_mul lam (v u)).symm
+      _ = |∑ j : Fin m, A u j * v j| := by rw [hrow]
+      _ = |∑ j ∈ H.neighborFinset u, A u j * v j| := by
+          congr 1
+          rw [← Finset.sum_subset (Finset.subset_univ (H.neighborFinset u))]
+          intro j _ hj
+          have hn : ¬ H.Adj u j := by simpa [SimpleGraph.mem_neighborFinset] using hj
+          rw [hsupp u j hn, zero_mul]
+      _ ≤ ∑ j ∈ H.neighborFinset u, |A u j * v j| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ _j ∈ H.neighborFinset u, |v u| := by
+          refine Finset.sum_le_sum fun j _ => ?_
+          rw [abs_mul]
+          have h1 : |A u j| ≤ 1 := hval u j
+          have h2 : |v j| ≤ |v u| := hu j (Finset.mem_univ j)
+          nlinarith [abs_nonneg (A u j), abs_nonneg (v j)]
+      _ = (H.degree u : ℝ) * |v u| := by
+          rw [Finset.sum_const, H.card_neighborFinset_eq_degree u, nsmul_eq_mul]
+  exact le_of_mul_le_mul_right habs hvu_pos
+end
+
 end Mathlib2
