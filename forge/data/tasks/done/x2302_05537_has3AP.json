@@ -1,0 +1,16 @@
+{
+  "name": "x2302_05537_has3AP",
+  "statement": "def x2302_05537_has3AP (A : Finset ℕ) : Prop :=\n  ∃ x y z : ℕ, x ∈ A ∧ y ∈ A ∧ z ∈ A ∧ x ≠ y ∧ x + y = 2 * z",
+  "informal": "A finite set A ⊆ ℕ contains a nontrivial 3-term arithmetic progression x + y = 2z with x ≠ y (Kelley-Meka 2302.05537 & Bloom-Sisask 2007.03528, Sec. 1).",
+  "origin": "definition",
+  "source": "arxiv:2302.05537",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T05:52:57-0600",
+  "status": "defined",
+  "closed_by": "audit-batch6",
+  "finished_at": "2026-12-11T05:54:24-0600",
+  "type": "Finset ℕ → Prop"
+}

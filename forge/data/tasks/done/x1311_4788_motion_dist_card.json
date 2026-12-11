@@ -1,0 +1,17 @@
+{
+  "name": "x1311_4788_motion_dist_card",
+  "statement": "(F : Type) [CommRing F] [DecidableEq F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F) (hM : M.transpose * M = 1) (z : Fin d → F) (E : Finset (Fin d → F)) : (((E.image (fun x => z + M.mulVec x)).product (E.image (fun x => z + M.mulVec x))).image (fun p => x1311_4788_sqDist p.1 p.2)) = ((E.product E).image (fun p => x1311_4788_sqDist p.1 p.2))",
+  "closed": "∀ (F : Type) [CommRing F] [DecidableEq F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F) (hM : M.transpose * M = 1) (z : Fin d → F) (E : Finset (Fin d → F)), (((E.image (fun x => z + M.mulVec x)).product (E.image (fun x => z + M.mulVec x))).image (fun p => x1311_4788_sqDist p.1 p.2)) = ((E.product E).image (fun p => x1311_4788_sqDist p.1 p.2))",
+  "informal": "Group action invariance of Δ(E) under F_q^d ⋊ O_d(F_q) (Def. 1.1).",
+  "origin": "conjecture",
+  "source": "arxiv:1311.4788",
+  "original": "A Euclidean motion g(x) = z + M x (M ∈ O_d(F_q), z ∈ F_q^d) preserves the distance set Δ(E).",
+  "proposed_by": "audit-batch6",
+  "hash": "2479157665",
+  "type": "∀ (F : Type) [inst : CommRing F] [inst_1 : DecidableEq F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F), M.transpose * M = 1 → ∀ (z : Fin d → F) (E : Finset (Fin d → F)), Finset.image (fun p => Mathlib2.x1311_4788_sqDist p.1 p.2) ((Finset.image (fun x => z + M.mulVec x) E).product (Finset.image (fun x => z + M.mulVec x) E)) = Finset.image (fun p => Mathlib2.x1311_4788_sqDist p.1 p.2) (E.product E)",
+  "attempts": [],
+  "created_at": "2026-12-11T06:29:31-0600",
+  "status": "proved",
+  "closed_by": "audit-batch6",
+  "finished_at": "2026-12-11T06:49:30-0600"
+}

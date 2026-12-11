@@ -1,0 +1,15 @@
+{
+  "name": "x2303_09521_thm1_1",
+  "statement": ": ∃ ε : ℝ, 0 < ε ∧ ∃ k0 : ℕ, ∀ k : ℕ, k0 ≤ k → ∃ n : ℕ, (n : ℝ) ≤ (4 - ε) ^ k ∧ x2303_09521_ramseyLe k k n",
+  "closed": "∃ ε : ℝ, 0 < ε ∧ ∃ k0 : ℕ, ∀ k : ℕ, k0 ≤ k → ∃ n : ℕ, (n : ℝ) ≤ (4 - ε) ^ k ∧ x2303_09521_ramseyLe k k n",
+  "informal": "Main theorem (Theorem 1.1): first exponential improvement over Erdős-Szekeres.",
+  "origin": "conjecture",
+  "source": "arxiv:2303.09521",
+  "original": "There exists ε > 0 such that R(k) ≤ (4 - ε)^k for all sufficiently large k ∈ ℕ.",
+  "proposed_by": "audit-batch6",
+  "hash": "3270451805",
+  "type": "∃ ε, 0 < ε ∧ ∃ k0, ∀ (k : ℕ), k0 ≤ k → ∃ n, ↑n ≤ (4 - ε) ^ k ∧ Mathlib2.x2303_09521_ramseyLe k k n",
+  "attempts": [],
+  "created_at": "2026-12-11T06:09:40-0600",
+  "status": "open"
+}

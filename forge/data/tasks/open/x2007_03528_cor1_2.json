@@ -1,0 +1,15 @@
+{
+  "name": "x2007_03528_cor1_2",
+  "statement": "(A : Set ℕ) (hpos : ∀ n ∈ A, 1 ≤ n) (hdiv : ∀ M : ℝ, ∃ S : Finset ℕ, (S : Set ℕ) ⊆ A ∧ M < ∑ n ∈ S, (1 : ℝ) / (n : ℝ)) : ∃ x y z : ℕ, x ∈ A ∧ y ∈ A ∧ z ∈ A ∧ x ≠ y ∧ x + y = 2 * z",
+  "closed": "∀ (A : Set ℕ) (hpos : ∀ n ∈ A, 1 ≤ n) (hdiv : ∀ M : ℝ, ∃ S : Finset ℕ, (S : Set ℕ) ⊆ A ∧ M < ∑ n ∈ S, (1 : ℝ) / (n : ℝ)), ∃ x y z : ℕ, x ∈ A ∧ y ∈ A ∧ z ∈ A ∧ x ≠ y ∧ x + y = 2 * z",
+  "informal": "Corollary 1.2: first nontrivial case of Erdős's conjecture on divergent reciprocal sums.",
+  "origin": "conjecture",
+  "source": "arxiv:2007.03528",
+  "original": "If A ⊂ ℕ_{≥1} satisfies ∑_{n ∈ A} 1/n = ∞, then A contains a nontrivial 3-term arithmetic progression.",
+  "proposed_by": "audit-batch6",
+  "hash": "622436690",
+  "type": "∀ (A : Set ℕ), (∀ n ∈ A, 1 ≤ n) → (∀ (M : ℝ), ∃ S, ↑S ⊆ A ∧ M < ∑ n ∈ S, 1 / ↑n) → ∃ x y z, x ∈ A ∧ y ∈ A ∧ z ∈ A ∧ x ≠ y ∧ x + y = 2 * z",
+  "attempts": [],
+  "created_at": "2026-12-11T06:24:45-0600",
+  "status": "open"
+}

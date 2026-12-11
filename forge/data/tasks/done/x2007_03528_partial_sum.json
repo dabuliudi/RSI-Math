@@ -1,0 +1,17 @@
+{
+  "name": "x2007_03528_partial_sum",
+  "statement": "(A : Finset ℕ) (N : ℕ) (hN : 1 ≤ N) (hA : A ⊆ Finset.Icc 1 N) : (∑ n ∈ A, (1 : ℝ) / (n : ℝ)) = ((A.card : ℝ) / (N : ℝ)) + ∑ k ∈ Finset.Icc 1 (N - 1), ((A.filter (fun n => n ≤ k)).card : ℝ) * ((1 : ℝ) / (k : ℝ) - (1 : ℝ) / ((k : ℝ) + 1))",
+  "closed": "∀ (A : Finset ℕ) (N : ℕ) (hN : 1 ≤ N) (hA : A ⊆ Finset.Icc 1 N), (∑ n ∈ A, (1 : ℝ) / (n : ℝ)) = ((A.card : ℝ) / (N : ℝ)) + ∑ k ∈ Finset.Icc 1 (N - 1), ((A.filter (fun n => n ≤ k)).card : ℝ) * ((1 : ℝ) / (k : ℝ) - (1 : ℝ) / ((k : ℝ) + 1))",
+  "informal": "Discrete Abel summation identity used to deduce Corollary 1.2 from Theorem 1.1 (line 74).",
+  "origin": "conjecture",
+  "source": "arxiv:2007.03528",
+  "original": "By partial summation, ∑_{n ∈ A, n ≤ N} 1/n = F(N)/N + ∑_{k=1}^{N-1} F(k) (1/k - 1/(k+1)).",
+  "proposed_by": "audit-batch6",
+  "hash": "1291800123",
+  "type": "∀ (A : Finset ℕ) (N : ℕ), 1 ≤ N → A ⊆ Finset.Icc 1 N → ∑ n ∈ A, 1 / ↑n = ↑A.card / ↑N + ∑ k ∈ Finset.Icc 1 (N - 1), ↑{n ∈ A | n ≤ k}.card * (1 / ↑k - 1 / (↑k + 1))",
+  "attempts": [],
+  "created_at": "2026-12-11T06:20:03-0600",
+  "status": "proved",
+  "closed_by": "audit-batch6",
+  "finished_at": "2026-12-11T06:46:53-0600"
+}

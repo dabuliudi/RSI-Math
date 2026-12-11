@@ -1,0 +1,15 @@
+{
+  "name": "x2302_05537_thm1_1",
+  "statement": ": ∃ β c : ℝ, 0 < β ∧ 0 < c ∧ ∃ N0 : ℕ, ∀ (N : ℕ) (A : Finset ℕ), N0 ≤ N → A ⊆ Finset.Icc 1 N → ¬ x2302_05537_has3AP A → (A.card : ℝ) ≤ (N : ℝ) * Real.exp (-c * (Real.log (N : ℝ)) ^ β)",
+  "closed": "∃ β c : ℝ, 0 < β ∧ 0 < c ∧ ∃ N0 : ℕ, ∀ (N : ℕ) (A : Finset ℕ), N0 ≤ N → A ⊆ Finset.Icc 1 N → ¬ x2302_05537_has3AP A → (A.card : ℝ) ≤ (N : ℝ) * Real.exp (-c * (Real.log (N : ℝ)) ^ β)",
+  "informal": "Main theorem (Theorem 1.1) of Kelley-Meka (2023).",
+  "origin": "conjecture",
+  "source": "arxiv:2302.05537",
+  "original": "There exist absolute constants β, c > 0 such that any 3AP-free subset A ⊆ [N] satisfies |A| / N ≤ exp(-c (log N)^β).",
+  "proposed_by": "audit-batch6",
+  "hash": "3384429748",
+  "type": "∃ β c, 0 < β ∧ 0 < c ∧ ∃ N0, ∀ (N : ℕ) (A : Finset ℕ), N0 ≤ N → A ⊆ Finset.Icc 1 N → ¬Mathlib2.x2302_05537_has3AP A → ↑A.card ≤ ↑N * Real.exp (-c * Real.log ↑N ^ β)",
+  "attempts": [],
+  "created_at": "2026-12-11T06:17:55-0600",
+  "status": "open"
+}

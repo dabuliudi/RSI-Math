@@ -1,0 +1,51 @@
+{
+  "arxiv": "2007.03528",
+  "title": "Breaking the logarithmic barrier in Roth's theorem on arithmetic progressions",
+  "url": "https://arxiv.org/abs/2007.03528",
+  "auditor": "audit-batch6",
+  "definitions": [],
+  "statements": [
+    {
+      "label": "Sec. 1 partial summation identity (proof of Corollary 1.2)",
+      "name": "x2007_03528_partial_sum",
+      "original": "By partial summation, ∑_{n ∈ A, n ≤ N} 1/n = F(N)/N + ∑_{k=1}^{N-1} F(k) (1/k - 1/(k+1)).",
+      "lean": "(A : Finset ℕ) (N : ℕ) (hN : 1 ≤ N) (hA : A ⊆ Finset.Icc 1 N) : (∑ n ∈ A, (1 : ℝ) / (n : ℝ)) = ((A.card : ℝ) / (N : ℝ)) + ∑ k ∈ Finset.Icc 1 (N - 1), ((A.filter (fun n => n ≤ k)).card : ℝ) * ((1 : ℝ) / (k : ℝ) - (1 : ℝ) / ((k : ℝ) + 1))",
+      "notes": "Discrete Abel summation identity used to deduce Corollary 1.2 from Theorem 1.1 (line 74).",
+      "fidelity": {
+        "twin": "(N : ℕ) (A : Finset ℕ) (hN : 1 ≤ N) (hA : A ⊆ Finset.Icc 1 N) : (∑ n ∈ A, (1 : ℝ) / (n : ℝ)) = ((A.card : ℝ) / (N : ℝ)) + ∑ k ∈ Finset.Icc 1 (N - 1), ((A.filter (fun n => n ≤ k)).card : ℝ) * ((1 : ℝ) / (k : ℝ) - (1 : ℝ) / ((k : ℝ) + 1))",
+        "twin_by": "twin-batch6",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x2007_03528_partial_sum : (∀ (A : Finset ℕ) (N : ℕ) (hN : 1 ≤ N) (hA : A ⊆ Finset.Icc 1 N), (∑ n ∈ A, (1 : ℝ) / (n : ℝ)) = ((A.card : ℝ) / (N : ℝ)) + ∑ k ∈ Finset.Icc 1 (N - 1), ((A.filter (fun n => n ≤ k)).card : ℝ) * ((1 : ℝ) / (k : ℝ) - (1 : ℝ) / ((k : ℝ) + 1))) ↔ (∀ (N : ℕ) (A : Finset ℕ) (hN : 1 ≤ N) (hA : A ⊆ Finset.Icc 1 N), (∑ n ∈ A, (1 : ℝ) / (n : ℝ)) = ((A.card : ℝ) / (N : ℝ)) + ∑ k ∈ Finset.Icc 1 (N - 1), ((A.filter (fun n => n ≤ k)).card : ℝ) * ((1 : ℝ) / (k : ℝ) - (1 : ℝ) / ((k : ℝ) + 1))) := by\n  constructor\n  · intro hA N A hN hsub; exact hA A N hN hsub\n  · intro hB A N hN hsub; exact hB N A hN hsub\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 1.1 (Bloom-Sisask logarithmic barrier bound)",
+      "name": "x2007_03528_thm1_1",
+      "original": "Let N ≥ 2 and A ⊂ {1,...,N} be 3AP-free. Then |A| ≪ N / (log N)^{1+c} for an absolute constant c > 0.",
+      "lean": ": ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ) (A : Finset ℕ), 2 ≤ N → A ⊆ Finset.Icc 1 N → ¬ x2302_05537_has3AP A → (A.card : ℝ) ≤ C * (N : ℝ) / (Real.log (N : ℝ)) ^ (1 + c)",
+      "notes": "Main theorem (Theorem 1.1) of Bloom-Sisask (2020).",
+      "fidelity": {
+        "twin": ": ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ) (A : Finset ℕ), 2 ≤ N → A ⊆ Finset.Icc 1 N → ¬ x2302_05537_has3AP A → (A.card : ℝ) ≤ C * (N : ℝ) / (Real.log (N : ℝ)) ^ (1 + c)",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Corollary 1.2 (Erdős conjecture for 3APs)",
+      "name": "x2007_03528_cor1_2",
+      "original": "If A ⊂ ℕ_{≥1} satisfies ∑_{n ∈ A} 1/n = ∞, then A contains a nontrivial 3-term arithmetic progression.",
+      "lean": "(A : Set ℕ) (hpos : ∀ n ∈ A, 1 ≤ n) (hdiv : ∀ M : ℝ, ∃ S : Finset ℕ, (S : Set ℕ) ⊆ A ∧ M < ∑ n ∈ S, (1 : ℝ) / (n : ℝ)) : ∃ x y z : ℕ, x ∈ A ∧ y ∈ A ∧ z ∈ A ∧ x ≠ y ∧ x + y = 2 * z",
+      "notes": "Corollary 1.2: first nontrivial case of Erdős's conjecture on divergent reciprocal sums.",
+      "fidelity": {
+        "twin": "(A : Set ℕ) (hpos : ∀ n ∈ A, 1 ≤ n) (hdiv : ∀ M : ℝ, ∃ S : Finset ℕ, (S : Set ℕ) ⊆ A ∧ M < ∑ n ∈ S, (1 : ℝ) / (n : ℝ)) : ∃ x y z : ℕ, x ∈ A ∧ y ∈ A ∧ z ∈ A ∧ x ≠ y ∧ x + y = 2 * z",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

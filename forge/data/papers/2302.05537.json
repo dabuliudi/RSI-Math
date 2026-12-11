@@ -1,0 +1,54 @@
+{
+  "arxiv": "2302.05537",
+  "title": "Strong Bounds for 3-Progressions",
+  "url": "https://arxiv.org/abs/2302.05537",
+  "auditor": "audit-batch6",
+  "definitions": [
+    {
+      "name": "x2302_05537_has3AP",
+      "lean": "def x2302_05537_has3AP (A : Finset ℕ) : Prop :=\n  ∃ x y z : ℕ, x ∈ A ∧ y ∈ A ∧ z ∈ A ∧ x ≠ y ∧ x + y = 2 * z",
+      "notes": "Nontrivial 3-term arithmetic progression in A ⊆ ℕ (Sec. 1)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Sec. 1 characterization of nontrivial 3-progressions",
+      "name": "x2302_05537_ap_equiv",
+      "original": "A triple (x, z, y) is a nontrivial 3-progression (a, a+d, a+2d) with d > 0 iff x + y = 2z and x ≠ y.",
+      "lean": "(A : Finset ℕ) : x2302_05537_has3AP A ↔ ∃ a d : ℕ, 0 < d ∧ a ∈ A ∧ a + d ∈ A ∧ a + 2 * d ∈ A",
+      "notes": "Equivalence stated in Sec. 1 (line 78).",
+      "fidelity": {
+        "twin": "(A : Finset ℕ) : x2302_05537_has3AP A ↔ ∃ a d : ℕ, 0 < d ∧ a ∈ A ∧ a + d ∈ A ∧ a + 2 * d ∈ A",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1 powers of 2 are 3AP-free",
+      "name": "x2302_05537_pow2_free",
+      "original": "The set of powers of 2 contains no nontrivial 3-term arithmetic progression.",
+      "lean": "(N : ℕ) : ¬ x2302_05537_has3AP ((Finset.range N).image (fun k => 2 ^ k))",
+      "notes": "Elementary 3AP-free example.",
+      "fidelity": {
+        "twin": "(N : ℕ) : ¬ x2302_05537_has3AP ((Finset.range N).image (fun k => 2 ^ k))",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 1.1 (Kelley-Meka quasipolynomial bound)",
+      "name": "x2302_05537_thm1_1",
+      "original": "There exist absolute constants β, c > 0 such that any 3AP-free subset A ⊆ [N] satisfies |A| / N ≤ exp(-c (log N)^β).",
+      "lean": ": ∃ β c : ℝ, 0 < β ∧ 0 < c ∧ ∃ N0 : ℕ, ∀ (N : ℕ) (A : Finset ℕ), N0 ≤ N → A ⊆ Finset.Icc 1 N → ¬ x2302_05537_has3AP A → (A.card : ℝ) ≤ (N : ℝ) * Real.exp (-c * (Real.log (N : ℝ)) ^ β)",
+      "notes": "Main theorem (Theorem 1.1) of Kelley-Meka (2023).",
+      "fidelity": {
+        "twin": ": ∃ β c : ℝ, 0 < β ∧ 0 < c ∧ ∃ N0 : ℕ, ∀ (N : ℕ) (A : Finset ℕ), N0 ≤ N → A ⊆ Finset.Icc 1 N → ¬ x2302_05537_has3AP A → (A.card : ℝ) ≤ (N : ℝ) * Real.exp (-c * (Real.log (N : ℝ)) ^ β)",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

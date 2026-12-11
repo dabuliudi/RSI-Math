@@ -1,0 +1,16 @@
+{
+  "name": "x2303_09521_ramseyLe",
+  "statement": "def x2303_09521_ramseyLe (r s n : ℕ) : Prop :=\n  ∀ G : SimpleGraph (Fin n),\n    (∃ C : Finset (Fin n), G.IsClique (C : Set (Fin n)) ∧ C.card = r) ∨\n    (∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ I.card = s)",
+  "informal": "Ramsey property R(r, s) ≤ n: every graph on Fin n has an r-clique or an s-independent set (Campos-Griffiths-Morris-Sahasrabudhe 2303.09521, Sec. 1).",
+  "origin": "definition",
+  "source": "arxiv:2303.09521",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T05:51:15-0600",
+  "status": "defined",
+  "closed_by": "audit-batch6",
+  "finished_at": "2026-12-11T05:52:27-0600",
+  "type": "ℕ → ℕ → ℕ → Prop"
+}

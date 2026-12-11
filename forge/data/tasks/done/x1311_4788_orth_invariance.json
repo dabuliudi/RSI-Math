@@ -1,0 +1,17 @@
+{
+  "name": "x1311_4788_orth_invariance",
+  "statement": "(F : Type) [CommRing F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F) (hM : M.transpose * M = 1) (x y : Fin d → F) : x1311_4788_sqDist (M.mulVec x) (M.mulVec y) = x1311_4788_sqDist x y",
+  "closed": "∀ (F : Type) [CommRing F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F) (hM : M.transpose * M = 1) (x y : Fin d → F), x1311_4788_sqDist (M.mulVec x) (M.mulVec y) = x1311_4788_sqDist x y",
+  "informal": "Key orthogonal invariance observation in Sec. 1 (line 56).",
+  "origin": "conjecture",
+  "source": "arxiv:1311.4788",
+  "original": "The distance mapping ‖x - y‖ = ∑_i (x_i - y_i)^2 is invariant under orthogonal matrices Mᵀ M = I.",
+  "proposed_by": "audit-batch6",
+  "hash": "1898848493",
+  "type": "∀ (F : Type) [inst : CommRing F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F), M.transpose * M = 1 → ∀ (x y : Fin d → F), Mathlib2.x1311_4788_sqDist (M.mulVec x) (M.mulVec y) = Mathlib2.x1311_4788_sqDist x y",
+  "attempts": [],
+  "created_at": "2026-12-11T06:27:00-0600",
+  "status": "proved",
+  "closed_by": "audit-batch6",
+  "finished_at": "2026-12-11T06:48:12-0600"
+}

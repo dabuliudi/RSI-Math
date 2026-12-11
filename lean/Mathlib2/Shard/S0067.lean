@@ -2671,4 +2671,101 @@ theorem x2107_11599_lem5_disproof :
   simp [Fin.sum_univ_two, Fin.sum_univ_three] at h01
 end
 
+-- forge:entry x2303_09521_ramseyLe kind=definition origin=definition
+section
+/- Ramsey property R(r, s) ≤ n: every graph on Fin n has an r-clique or an s-independent set (Campos-Griffiths-Morris-Sahasrabudhe 2303.09521, Sec. 1). -/
+def x2303_09521_ramseyLe (r s n : ℕ) : Prop :=
+  ∀ G : SimpleGraph (Fin n),
+    (∃ C : Finset (Fin n), G.IsClique (C : Set (Fin n)) ∧ C.card = r) ∨
+    (∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ I.card = s)
+end
+
+-- forge:entry x2302_05537_has3AP kind=definition origin=definition
+section
+/- A finite set A ⊆ ℕ contains a nontrivial 3-term arithmetic progression x + y = 2z with x ≠ y (Kelley-Meka 2302.05537 & Bloom-Sisask 2007.03528, Sec. 1). -/
+def x2302_05537_has3AP (A : Finset ℕ) : Prop :=
+  ∃ x y z : ℕ, x ∈ A ∧ y ∈ A ∧ z ∈ A ∧ x ≠ y ∧ x + y = 2 * z
+end
+
+-- forge:entry x1311_4788_sqDist kind=definition origin=definition
+section
+/- Squared Euclidean-type distance ‖x - y‖ = ∑_i (x_i - y_i)^2 in F^d (Bennett-Hart-Iosevich-Pakianathan-Rudnev 1311.4788, eq. (1.1)). -/
+def x1311_4788_sqDist {F : Type*} [CommRing F] {d : ℕ} (x y : Fin d → F) : F :=
+  ∑ i : Fin d, (x i - y i) ^ 2
+end
+
+-- forge:entry x2303_09521_ramsey_symm kind=proved origin=conjecture
+section
+/- Color-swap symmetry of Ramsey numbers. -/
+theorem x2303_09521_ramsey_symm (r s n : ℕ) : x2303_09521_ramseyLe r s n ↔ x2303_09521_ramseyLe s r n := by
+  have hdir : ∀ r s, x2303_09521_ramseyLe r s n → x2303_09521_ramseyLe s r n := by
+    intro r s h G
+    rcases h Gᶜ with ⟨C, hC, hCc⟩ | ⟨I, hI, hIc⟩
+    · right
+      refine ⟨C, fun u hu v hv huv hadj => (hC hu hv huv).2 hadj, hCc⟩
+    · left
+      refine ⟨I, fun u hu v hv huv => by by_contra hn; exact hI hu hv huv ⟨huv, hn⟩, hIc⟩
+  exact ⟨hdir r s, hdir s r⟩
+end
+
+-- forge:entry x2302_05537_ap_equiv kind=proved origin=conjecture
+section
+/- Equivalence stated in Sec. 1 (line 78). -/
+theorem x2302_05537_ap_equiv (A : Finset ℕ) : x2302_05537_has3AP A ↔ ∃ a d : ℕ, 0 < d ∧ a ∈ A ∧ a + d ∈ A ∧ a + 2 * d ∈ A := by
+  constructor
+  · rintro ⟨x, y, z, hx, hy, hz, hxy, heq⟩
+    rcases lt_or_gt_of_ne hxy with hlt | hgt
+    · refine ⟨x, z - x, by omega, hx, ?_, ?_⟩
+      · convert hz using 1; omega
+      · convert hy using 1; omega
+    · refine ⟨y, z - y, by omega, hy, ?_, ?_⟩
+      · convert hz using 1; omega
+      · convert hx using 1; omega
+  · rintro ⟨a, d, hd, ha, had, ha2d⟩
+    exact ⟨a, a + 2 * d, a + d, ha, ha2d, had, by omega, by omega⟩
+end
+
+-- forge:entry x2302_05537_pow2_free kind=proved origin=conjecture
+section
+/- Elementary 3AP-free example. -/
+theorem x2302_05537_pow2_free (N : ℕ) : ¬ x2302_05537_has3AP ((Finset.range N).image (fun k => 2 ^ k)) := by
+  rintro ⟨x, y, z, hx, hy, hz, hxy, heq⟩
+  simp only [Finset.mem_image] at hx hy hz
+  obtain ⟨i, -, rfl⟩ := hx
+  obtain ⟨j, -, rfl⟩ := hy
+  obtain ⟨k, -, rfl⟩ := hz
+  have hij : i ≠ j := fun h => hxy (by rw [h])
+  wlog hlt : i < j generalizing i j
+  · exact this j i (Ne.symm hxy) (by omega) (Ne.symm hij) (by omega)
+  have h1 : 2 ^ i + 2 ^ j = 2 ^ i * (1 + 2 ^ (j - i)) := by
+    rw [mul_add, mul_one, ← pow_add, Nat.add_sub_of_le (le_of_lt hlt)]
+  have h2 : 2 * 2 ^ k = 2 ^ (k + 1) := by rw [pow_succ, mul_comm]
+  rw [h1, h2] at heq
+  have hodd : ¬ 2 ∣ (1 + 2 ^ (j - i)) := by
+    have hpos : 1 ≤ j - i := by omega
+    have h2dvd : 2 ∣ 2 ^ (j - i) := dvd_pow_self 2 (by omega)
+    intro hd
+    have : 2 ∣ 1 := (Nat.dvd_add_left h2dvd).mp hd
+    omega
+  have hle : i ≤ k + 1 := by
+    by_contra hgt
+    push_neg at hgt
+    have hlt2 : 2 ^ (k + 1) < 2 ^ i := Nat.pow_lt_pow_right (by norm_num) hgt
+    have hge2 : 2 ^ i ≤ 2 ^ i * (1 + 2 ^ (j - i)) := Nat.le_mul_of_pos_right _ (by positivity)
+    omega
+  have h3 : 2 ^ (k + 1) = 2 ^ i * 2 ^ (k + 1 - i) := by rw [← pow_add, Nat.add_sub_of_le hle]
+  rw [h3] at heq
+  have h4 : 1 + 2 ^ (j - i) = 2 ^ (k + 1 - i) := Nat.eq_of_mul_eq_mul_left (by positivity) heq
+  have hgt1 : 1 < 1 + 2 ^ (j - i) := by
+    have : 1 ≤ 2 ^ (j - i) := Nat.one_le_pow _ _ (by norm_num)
+    omega
+  have hkpos : 1 ≤ k + 1 - i := by
+    by_contra h0
+    have hz : k + 1 - i = 0 := by omega
+    rw [hz, pow_zero] at h4
+    omega
+  have hdvd : 2 ∣ 1 + 2 ^ (j - i) := by rw [h4]; exact dvd_pow_self 2 (by omega)
+  exact hodd hdvd
+end
+
 end Mathlib2

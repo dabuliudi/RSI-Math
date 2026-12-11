@@ -1,0 +1,15 @@
+{
+  "name": "x2007_03528_thm1_1",
+  "statement": ": ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ) (A : Finset ℕ), 2 ≤ N → A ⊆ Finset.Icc 1 N → ¬ x2302_05537_has3AP A → (A.card : ℝ) ≤ C * (N : ℝ) / (Real.log (N : ℝ)) ^ (1 + c)",
+  "closed": "∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ) (A : Finset ℕ), 2 ≤ N → A ⊆ Finset.Icc 1 N → ¬ x2302_05537_has3AP A → (A.card : ℝ) ≤ C * (N : ℝ) / (Real.log (N : ℝ)) ^ (1 + c)",
+  "informal": "Main theorem (Theorem 1.1) of Bloom-Sisask (2020).",
+  "origin": "conjecture",
+  "source": "arxiv:2007.03528",
+  "original": "Let N ≥ 2 and A ⊂ {1,...,N} be 3AP-free. Then |A| ≪ N / (log N)^{1+c} for an absolute constant c > 0.",
+  "proposed_by": "audit-batch6",
+  "hash": "3529495141",
+  "type": "∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ) (A : Finset ℕ), 2 ≤ N → A ⊆ Finset.Icc 1 N → ¬Mathlib2.x2302_05537_has3AP A → ↑A.card ≤ C * ↑N / Real.log ↑N ^ (1 + c)",
+  "attempts": [],
+  "created_at": "2026-12-11T06:22:31-0600",
+  "status": "open"
+}

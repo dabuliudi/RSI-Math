@@ -4548,5 +4548,10 @@
   "owner": "x2210_12249_thm2_4_ii_1_disproof",
   "type": "∀ {F : Type u_1} [inst : Field F] [inst_1 : Fintype F] [inst_2 : DecidableEq F] (k : ℕ) (c : F) (i : ℕ), Mathlib2.x2210_12249_omega (fun x => x ^ k) { down := c } i = {b | {x | (x + 1) ^ k - c * x ^ k = b}.card = i}.card",
   "hash": "3041633617"
+ },
+ "x2303_09521_erdos_szekeres_aux_mono": {
+  "owner": "x2303_09521_erdos_szekeres",
+  "type": "∀ (r s m n : ℕ), m ≤ n → Mathlib2.x2303_09521_ramseyLe r s m → Mathlib2.x2303_09521_ramseyLe r s n",
+  "hash": "1948424982"
  }
 }

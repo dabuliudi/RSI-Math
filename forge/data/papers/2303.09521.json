@@ -1,0 +1,54 @@
+{
+  "arxiv": "2303.09521",
+  "title": "An exponential improvement for diagonal Ramsey",
+  "url": "https://arxiv.org/abs/2303.09521",
+  "auditor": "audit-batch6",
+  "definitions": [
+    {
+      "name": "x2303_09521_ramseyLe",
+      "lean": "def x2303_09521_ramseyLe (r s n : ℕ) : Prop :=\n  ∀ G : SimpleGraph (Fin n),\n    (∃ C : Finset (Fin n), G.IsClique (C : Set (Fin n)) ∧ C.card = r) ∨\n    (∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ I.card = s)",
+      "notes": "Ramsey upper bound R(r, s) ≤ n (Sec. 1)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Sec. 1 Erdős-Szekeres upper bound",
+      "name": "x2303_09521_erdos_szekeres",
+      "original": "Erdős and Szekeres (1935) showed that R(r, s) ≤ C(r + s - 2, r - 1).",
+      "lean": "(r s : ℕ) (hr : 1 ≤ r) (hs : 1 ≤ s) : x2303_09521_ramseyLe r s ((r + s - 2).choose (r - 1))",
+      "notes": "Classical Erdős-Szekeres baseline upper bound discussed in Sec. 1.",
+      "fidelity": {
+        "twin": "(r s : ℕ) (hr : 1 ≤ r) (hs : 1 ≤ s) : x2303_09521_ramseyLe r s ((r + s - 2).choose (r - 1))",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1 symmetry R(r, s) = R(s, r)",
+      "name": "x2303_09521_ramsey_symm",
+      "original": "By swapping red and blue, R(r, s) ≤ n if and only if R(s, r) ≤ n.",
+      "lean": "(r s n : ℕ) : x2303_09521_ramseyLe r s n ↔ x2303_09521_ramseyLe s r n",
+      "notes": "Color-swap symmetry of Ramsey numbers.",
+      "fidelity": {
+        "twin": "(r s n : ℕ) : x2303_09521_ramseyLe r s n ↔ x2303_09521_ramseyLe s r n",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Theorem 1.1 (exponential improvement for diagonal Ramsey)",
+      "name": "x2303_09521_thm1_1",
+      "original": "There exists ε > 0 such that R(k) ≤ (4 - ε)^k for all sufficiently large k ∈ ℕ.",
+      "lean": ": ∃ ε : ℝ, 0 < ε ∧ ∃ k0 : ℕ, ∀ k : ℕ, k0 ≤ k → ∃ n : ℕ, (n : ℝ) ≤ (4 - ε) ^ k ∧ x2303_09521_ramseyLe k k n",
+      "notes": "Main theorem (Theorem 1.1): first exponential improvement over Erdős-Szekeres.",
+      "fidelity": {
+        "twin": ": ∃ ε : ℝ, 0 < ε ∧ ∃ k0 : ℕ, ∀ k : ℕ, k0 ≤ k → ∃ n : ℕ, (n : ℝ) ≤ (4 - ε) ^ k ∧ x2303_09521_ramseyLe k k n",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

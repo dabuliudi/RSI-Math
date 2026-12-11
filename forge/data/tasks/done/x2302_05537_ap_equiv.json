@@ -1,0 +1,17 @@
+{
+  "name": "x2302_05537_ap_equiv",
+  "statement": "(A : Finset ℕ) : x2302_05537_has3AP A ↔ ∃ a d : ℕ, 0 < d ∧ a ∈ A ∧ a + d ∈ A ∧ a + 2 * d ∈ A",
+  "closed": "∀ (A : Finset ℕ), x2302_05537_has3AP A ↔ ∃ a d : ℕ, 0 < d ∧ a ∈ A ∧ a + d ∈ A ∧ a + 2 * d ∈ A",
+  "informal": "Equivalence stated in Sec. 1 (line 78).",
+  "origin": "conjecture",
+  "source": "arxiv:2302.05537",
+  "original": "A triple (x, z, y) is a nontrivial 3-progression (a, a+d, a+2d) with d > 0 iff x + y = 2z and x ≠ y.",
+  "proposed_by": "audit-batch6",
+  "hash": "2080968316",
+  "type": "∀ (A : Finset ℕ), Mathlib2.x2302_05537_has3AP A ↔ ∃ a d, 0 < d ∧ a ∈ A ∧ a + d ∈ A ∧ a + 2 * d ∈ A",
+  "attempts": [],
+  "created_at": "2026-12-11T06:13:24-0600",
+  "status": "proved",
+  "closed_by": "audit-batch6",
+  "finished_at": "2026-12-11T06:36:15-0600"
+}

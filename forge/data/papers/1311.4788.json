@@ -1,0 +1,54 @@
+{
+  "arxiv": "1311.4788",
+  "title": "Group actions and geometric combinatorics in F_q^d",
+  "url": "https://arxiv.org/abs/1311.4788",
+  "auditor": "audit-batch6",
+  "definitions": [
+    {
+      "name": "x1311_4788_sqDist",
+      "lean": "def x1311_4788_sqDist {F : Type*} [CommRing F] {d : ℕ} (x y : Fin d → F) : F :=\n  ∑ i : Fin d, (x i - y i) ^ 2",
+      "notes": "Quadratic distance ‖x - y‖ in F^d (eq. (1.1))."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Sec. 1 orthogonal invariance of squared distance",
+      "name": "x1311_4788_orth_invariance",
+      "original": "The distance mapping ‖x - y‖ = ∑_i (x_i - y_i)^2 is invariant under orthogonal matrices Mᵀ M = I.",
+      "lean": "(F : Type) [CommRing F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F) (hM : M.transpose * M = 1) (x y : Fin d → F) : x1311_4788_sqDist (M.mulVec x) (M.mulVec y) = x1311_4788_sqDist x y",
+      "notes": "Key orthogonal invariance observation in Sec. 1 (line 56).",
+      "fidelity": {
+        "twin": "(F : Type) [CommRing F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F) (hM : M.transpose * M = 1) (x y : Fin d → F) : x1311_4788_sqDist (M.mulVec x) (M.mulVec y) = x1311_4788_sqDist x y",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Def. 1.1 Euclidean motion invariance of distance set cardinality",
+      "name": "x1311_4788_motion_dist_card",
+      "original": "A Euclidean motion g(x) = z + M x (M ∈ O_d(F_q), z ∈ F_q^d) preserves the distance set Δ(E).",
+      "lean": "(F : Type) [CommRing F] [DecidableEq F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F) (hM : M.transpose * M = 1) (z : Fin d → F) (E : Finset (Fin d → F)) : (((E.image (fun x => z + M.mulVec x)).product (E.image (fun x => z + M.mulVec x))).image (fun p => x1311_4788_sqDist p.1 p.2)) = ((E.product E).image (fun p => x1311_4788_sqDist p.1 p.2))",
+      "notes": "Group action invariance of Δ(E) under F_q^d ⋊ O_d(F_q) (Def. 1.1).",
+      "fidelity": {
+        "twin": "(F : Type) [CommRing F] [DecidableEq F] (d : ℕ) (M : Matrix (Fin d) (Fin d) F) (hM : M.transpose * M = 1) (z : Fin d → F) (E : Finset (Fin d → F)) : (((E.image (fun x => z + M.mulVec x)).product (E.image (fun x => z + M.mulVec x))).image (fun p => x1311_4788_sqDist p.1 p.2)) = ((E.product E).image (fun p => x1311_4788_sqDist p.1 p.2))",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1 Wolff 4/3 distance exponent in F_q^2",
+      "name": "x1311_4788_wolff_4_3",
+      "original": "If d = 2 and |E| ≥ C q^{4/3}, then |Δ(E)| ≥ c q for all odd prime powers q.",
+      "lean": ": ∃ C c : ℝ, 0 < C ∧ 0 < c ∧ ∀ (F : Type) [Field F] [Fintype F] [DecidableEq F], Odd (Fintype.card F) → ∀ E : Finset (Fin 2 → F), C * (Fintype.card F : ℝ) ^ ((4 : ℝ) / 3) ≤ (E.card : ℝ) → c * (Fintype.card F : ℝ) ≤ (((E.product E).image (fun p => x1311_4788_sqDist p.1 p.2)).card : ℝ)",
+      "notes": "Main planar distance result extending Wolff's 4/3 exponent to all odd q (Sec. 1, line 58).",
+      "fidelity": {
+        "twin": ": ∃ C c : ℝ, 0 < C ∧ 0 < c ∧ ∀ (F : Type) [Field F] [Fintype F] [DecidableEq F], Odd (Fintype.card F) → ∀ E : Finset (Fin 2 → F), C * (Fintype.card F : ℝ) ^ ((4 : ℝ) / 3) ≤ (E.card : ℝ) → c * (Fintype.card F : ℝ) ≤ (((E.product E).image (fun p => x1311_4788_sqDist p.1 p.2)).card : ℝ)",
+        "twin_by": "twin-batch6",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

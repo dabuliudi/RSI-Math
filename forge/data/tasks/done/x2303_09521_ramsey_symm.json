@@ -1,0 +1,17 @@
+{
+  "name": "x2303_09521_ramsey_symm",
+  "statement": "(r s n : ℕ) : x2303_09521_ramseyLe r s n ↔ x2303_09521_ramseyLe s r n",
+  "closed": "∀ (r s n : ℕ), x2303_09521_ramseyLe r s n ↔ x2303_09521_ramseyLe s r n",
+  "informal": "Color-swap symmetry of Ramsey numbers.",
+  "origin": "conjecture",
+  "source": "arxiv:2303.09521",
+  "original": "By swapping red and blue, R(r, s) ≤ n if and only if R(s, r) ≤ n.",
+  "proposed_by": "audit-batch6",
+  "hash": "1951205828",
+  "type": "∀ (r s n : ℕ), Mathlib2.x2303_09521_ramseyLe r s n ↔ Mathlib2.x2303_09521_ramseyLe s r n",
+  "attempts": [],
+  "created_at": "2026-12-11T06:07:07-0600",
+  "status": "proved",
+  "closed_by": "audit-batch6",
+  "finished_at": "2026-12-11T06:34:38-0600"
+}
