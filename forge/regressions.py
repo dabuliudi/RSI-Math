@@ -59,7 +59,6 @@ def _check(expect, report):
 
 
 def run(jobs=3):
-    from .importers import convert_big_operators
     from .statement import lint_statement
     from .verify import triage
     cases = load()
@@ -71,9 +70,6 @@ def run(jobs=3):
     for case in cases:
         if case['kind'] == 'triage':
             failed = _check(case['expect'], reports[case['id']])
-        elif case['kind'] == 'import':
-            got = convert_big_operators(case['input'])[0]
-            failed = [] if got == case['expect']['output'] else [f'转换结果 {got!r}']
         elif case['kind'] == 'lint':
             got = len(lint_statement(case['input']))
             failed = [] if got == case['expect']['warnings'] else [f'提醒条数 {got}']

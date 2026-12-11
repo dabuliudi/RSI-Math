@@ -1,8 +1,7 @@
-"""调度器：让外部编程 agent（默认是本机 Codex 命令行）无人值守地清队列或跑评测。
+"""调度器：让外部编程 agent（默认是本机 Codex 命令行）无人值守地清队列、复核论文命题；论文体检和组合拆解在它上面扩展。
 
-两种模式
 * 队列：每个工人循环“领题 → 调 agent 证明 → 看结果 → 没证出就代为归还”，直到队列空、任务数或时长用完、或熔断。
-* 评测：每道评测题让 agent 把证明写进指定文件；调度器自己用内核再校验一遍才记成绩，不采信 agent 的自述。
+* 复核：已有内核结论的论文命题，交给没参与过的 agent 对照原文判断 Lean 写法是否忠实。
 
 控制与记账
 * 并行数、任务上限、总时长、单题时限、连续失败熔断（连续 N 次没有任何进展就整体停下）。
@@ -10,7 +9,7 @@
 
 信任边界
 agent 在仓库里有写权限，理论上可以改日志或队列文件，所以：库的真实性由 `forge audit --replay` 兜底
-（内核重放 + 逐条核对命题与公理）；评测成绩只来自调度器自己的校验。提示词也要求 agent 只通过 ./forge.sh 改状态。
+（内核重放 + 逐条核对命题与公理）。提示词也要求 agent 只通过 ./forge.sh 改状态。
 """
 import json
 import os
@@ -24,8 +23,8 @@ import threading
 import time
 from pathlib import Path
 
-from . import bench, tasks
-from .leanrun import DATA, PROJECT, ROOT, SCRATCH
+from . import tasks
+from .leanrun import DATA, ROOT, SCRATCH
 
 RUNS = DATA / 'runs'
 MAC_CODEX = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex'
@@ -145,96 +144,6 @@ witnesses are explicit concrete values, and put one comment line `-- counterexam
 
 QUEUE_PROMPTS = {'v1': QUEUE_PROMPT, 'v2': QUEUE_PROMPT_V2}
 
-# 评测提示词。v1：让 agent 先读完整的 AGENT_GUIDE.md；v2：把评测需要的规则直接写进提示词（上下文小得多）。
-BENCH_PROMPT_V1 = '''You are a proving agent working in a Lean 4 project at {root}. Read forge/AGENT_GUIDE.md first
-(the sections on writing submissions apply). Your agent name is `{agent}`.
-
-Prove this benchmark problem. Problem name: {name}
-Statement (Lean signature `<binders> : <conclusion>`; the notation assumes `open {opens}`):
-{statement}
-
-Write the complete proof to {proof} as a single Lean declaration
-`theorem {name} <same binders> : <same conclusion> := by ...` (helper lemmas named `{name}_aux1`, ... may come first).
-Test it with `{forge} bench-check {set} {name} {proof} --run {practice} --agent {agent}` (only checks; it never adds
-anything to the library). Iterate until it reports "solved": true.
-Rules: keep files only in {scratch}; never edit files under forge/data or lean/; never use sorry/axiom/native_decide.
-You have about {minutes} minutes. End with one line: RESULT: solved | unsolved.
-'''
-
-BENCH_PROMPT_V2 = '''You are a proving agent working in a Lean 4 project at {root} (Lean 4 + Mathlib). Your agent name is `{agent}`.
-You do NOT need to read forge/AGENT_GUIDE.md; everything you need is here.
-
-Prove this benchmark problem. Problem name: {name}
-Statement (Lean signature `<binders> : <conclusion>`; the notation assumes `open {opens}`):
-{statement}
-
-Write the complete proof to {proof}. Format rules (the checker enforces them):
-- The file is checked inside `namespace Mathlib2` with all of Mathlib imported; `open ...` lines are allowed at top level.
-- Only top-level `theorem`/`lemma` declarations. Helper lemmas are named `{name}_aux1`, `{name}_aux2`, ... and come first;
-  the last declaration is `theorem {name} <same binders> : <same conclusion> := by ...`.
-- Not allowed: sorry, axiom, def, instance, notation, macro, set_option, native_decide, run_tac. Undefined names are errors.
-- If the statement is false, prove its negation instead: `theorem {name}_disproof : ¬ (∀ <binders>, <conclusion>) := by ...`.
-Check it with `{forge} bench-check {set} {name} {proof} --run {practice} --agent {agent}` (it only checks; nothing is added
-to the library) and iterate until it reports "solved": true (or, for a disproof, that the check passed).
-Useful: `{forge} lookup "<name fragments>"` finds exact Mathlib lemma names.
-Keep files only in {scratch}; never edit files under forge/data or lean/.
-You have about {minutes} minutes. End with one line: RESULT: solved | disproved | unsolved.
-'''
-
-
-BENCH_PROMPTS = {'v1': BENCH_PROMPT_V1, 'v2': BENCH_PROMPT_V2}
-PROMPT_DIR = DATA / 'improve' / 'prompts'
-# 评测提示词里必须出现的占位符：缺了就没法告诉 agent 做哪道题、证明写到哪里
-REQUIRED_FIELDS = ('{name}', '{statement}', '{proof}', '{forge}', '{set}', '{practice}')
-KNOWN_FIELDS = {'forge', 'root', 'agent', 'name', 'statement', 'opens', 'proof', 'set', 'practice', 'scratch', 'minutes'}
-
-
-def bench_prompt(name):
-    """评测提示词：内置的 v1/v2，或者改进循环产生、存成文件的版本（forge/data/improve/prompts/<名字>.txt）。"""
-    if name in BENCH_PROMPTS:
-        return BENCH_PROMPTS[name]
-    path = PROMPT_DIR / f'{name}.txt'
-    if not path.exists():
-        raise ValueError(f'没有提示词版本 {name}')
-    return path.read_text(encoding='utf-8')
-
-
-def check_prompt(text):
-    """提示词能不能用：必需的占位符都在，没有不认识的占位符，能正常填充。返回问题列表。"""
-    import string
-    problems = [f'缺少占位符 {f}' for f in REQUIRED_FIELDS if f not in text]
-    try:
-        fields = {f for _, f, _, _ in string.Formatter().parse(text) if f}
-    except ValueError as exc:
-        return problems + [f'格式错误：{exc}']
-    problems += [f'不认识的占位符 {{{f}}}' for f in sorted(fields - KNOWN_FIELDS)]
-    if not problems:
-        try:  # 例如 {} 或 {0} 这类位置占位符，或 Lean 代码里没转义的花括号
-            text.format(**{f: 'x' for f in KNOWN_FIELDS})
-        except (IndexError, KeyError, ValueError) as exc:
-            problems.append(f'填充失败：{exc!r}')
-    return problems
-
-PREAMBLE_NOTE = '''
-These definitions are fixed and are placed before your proof by the checker (do not repeat or change them;
-you may unfold them in the proof):
-{preamble}
-'''
-
-SOURCE_NOTE = '''
-This problem comes from an external collection. The checker imports the Lean module(s) {imports}, so every definition the
-statement uses is already available - do not redefine anything. Read the original file {source} for the definitions and the
-natural-language statement. The theorems in that file are only stated (proved by `sorry`): citing them makes your proof
-depend on `sorryAx` and it will be rejected. Proved lemmas in the same file may be used.
-'''
-
-RETRY_NOTE = '''
-A previous attempt on this problem (reasoning effort {effort}) did not finish. Its last proof draft is at {draft};
-the checker said: {reason}
-Its final message was: {message}
-Build on it if it is useful, or take a different approach if it was a dead end.
-'''
-
 REVIEW_PROMPT = '''You are an independent reviewer in a Lean 4 project at {root}. You did not write the formalisation or the proof.
 Your agent name is `{agent}`. Your only job is to judge whether one Lean statement faithfully says what the paper says.
 
@@ -271,7 +180,7 @@ def _tokens(text):
 
 class Scheduler:
     def __init__(self, run, workers=2, max_tasks=10, budget_minutes=60, task_minutes=20, max_failures=4,
-                 agent_cmd=None, model='gpt-6.1-sol', effort='xhigh', dry_run=False, sandbox='workspace-write', ladder=None, prompt='v2', parity=None,
+                 agent_cmd=None, model='gpt-6.1-sol', effort='xhigh', dry_run=False, sandbox='workspace-write', prompt='v2', parity=None,
                  cooldowns=2, cooldown_minutes=10, min_free_memory=0, agent_error_limit=None):
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_@-]{0,60}', run):
             raise ValueError('轮次名只能含字母、数字、-、_ 和 @（例如 mf2f-r2@win）')
@@ -281,9 +190,8 @@ class Scheduler:
         self.max_failures = max_failures
         self.agent_cmd = shlex.split(agent_cmd) if agent_cmd else None
         self.model, self.effort, self.dry_run, self.sandbox = model, effort, dry_run, sandbox
-        # 分级尝试：[(推理强度, 分钟), ...]；先用便宜的档位，做不出再升档并把上一次的草稿和报错交给下一次
-        self.ladder = ladder
-        bench_prompt(prompt)  # 不存在就报错
+        if prompt not in QUEUE_PROMPTS:
+            raise ValueError(f'没有提示词版本 {prompt}（可选：{", ".join(QUEUE_PROMPTS)}）')
         self.prompt = prompt
         self.parity = parity
         self.lock = threading.Lock()
@@ -305,7 +213,7 @@ class Scheduler:
         self.memory_lock, self.recent_starts = threading.Lock(), []
         self.own_slot = threading.local()  # 每个工人线程自己最近一次占的预留，做完时只退它
         self.scratch = SCRATCH / 'agents' / run
-        self.began = time.time()  # 抄写检测只把这之前就存在的文件当作来源：本轮自己写的草稿不算
+        self.began = time.time()
         RUNS.mkdir(parents=True, exist_ok=True)
         self.log = RUNS / f'{run}.jsonl'
 
@@ -474,7 +382,7 @@ class Scheduler:
                 informal += '\nWARNING about the Lean statement: ' + ' '.join(task['warnings'])
             if task.get('origin') == 'paper':  # 论文命题：论文可能写错，先算小例子；反驳要给出具体反例
                 informal += PAPER_PROVE_NOTE
-            prompt = QUEUE_PROMPTS.get(self.prompt, QUEUE_PROMPT_V2).format(forge=FORGE, root=ROOT, agent=agent, name=task['name'], statement=task['statement'],
+            prompt = QUEUE_PROMPTS[self.prompt].format(forge=FORGE, root=ROOT, agent=agent, name=task['name'], statement=task['statement'],
                                          informal=informal, attempts=attempts,
                                          scratch=scratch, minutes=self.task_seconds // 60)
             began = time.time()
@@ -493,73 +401,6 @@ class Scheduler:
                               progress=outcome in ('proved', 'disproved', 'sketched'), seconds=round(time.time() - began), prompt=self.prompt,
                               tokens=used, exit=code, timed_out=slow, message=message[-800:],
                               raw=self.last_raw.get(agent, '')[-1200:] if code != 0 else ''))
-
-    # ---- 评测模式 ----
-    def _bench_worker(self, index, set_name, problems):
-        agent = f'{self.run}-w{index}'
-        scratch = self.scratch / agent
-        scratch.mkdir(parents=True, exist_ok=True)
-        while True:
-            with self.lock:
-                if not problems:
-                    self.stop_reason = self.stop_reason or '评测题都已发出'
-                    return
-                item = problems.pop(0)
-            if not self._may_start():
-                return
-            proof = scratch / f'{item["name"]}.lean'
-            stamp = time.strftime('%Y%m%d%H%M%S')
-            for old in [proof, *scratch.glob(f'{item["name"]}.attempt*.lean')]:
-                # 同名轮次以前留下的证明和草稿：不挪开的话，agent 什么都不做也会被判解出，或者把旧草稿当成“上一次的尝试”
-                if old.exists():
-                    old.rename(old.with_name(f'{old.stem}.stale-{stamp}.lean'))
-            steps = self.ladder or [(None, None)]
-            previous = None
-            for attempt, (effort, minutes) in enumerate(steps):
-                prompt = bench_prompt(self.prompt).format(forge=FORGE, root=ROOT, agent=agent, name=item['name'], statement=item['statement'],
-                                             opens=item.get('opens', '') or '(nothing)', proof=proof, set=set_name,
-                                             practice=f'{self.run}-practice', scratch=scratch,
-                                             minutes=minutes or self.task_seconds // 60)
-                if item.get('preamble'):
-                    # 评测题自带的前置定义（如 PutnamBench 的官方答案）：检查时放在证明前面，agent 必须知道它们
-                    prompt += PREAMBLE_NOTE.format(preamble=item['preamble'])
-                if item.get('imports'):
-                    # 例如 Formal Conjectures 的题：定义在导入的模块里，不在前置部分；告诉 agent 去哪里读，以及不能引用原题
-                    source = PROJECT / '.lake' / 'packages' / 'formal_conjectures' / item['source'] if item.get('source') else '(not recorded)'
-                    prompt += SOURCE_NOTE.format(imports=', '.join(item['imports']), source=source)
-                if previous:
-                    prompt += RETRY_NOTE.format(**previous)
-                overrides = dict(effort=effort, seconds=minutes * 60) if effort else {}
-                began = time.time()
-                code, message, used, slow = self._invoke(prompt, agent, **overrides)
-                solved, reason, copy = False, '没有交出证明文件', None
-                if proof.exists():  # 正式成绩只来自这里：调度器自己用内核校验 agent 留下的证明
-                    body = proof.read_text(encoding='utf-8')
-                    # 解出的证明顺带做抄写检测：和本轮开始前就有的证明比（改进循环和 bench score 都不把抄来的算解出）
-                    verdict = bench.check(set_name, item['name'], body, self.run, 'scheduler', before=self.began)
-                    solved, reason, copy = verdict['solved'], verdict.get('reason', ''), verdict.get('copy')
-                # 评测里做不出难题是正常的，不算“没有进展”；只有 agent 本身出错、或连证明文件都没交，才计入熔断。
-                attempted = code == 0 and proof.exists()
-                self._record(dict(mode='bench', task=item['name'], worker=agent, outcome='solved' if solved else 'unsolved',
-                                  progress=solved or attempted, seconds=round(time.time() - began), tokens=used, exit=code,
-                                  timed_out=slow, reason=reason[:300], message=message[-500:], attempt=attempt + 1,
-                                  effort=effort or self.effort, prompt=self.prompt,
-                                  raw=self.last_raw.get(agent, '')[-1200:] if code != 0 else '',
-                                  **(dict(copied=copy['copied'], copy_overlap=copy['overlap'], copy_source=copy['source'])
-                                     if copy else {})))
-                if solved or self.stop_reason:
-                    break
-                if code != 0 and not proof.exists() and not item.get('_retried'):
-                    # agent 自身出错或卡死、连证明文件都没留下：多半是服务故障，把这题放回队尾重做一次
-                    with self.lock:
-                        problems.append(dict(item, _retried=True))
-                        self.started -= 1  # 重做不占任务配额
-                    break
-                draft = scratch / f'{item["name"]}.attempt{attempt + 1}.lean'
-                if proof.exists():
-                    draft.write_text(proof.read_text(encoding='utf-8'), encoding='utf-8')
-                previous = dict(effort=effort or self.effort, draft=draft if draft.exists() else '(no proof file was left)',
-                                reason=reason[:600], message=message[-600:] or '(none)')
 
     # ---- 论文复核模式 ----
     def _review_worker(self, index, paper, items, paper_text):
@@ -628,51 +469,6 @@ class Scheduler:
 
     def run_queue(self, prefix=None):
         return self._run_threads(self._queue_worker, (prefix,))
-
-    def run_bench(self, set_name, limit=None, only_unsolved=True, resume=False, shard=None, sample=None, seed=0,
-                  skip_refuted=False, problems=None):
-        items = bench.load(set_name)
-        if not items:
-            raise ValueError(f'没有评测集 {set_name}')
-        if problems:
-            unknown = set(problems) - {i['name'] for i in items}
-            if unknown:
-                raise ValueError(f'评测集里没有这些题：{sorted(unknown)}')
-            items = [i for i in items if i['name'] in set(problems)]
-        if skip_refuted:
-            # 以前的轮次里已被内核反证的题（评测集写错了），对比不同设置时没有意义，去掉
-            refuted = set()
-            for row in bench.score(set_name)['runs']:
-                refuted.update(row.get('refuted', []))
-            items = [i for i in items if i['name'] not in refuted]
-        if sample:
-            # 固定种子抽样：不同档位、不同轮次拿到的是同一组题，结果才能直接比较
-            import random
-            chosen = set(random.Random(seed).sample([i['name'] for i in items], min(sample, len(items))))
-            items = [i for i in items if i['name'] in chosen]
-        if shard:
-            # 多台机器分工：按题目在评测集文件里的位置切分，各台机器拿到的子集互不重叠、合起来正好是全集。
-            k, n = shard
-            items = [item for index, item in enumerate(items) if index % n == k - 1]
-        if only_unsolved:
-            solved = set()
-            for path in (bench.RUNS.glob(f'{set_name}.*.jsonl') if bench.RUNS.exists() else []):
-                if path.name.endswith('-practice.jsonl'):
-                    continue
-                for line in path.read_text(encoding='utf-8').splitlines():
-                    row = json.loads(line)
-                    if row['solved'] and not row.get('copied') and row.get('agent') == 'scheduler':  # 抄来的不算，下次照常重做
-                        solved.add(row['problem'])
-            items = [i for i in items if i['name'] not in solved]
-        if resume and self.log.exists():
-            done = set()
-            for line in self.log.read_text(encoding='utf-8').splitlines():
-                row = json.loads(line)
-                if row['outcome'] == 'solved' or row['exit'] == 0 or row['timed_out']:
-                    done.add(row['task'])
-            items = [i for i in items if i['name'] not in done]
-        problems = items[:limit] if limit else items
-        return self._run_threads(self._bench_worker, (set_name, problems))
 
     def summary(self):
         outcomes = {}

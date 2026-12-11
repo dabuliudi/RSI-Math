@@ -364,20 +364,9 @@ def parallel_repair(run, target, workers=4, attempts=3, minutes=25, start=None, 
 
 def rehash(data=DATA):
     """升级后重算所有结构哈希。Mathlib 内部定义的写法一变，同一条命题的哈希就会变；不重算的话，
-    评测题保护（reserved）和查重（duplicate）会悄悄失效。重算：评测集、台账、任务文件；辅助引理索引另由 `forge reindex` 重建。"""
-    from . import bench
+    查重（duplicate）会悄悄失效。重算：台账、任务文件；辅助引理索引另由 `forge reindex` 重建。"""
     from .verify import statement_hashes
     report = {}
-    for path in sorted(bench.BENCH.glob('*.jsonl')):
-        items = bench.load(path.stem)
-        hashes = statement_hashes([i['statement'] for i in items], opens=[i.get('opens', '') for i in items],
-                                  preambles=[i.get('preamble', '') for i in items], timeout=2400)
-        lost = [i['name'] for i, h in zip(items, hashes) if h is None]
-        for item, digest in zip(items, hashes):
-            if digest:
-                item['hash'] = digest
-        path.write_text(''.join(json.dumps(i, ensure_ascii=False) + '\n' for i in items), encoding='utf-8')
-        report[f'bench/{path.stem}'] = dict(items=len(items), unhashable=lost)
     ledger = data / 'ledger.jsonl'
     entries = [json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines() if line.strip()]
     targets = [e for e in entries if e.get('kind') != 'definition' and e.get('statement')]

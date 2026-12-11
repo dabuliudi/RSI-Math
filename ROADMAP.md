@@ -51,7 +51,7 @@
 
 - [x] 把过去的成果和教训写成 skill：`.claude/skills/project-lessons/SKILL.md`，只收有运行记录的结论。
 - [x] 删掉和论文审计无关的旧原型（2026-12-07）：`phase2/`、`mathlib2_gateway/`、v0.2/v0.3 Streamlit 工作台（`app.py`、`mathlib2/` 等）及其测试、脚本和报告，根目录的两份 PDF。`forge paper` 用到的论文解析已有一份在 `forge/ingest.py`、`forge/structures.py`。旧文件见 git 历史。
-- [ ] `forge improve` 提示词调优循环：13 轮无收益，降为不维护。
+- [x] 删掉 RSI Math 时期的评测与改进循环（2026-12-10）：`forge improve`（13 轮无收益）、固定评测集 `bench-*`、抄写检测、外部数据集导入器。组合拆解（DAG）保留，改为直接拆任务队列里直接证明做不出的任务（`forge portfolio --problems <任务名>`）。旧代码和评测数据见 git 历史。
 
 ### 第 2 步：一篇论文一键体检（原则 2、3）
 

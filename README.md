@@ -4,6 +4,8 @@
 
 方向与路线图见 [ROADMAP.md](ROADMAP.md)；给 AI agent 的入口见 [AGENTS.md](AGENTS.md)。
 
+> **想参与论文审计？去[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)，不需要安装本仓库。** 审计台有自己的 Lean 形式化和检查流程，只有在那里提交才计分。本仓库是维护者自用的批量工具。
+
 > 早期开发中。接口、目录和数据格式随时可能变。改动通过 PR 进入 `main`，流程见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
 > 项目曾叫 RSI Math（2026-11-16 至 12-07）。命令行和内部代码仍叫 `forge`（流水线的内部名）。
 
@@ -91,7 +93,7 @@ Windows 用 `forge.cmd` 代替 `./forge.sh`，步骤见 [forge/WINDOWS.md](forge
 ```
 forge/        流水线：分诊、入库、调度、评测、复核（Python）
 lean/         Lean 工程；Mathlib2 库在 lean/Mathlib2/
-forge/data/   任务队列、台账、评测集、运行记录
+forge/data/   任务队列、台账、运行记录
 docs/         开发流程等文档
 .claude/skills/project-lessons/  过去的真实结果与教训（agent 开跑前先读）
 ```

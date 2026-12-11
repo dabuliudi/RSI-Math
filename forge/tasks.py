@@ -10,7 +10,7 @@ import os
 import threading
 import time
 
-from . import bench, library
+from . import library
 from .leanrun import DATA
 from .statement import StatementError, check_name, check_statement_text, closed_form, lint_statement
 from .verify import HOLE, check_definition, check_sketch, check_submission, triage, validate_statements
@@ -140,9 +140,6 @@ def propose(name, statement, informal='', origin='conjecture', source='', propos
         return dict(name=name, status='busy', reason='类型检查超时（机器繁忙），请稍后用同一名称重新提交')
     if not report['valid']:
         return dict(name=name, status='invalid', reason='命题无法通过 Lean 的类型检查', errors=report.get('errors', []))
-    held_out = bench.reserved().get(report['hash'])
-    if held_out:
-        return dict(name=name, status='reserved', of=held_out, reason='与评测集里的题目命题相同；评测题不能进库，否则成绩失真')
     duplicate = _known_hashes().get(report['hash'])
     if duplicate:
         return dict(name=name, status='duplicate', of=duplicate, reason='与已有任务或库中定理的命题结构相同')
@@ -297,10 +294,6 @@ def submit(name, body, agent, disproof=False):
                 check = check_submission(task, body, disproof)
             if not check['ok']:
                 return check
-        held = bench.reserved()
-        leaked = [held[h] for h in [check['hash']] + [i['hash'] for i in check.get('helper_info', {}).values()] if h in held]
-        if leaked:
-            return dict(ok=False, reason=f'提交里有与评测题相同的命题（{", ".join(leaked)}），评测题不能进库')
         result = library.commit(task, body, check, proved_by=agent)
     except StatementError as exc:
         return dict(ok=False, reason=str(exc))
