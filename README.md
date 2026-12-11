@@ -86,6 +86,8 @@ Windows 用 `forge.cmd` 代替 `./forge.sh`，步骤见 [forge/WINDOWS.md](forge
 
 [论文审计台](https://lizaixi01.github.io/paper-audit-desk/)是独立的项目，本仓库的代码不读也不写它（审计台那边对应的解耦改动在 lizaixi01/paper-audit-desk#1683）。想把结果贡献给审计台，就像普通参与者一样用审计台自己的命令行 `desk.py` 提交。
 
+审计结论的分级、证据要求和公开规则以审计台的[审计标准](https://github.com/lizaixi01/paper-audit-desk/blob/main/AUDIT_STANDARD.md)为准：只有满足 L2（双人形式化、内核判定等价且用到前提、Lean 证伪、独立重算、排除形式化错误、核对最新版）才叫「确认」。
+
 ## 目录
 
 ```
