@@ -1,0 +1,54 @@
+{
+  "arxiv": "1910.08265",
+  "title": "Infinite families of near MDS codes holding t-designs",
+  "url": "https://arxiv.org/abs/1910.08265",
+  "auditor": "audit-batch7",
+  "definitions": [
+    {
+      "name": "x1910_08265_isTDesign",
+      "lean": "def x1910_08265_isTDesign {v : ℕ} (B : Finset (Finset (Fin v))) (t k lam : ℕ) : Prop :=\n  (∀ b ∈ B, b.card = k) ∧ ∀ T : Finset (Fin v), T.card = t → (B.filter (fun b => T ⊆ b)).card = lam",
+      "notes": "Simple t-(v, k, λ) design (Sec. 1)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Sec. 1 complete design",
+      "name": "x1910_08265_complete_design",
+      "original": "(P, C(P, k)) is a k-(v, k, 1) design, called a complete design.",
+      "lean": "(v k : ℕ) : x1910_08265_isTDesign (Finset.powersetCard k (Finset.univ : Finset (Fin v))) k k 1",
+      "notes": "Complete design example in Sec. 1 (line 65).",
+      "fidelity": {
+        "twin": "(v k : ℕ) : x1910_08265_isTDesign (Finset.powersetCard k (Finset.univ : Finset (Fin v))) k k 1",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Eq. (1) t-design implies s-design identity",
+      "name": "x1910_08265_design_reduction",
+      "original": "A t-(v, k, λ) design is also an s-(v, k, λ_s) design with λ_s C(k - s, t - s) = λ C(v - s, t - s) for all 0 ≤ s ≤ t.",
+      "lean": "(v t k lam s : ℕ) (hst : s ≤ t) (htk : t ≤ k) (hkv : k ≤ v) (B : Finset (Finset (Fin v))) (hD : x1910_08265_isTDesign B t k lam) (S : Finset (Fin v)) (hS : S.card = s) : (B.filter (fun b => S ⊆ b)).card * (k - s).choose (t - s) = lam * (v - s).choose (t - s)",
+      "notes": "Fundamental double-counting identity of t-designs (Sec. 1, eq. (1)).",
+      "fidelity": {
+        "twin": "(v t k lam s : ℕ) (hst : s ≤ t) (htk : t ≤ k) (hkv : k ≤ v) (B : Finset (Finset (Fin v))) (hB : x1910_08265_isTDesign B t k lam) (S : Finset (Fin v)) (hS : S.card = s) : (B.filter (fun b => S ⊆ b)).card * (k - s).choose (t - s) = lam * (v - s).choose (t - s)",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1 block count formula for t-designs",
+      "name": "x1910_08265_block_count",
+      "original": "In a t-(v, k, λ) design, the number of blocks b satisfies b C(k, t) = λ C(v, t).",
+      "lean": "(v t k lam : ℕ) (htk : t ≤ k) (hkv : k ≤ v) (B : Finset (Finset (Fin v))) (hD : x1910_08265_isTDesign B t k lam) : B.card * k.choose t = lam * v.choose t",
+      "notes": "Special case s = 0 of eq. (1) giving the total number of blocks b.",
+      "fidelity": {
+        "twin": "(v t k lam : ℕ) (htk : t ≤ k) (hkv : k ≤ v) (B : Finset (Finset (Fin v))) (hB : x1910_08265_isTDesign B t k lam) : B.card * k.choose t = lam * v.choose t",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

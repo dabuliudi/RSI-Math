@@ -1,0 +1,17 @@
+{
+  "name": "x1406_6738_kl_nonneg",
+  "statement": "(X : Type) [Fintype X] (μ ν : X → ℝ) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hν1 : ∑ x : X, ν x = 1) (hac : ∀ x, ν x = 0 → μ x = 0) : 0 ≤ x1406_6738_klDiv μ ν",
+  "closed": "∀ (X : Type) [Fintype X] (μ ν : X → ℝ) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hν1 : ∑ x : X, ν x = 1) (hac : ∀ x, ν x = 0 → μ x = 0), 0 ≤ x1406_6738_klDiv μ ν",
+  "informal": "Gibbs' inequality (Sec. 2, eq. (4)).",
+  "origin": "conjecture",
+  "source": "arxiv:1406.6738",
+  "original": "D(μ ‖ ν) ≥ 0 holds for every probability distributions μ ≪ ν.",
+  "proposed_by": "audit-batch7",
+  "hash": "1422940755",
+  "type": "∀ (X : Type) [inst : Fintype X] (μ ν : X → ℝ), (∀ (x : X), 0 ≤ μ x) → (∀ (x : X), 0 ≤ ν x) → ∑ x, μ x = 1 → ∑ x, ν x = 1 → (∀ (x : X), ν x = 0 → μ x = 0) → 0 ≤ Mathlib2.x1406_6738_klDiv μ ν",
+  "attempts": [],
+  "created_at": "2026-12-11T08:01:48-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T08:40:37-0600"
+}

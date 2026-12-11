@@ -1,0 +1,16 @@
+{
+  "name": "x1406_6738_klDiv",
+  "statement": "noncomputable def x1406_6738_klDiv {X : Type*} [Fintype X] (μ ν : X → ℝ) : ℝ :=\n  ∑ x : X, if μ x = 0 then 0 else μ x * Real.log (μ x / ν x)",
+  "informal": "Kullback-Leibler divergence (relative entropy) D(μ ‖ ν) on a finite set X (Szegedy 1406.6738, Sec. 2).",
+  "origin": "definition",
+  "source": "arxiv:1406.6738",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T07:42:00-0600",
+  "status": "defined",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T07:43:59-0600",
+  "type": "{X : Type u_1} → [Fintype X] → (X → ℝ) → (X → ℝ) → ℝ"
+}

@@ -1,0 +1,60 @@
+{
+  "arxiv": "1401.1745",
+  "title": "Perfect state transfer on distance-regular graphs and association schemes",
+  "url": "https://arxiv.org/abs/1401.1745",
+  "auditor": "audit-batch7",
+  "definitions": [
+    {
+      "name": "x1401_1745_hasPST",
+      "lean": "def x1401_1745_hasPST {n : ℕ} (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (u v : Fin n) (τ : ℝ) : Prop :=\n  u ≠ v ∧ ∃ lam : ℂ, (U τ).mulVec (Pi.single u 1) = lam • Pi.single v 1",
+      "notes": "Perfect state transfer from u to v at time τ (Sec. 2)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Sec. 2 phase factor has unit modulus",
+      "name": "x1401_1745_pst_phase_unit",
+      "original": "If U(τ) is unitary and U(τ) e_u = λ e_v, then |λ| = 1.",
+      "lean": "(n : ℕ) (U : Matrix (Fin n) (Fin n) ℂ) (hU : U.conjTranspose * U = 1) (u v : Fin n) (lam : ℂ) (hpst : U.mulVec (Pi.single u 1) = lam • Pi.single v 1) : ‖lam‖ = 1",
+      "notes": "Unitarity forces |λ| = 1 in perfect state transfer (Sec. 2, line 76).",
+      "fidelity": {
+        "twin": "(n : ℕ) (U : Matrix (Fin n) (Fin n) ℂ) (hU : U.conjTranspose * U = 1) (u v : Fin n) (lam : ℂ) (h : U.mulVec (Pi.single u 1) = lam • Pi.single v 1) : ‖lam‖ = 1",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 2 symmetry of perfect state transfer",
+      "name": "x1401_1745_pst_symm",
+      "original": "For a symmetric unitary transition matrix U(τ), perfect state transfer from u to v implies perfect state transfer from v to u.",
+      "lean": "(n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (τ : ℝ) (hsym : (U τ).transpose = U τ) (huni : (U τ).conjTranspose * U τ = 1) (u v : Fin n) (hpst : x1401_1745_hasPST U u v τ) : x1401_1745_hasPST U v u τ",
+      "notes": "Symmetry of uv-PST (Sec. 2, line 76).",
+      "fidelity": {
+        "twin": "(n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (u v : Fin n) (τ : ℝ) (hsym : (U τ).transpose = U τ) (hunit : (U τ).conjTranspose * U τ = 1) (h : x1401_1745_hasPST U u v τ) : x1401_1745_hasPST U v u τ",
+        "twin_by": "twin-batch7",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1401_1745_pst_symm : (∀ (n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (τ : ℝ) (hsym : (U τ).transpose = U τ) (huni : (U τ).conjTranspose * U τ = 1) (u v : Fin n) (hpst : x1401_1745_hasPST U u v τ), x1401_1745_hasPST U v u τ) ↔ (∀ (n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (u v : Fin n) (τ : ℝ) (hsym : (U τ).transpose = U τ) (hunit : (U τ).conjTranspose * U τ = 1) (h : x1401_1745_hasPST U u v τ), x1401_1745_hasPST U v u τ) := by\n  constructor\n  · intro hA n U u v τ h1 h2 h3; exact hA n U τ h1 h2 u v h3\n  · intro hB n U τ h1 h2 u v h3; exact hB n U u v τ h1 h2 h3\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 2 PST at τ implies periodicity at 2τ",
+      "name": "x1401_1745_pst_periodic",
+      "original": "If X admits uv-pst at time τ, then X is periodic at u at time 2τ.",
+      "lean": "(n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (τ : ℝ) (h2 : U (2 * τ) = U τ * U τ) (hsym : (U τ).transpose = U τ) (huni : (U τ).conjTranspose * U τ = 1) (u v : Fin n) (hpst : x1401_1745_hasPST U u v τ) : ∃ μ : ℂ, ‖μ‖ = 1 ∧ (U (2 * τ)).mulVec (Pi.single u 1) = μ • Pi.single u 1",
+      "notes": "Periodicity at time 2τ induced by uv-PST at time τ (Sec. 2, line 82).",
+      "fidelity": {
+        "twin": "(n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (u v : Fin n) (τ : ℝ) (h2 : U (2 * τ) = U τ * U τ) (hsym : (U τ).transpose = U τ) (hunit : (U τ).conjTranspose * U τ = 1) (h : x1401_1745_hasPST U u v τ) : ∃ μ : ℂ, ‖μ‖ = 1 ∧ (U (2 * τ)).mulVec (Pi.single u 1) = μ • Pi.single u 1",
+        "twin_by": "twin-batch7",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1401_1745_pst_periodic : (∀ (n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (τ : ℝ) (h2 : U (2 * τ) = U τ * U τ) (hsym : (U τ).transpose = U τ) (huni : (U τ).conjTranspose * U τ = 1) (u v : Fin n) (hpst : x1401_1745_hasPST U u v τ), ∃ μ : ℂ, ‖μ‖ = 1 ∧ (U (2 * τ)).mulVec (Pi.single u 1) = μ • Pi.single u 1) ↔ (∀ (n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (u v : Fin n) (τ : ℝ) (h2 : U (2 * τ) = U τ * U τ) (hsym : (U τ).transpose = U τ) (hunit : (U τ).conjTranspose * U τ = 1) (h : x1401_1745_hasPST U u v τ), ∃ μ : ℂ, ‖μ‖ = 1 ∧ (U (2 * τ)).mulVec (Pi.single u 1) = μ • Pi.single u 1) := by\n  constructor\n  · intro hA n U u v τ h1 h2 h3 h4; exact hA n U τ h1 h2 h3 u v h4\n  · intro hB n U τ h1 h2 h3 u v h4; exact hB n U u v τ h1 h2 h3 h4\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    }
+  ]
+}

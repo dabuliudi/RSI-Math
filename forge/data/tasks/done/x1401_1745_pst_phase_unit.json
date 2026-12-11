@@ -1,0 +1,17 @@
+{
+  "name": "x1401_1745_pst_phase_unit",
+  "statement": "(n : ℕ) (U : Matrix (Fin n) (Fin n) ℂ) (hU : U.conjTranspose * U = 1) (u v : Fin n) (lam : ℂ) (hpst : U.mulVec (Pi.single u 1) = lam • Pi.single v 1) : ‖lam‖ = 1",
+  "closed": "∀ (n : ℕ) (U : Matrix (Fin n) (Fin n) ℂ) (hU : U.conjTranspose * U = 1) (u v : Fin n) (lam : ℂ) (hpst : U.mulVec (Pi.single u 1) = lam • Pi.single v 1), ‖lam‖ = 1",
+  "informal": "Unitarity forces |λ| = 1 in perfect state transfer (Sec. 2, line 76).",
+  "origin": "conjecture",
+  "source": "arxiv:1401.1745",
+  "original": "If U(τ) is unitary and U(τ) e_u = λ e_v, then |λ| = 1.",
+  "proposed_by": "audit-batch7",
+  "hash": "3544773897",
+  "type": "∀ (n : ℕ) (U : Matrix (Fin n) (Fin n) ℂ), U.conjTranspose * U = 1 → ∀ (u v : Fin n) (lam : ℂ), U.mulVec (Pi.single u 1) = lam • Pi.single v 1 → ‖lam‖ = 1",
+  "attempts": [],
+  "created_at": "2026-12-11T08:18:25-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T08:48:56-0600"
+}

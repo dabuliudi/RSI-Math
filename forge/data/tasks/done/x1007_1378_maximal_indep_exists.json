@@ -1,0 +1,17 @@
+{
+  "name": "x1007_1378_maximal_indep_exists",
+  "statement": "(n : ℕ) (G : SimpleGraph (Fin n)) : ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ ∀ v : Fin n, v ∉ I → ¬ G.IsIndepSet ((insert v I : Finset (Fin n)) : Set (Fin n))",
+  "closed": "∀ (n : ℕ) (G : SimpleGraph (Fin n)), ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ ∀ v : Fin n, v ∉ I → ¬ G.IsIndepSet ((insert v I : Finset (Fin n)) : Set (Fin n))",
+  "informal": "Greedy inclusion-maximal independent set construction (Sec. 1.1, line 81).",
+  "origin": "conjecture",
+  "source": "arxiv:1007.1378",
+  "original": "Every finite graph admits an inclusion-maximal independent set.",
+  "proposed_by": "audit-batch7",
+  "hash": "3251509880",
+  "type": "∀ (n : ℕ) (G : SimpleGraph (Fin n)), ∃ I, G.IsIndepSet ↑I ∧ ∀ v ∉ I, ¬G.IsIndepSet ↑(insert v I)",
+  "attempts": [],
+  "created_at": "2026-12-11T08:25:40-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T09:02:43-0600"
+}

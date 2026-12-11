@@ -1,0 +1,16 @@
+{
+  "name": "x1105_3220_isMatroid",
+  "statement": "def x1105_3220_isMatroid {n : ℕ} (I : Finset (Finset (Fin n))) : Prop :=\n  ∅ ∈ I ∧ (∀ A ∈ I, ∀ B, B ⊆ A → B ∈ I) ∧ (∀ A ∈ I, ∀ B ∈ I, B.card < A.card → ∃ a ∈ A \\ B, insert a B ∈ I)",
+  "informal": "Classical finite matroid independence axioms on Fin n (D'Adderio-Moci 1105.3220, Sec. 1.2).",
+  "origin": "definition",
+  "source": "arxiv:1105.3220",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T07:50:03-0600",
+  "status": "defined",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T07:51:24-0600",
+  "type": "{n : ℕ} → Finset (Finset (Fin n)) → Prop"
+}

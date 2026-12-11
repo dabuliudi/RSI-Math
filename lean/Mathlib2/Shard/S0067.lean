@@ -2671,4 +2671,102 @@ theorem x2107_11599_lem5_disproof :
   simp [Fin.sum_univ_two, Fin.sum_univ_three] at h01
 end
 
+-- forge:entry x1406_6738_klDiv kind=definition origin=definition
+section
+/- Kullback-Leibler divergence (relative entropy) D(μ ‖ ν) on a finite set X (Szegedy 1406.6738, Sec. 2). -/
+noncomputable def x1406_6738_klDiv {X : Type*} [Fintype X] (μ ν : X → ℝ) : ℝ :=
+  ∑ x : X, if μ x = 0 then 0 else μ x * Real.log (μ x / ν x)
+end
+
+-- forge:entry x1910_08265_isTDesign kind=definition origin=definition
+section
+/- Simple t-(v, k, λ) combinatorial design on Fin v (Ding-Tang 1910.08265, Sec. 1). -/
+def x1910_08265_isTDesign {v : ℕ} (B : Finset (Finset (Fin v))) (t k lam : ℕ) : Prop :=
+  (∀ b ∈ B, b.card = k) ∧ ∀ T : Finset (Fin v), T.card = t → (B.filter (fun b => T ⊆ b)).card = lam
+end
+
+-- forge:entry x1401_1745_hasPST kind=definition origin=definition
+section
+/- Perfect state transfer from vertex u to vertex v at time τ for a quantum walk U(t) (Coutinho-Godsil-Guo-Vanhove 1401.1745, Sec. 2). -/
+def x1401_1745_hasPST {n : ℕ} (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (u v : Fin n) (τ : ℝ) : Prop :=
+  u ≠ v ∧ ∃ lam : ℂ, (U τ).mulVec (Pi.single u 1) = lam • Pi.single v 1
+end
+
+-- forge:entry x1105_3220_isMatroid kind=definition origin=definition
+section
+/- Classical finite matroid independence axioms on Fin n (D'Adderio-Moci 1105.3220, Sec. 1.2). -/
+def x1105_3220_isMatroid {n : ℕ} (I : Finset (Finset (Fin n))) : Prop :=
+  ∅ ∈ I ∧ (∀ A ∈ I, ∀ B, B ⊆ A → B ∈ I) ∧ (∀ A ∈ I, ∀ B ∈ I, B.card < A.card → ∃ a ∈ A \ B, insert a B ∈ I)
+end
+
+-- forge:entry x1406_6738_kl_nonneg kind=proved origin=conjecture
+section
+/- Gibbs' inequality (Sec. 2, eq. (4)). -/
+theorem x1406_6738_kl_nonneg (X : Type) [Fintype X] (μ ν : X → ℝ) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hν1 : ∑ x : X, ν x = 1) (hac : ∀ x, ν x = 0 → μ x = 0) : 0 ≤ x1406_6738_klDiv μ ν := by
+  unfold x1406_6738_klDiv
+  have hpt : ∀ x : X, μ x - ν x ≤ if μ x = 0 then 0 else μ x * Real.log (μ x / ν x) := by
+    intro x
+    by_cases h0 : μ x = 0
+    · simp only [h0, ↓reduceIte, zero_sub, neg_nonpos]; exact hν0 x
+    · simp only [h0, ↓reduceIte]
+      have hμp : 0 < μ x := lt_of_le_of_ne (hμ0 x) (Ne.symm h0)
+      have hνp : 0 < ν x := lt_of_le_of_ne (hν0 x) (fun h => h0 (hac x h.symm))
+      have hlog : Real.log (ν x / μ x) ≤ ν x / μ x - 1 := Real.log_le_sub_one_of_pos (div_pos hνp hμp)
+      have hneg : Real.log (ν x / μ x) = -Real.log (μ x / ν x) := by
+        rw [← Real.log_inv, inv_div]
+      rw [hneg] at hlog
+      have hmul := mul_le_mul_of_nonneg_left hlog (le_of_lt hμp)
+      have hdiv : μ x * (ν x / μ x - 1) = ν x - μ x := by field_simp [h0]
+      linarith
+  have hsum := Finset.sum_le_sum fun x (_ : x ∈ Finset.univ) => hpt x
+  rw [Finset.sum_sub_distrib, hμ1, hν1, sub_self] at hsum
+  exact hsum
+end
+
+-- forge:entry x1406_6738_kl_support kind=proved origin=conjecture
+section
+/- Support concentration lower bound (Sec. 2, eq. (3)). -/
+theorem x1406_6738_kl_support (X : Type) [Fintype X] (μ ν : X → ℝ) (Y : Finset X) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hsupp : ∀ x, x ∉ Y → μ x = 0) (hac : ∀ x, ν x = 0 → μ x = 0) (hνY : 0 < ∑ x ∈ Y, ν x) : -Real.log (∑ x ∈ Y, ν x) ≤ x1406_6738_klDiv μ ν := by
+  classical
+  set c := ∑ x ∈ Y, ν x
+  let ν' : X → ℝ := fun x => if x ∈ Y then ν x / c else 0
+  have hν'0 : ∀ x, 0 ≤ ν' x := by
+    intro x; dsimp [ν']; split_ifs
+    · exact div_nonneg (hν0 x) (le_of_lt hνY)
+    · exact le_refl 0
+  have hν'1 : ∑ x : X, ν' x = 1 := by
+    simp only [ν', Finset.sum_ite, Finset.sum_const_zero, add_zero]
+    have hfilt : Finset.univ.filter (fun x : X => x ∈ Y) = Y := by ext x; simp
+    rw [hfilt, ← Finset.sum_div]
+    exact div_self (ne_of_gt hνY)
+  have hac' : ∀ x, ν' x = 0 → μ x = 0 := by
+    intro x hx
+    dsimp [ν'] at hx
+    split_ifs at hx with hY
+    · exact hac x ((div_eq_zero_iff.mp hx).resolve_right (ne_of_gt hνY))
+    · exact hsupp x hY
+  have hnn := x1406_6738_kl_nonneg X μ ν' hμ0 hν'0 hμ1 hν'1 hac'
+  have hdiff : x1406_6738_klDiv μ ν' = x1406_6738_klDiv μ ν + Real.log c := by
+    unfold x1406_6738_klDiv
+    have hterm : ∀ x : X,
+        (if μ x = 0 then 0 else μ x * Real.log (μ x / ν' x)) =
+        (if μ x = 0 then 0 else μ x * Real.log (μ x / ν x)) + μ x * Real.log c := by
+      intro x
+      by_cases h0 : μ x = 0
+      · simp [h0]
+      · simp only [h0, ↓reduceIte]
+        have hxY : x ∈ Y := by by_contra hn; exact h0 (hsupp x hn)
+        have hνx : ν x ≠ 0 := fun h => h0 (hac x h)
+        have hcne : c ≠ 0 := ne_of_gt hνY
+        have hμp : 0 < μ x := lt_of_le_of_ne (hμ0 x) (Ne.symm h0)
+        have hνp : 0 < ν x := lt_of_le_of_ne (hν0 x) (Ne.symm hνx)
+        simp only [ν', hxY, ↓reduceIte, div_div_eq_mul_div]
+        have hrew : μ x * c / ν x = (μ x / ν x) * c := by ring
+        rw [hrew, Real.log_mul (ne_of_gt (div_pos hμp hνp)) hcne]
+        ring
+    simp_rw [hterm]
+    rw [Finset.sum_add_distrib, ← Finset.sum_mul, hμ1, one_mul]
+  linarith
+end
+
 end Mathlib2

@@ -1,0 +1,60 @@
+{
+  "arxiv": "1406.6738",
+  "title": "An information theoretic approach to Sidorenko's conjecture",
+  "url": "https://arxiv.org/abs/1406.6738",
+  "auditor": "audit-batch7",
+  "definitions": [
+    {
+      "name": "x1406_6738_klDiv",
+      "lean": "noncomputable def x1406_6738_klDiv {X : Type*} [Fintype X] (μ ν : X → ℝ) : ℝ :=\n  ∑ x : X, if μ x = 0 then 0 else μ x * Real.log (μ x / ν x)",
+      "notes": "Relative entropy D(μ ‖ ν) on finite sets (Sec. 2)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Eq. (4) non-negativity of relative entropy",
+      "name": "x1406_6738_kl_nonneg",
+      "original": "D(μ ‖ ν) ≥ 0 holds for every probability distributions μ ≪ ν.",
+      "lean": "(X : Type) [Fintype X] (μ ν : X → ℝ) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hν1 : ∑ x : X, ν x = 1) (hac : ∀ x, ν x = 0 → μ x = 0) : 0 ≤ x1406_6738_klDiv μ ν",
+      "notes": "Gibbs' inequality (Sec. 2, eq. (4)).",
+      "fidelity": {
+        "twin": "{X : Type*} [Fintype X] (μ ν : X → ℝ) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x, μ x = 1) (hν1 : ∑ x, ν x = 1) (hac : ∀ x, ν x = 0 → μ x = 0) : 0 ≤ x1406_6738_klDiv μ ν",
+        "twin_by": "twin-batch7",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1406_6738_kl_nonneg : (∀ (X : Type) [Fintype X] (μ ν : X → ℝ) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hν1 : ∑ x : X, ν x = 1) (hac : ∀ x, ν x = 0 → μ x = 0), 0 ≤ x1406_6738_klDiv μ ν) ↔ (∀ {X : Type*} [Fintype X] (μ ν : X → ℝ) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x, μ x = 1) (hν1 : ∑ x, ν x = 1) (hac : ∀ x, ν x = 0 → μ x = 0), 0 ≤ x1406_6738_klDiv μ ν) := by\n  constructor\n  · intro hA X _ μ ν hμ0 hν0 hμ1 hν1 hac\n    let e : X ≃ Fin (Fintype.card X) := Fintype.equivFin X\n    have h := hA (Fin (Fintype.card X)) (μ ∘ e.symm) (ν ∘ e.symm)\n      (fun i => hμ0 _) (fun i => hν0 _)\n      (by simpa [Function.comp] using (Equiv.sum_comp e.symm μ).trans hμ1)\n      (by simpa [Function.comp] using (Equiv.sum_comp e.symm ν).trans hν1)\n      (fun i hi => hac _ hi)\n    have hkl : x1406_6738_klDiv (μ ∘ e.symm) (ν ∘ e.symm) = x1406_6738_klDiv μ ν := by\n      unfold x1406_6738_klDiv\n      exact Equiv.sum_comp e.symm (fun x => if μ x = 0 then 0 else μ x * Real.log (μ x / ν x))\n    rwa [hkl] at h\n  · intro hB X _ μ ν hμ0 hν0 hμ1 hν1 hac\n    have h := hB (X := ULift X) (μ ∘ ULift.down) (ν ∘ ULift.down)\n      (fun i => hμ0 _) (fun i => hν0 _)\n      (by simpa [Function.comp] using (Equiv.sum_comp Equiv.ulift μ).trans hμ1)\n      (by simpa [Function.comp] using (Equiv.sum_comp Equiv.ulift ν).trans hν1)\n      (fun i hi => hac _ hi)\n    have hkl : x1406_6738_klDiv (μ ∘ ULift.down) (ν ∘ ULift.down) = x1406_6738_klDiv μ ν := by\n      unfold x1406_6738_klDiv\n      exact Equiv.sum_comp Equiv.ulift (fun x => if μ x = 0 then 0 else μ x * Real.log (μ x / ν x))\n    rwa [hkl] at h\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Eq. (3) support lower bound for relative entropy",
+      "name": "x1406_6738_kl_support",
+      "original": "Assume μ is concentrated on Y ⊆ X. Then D(μ ‖ ν) ≥ -log(ν(Y)).",
+      "lean": "(X : Type) [Fintype X] (μ ν : X → ℝ) (Y : Finset X) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hsupp : ∀ x, x ∉ Y → μ x = 0) (hac : ∀ x, ν x = 0 → μ x = 0) (hνY : 0 < ∑ x ∈ Y, ν x) : -Real.log (∑ x ∈ Y, ν x) ≤ x1406_6738_klDiv μ ν",
+      "notes": "Support concentration lower bound (Sec. 2, eq. (3)).",
+      "fidelity": {
+        "twin": "{X : Type*} [Fintype X] (μ ν : X → ℝ) (Y : Finset X) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x, μ x = 1) (hsupp : ∀ x, x ∉ Y → μ x = 0) (hac : ∀ x, ν x = 0 → μ x = 0) (hνY : 0 < ∑ x ∈ Y, ν x) : -Real.log (∑ x ∈ Y, ν x) ≤ x1406_6738_klDiv μ ν",
+        "twin_by": "twin-batch7",
+        "verdict": "equivalent",
+        "equiv_attempts": 1,
+        "equivalence_proof": "theorem x1406_6738_kl_support : (∀ (X : Type) [Fintype X] (μ ν : X → ℝ) (Y : Finset X) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hsupp : ∀ x, x ∉ Y → μ x = 0) (hac : ∀ x, ν x = 0 → μ x = 0) (hνY : 0 < ∑ x ∈ Y, ν x), -Real.log (∑ x ∈ Y, ν x) ≤ x1406_6738_klDiv μ ν) ↔ (∀ {X : Type*} [Fintype X] (μ ν : X → ℝ) (Y : Finset X) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x, μ x = 1) (hsupp : ∀ x, x ∉ Y → μ x = 0) (hac : ∀ x, ν x = 0 → μ x = 0) (hνY : 0 < ∑ x ∈ Y, ν x), -Real.log (∑ x ∈ Y, ν x) ≤ x1406_6738_klDiv μ ν) := by\n  constructor\n  · intro hA X _ μ ν Y hμ0 hν0 hμ1 hsupp hac hνY\n    let e : X ≃ Fin (Fintype.card X) := Fintype.equivFin X\n    let Y' : Finset (Fin (Fintype.card X)) := Y.map e.toEmbedding\n    have hsumY : ∑ i ∈ Y', (ν ∘ e.symm) i = ∑ x ∈ Y, ν x := by\n      simp [Y', Function.comp]\n    have h := hA (Fin (Fintype.card X)) (μ ∘ e.symm) (ν ∘ e.symm) Y'\n      (fun i => hμ0 _) (fun i => hν0 _)\n      (by simpa [Function.comp] using (Equiv.sum_comp e.symm μ).trans hμ1)\n      (fun i hi => hsupp (e.symm i) (fun hmem => hi (Finset.mem_map.mpr ⟨e.symm i, hmem, e.apply_symm_apply i⟩)))\n      (fun i hi => hac _ hi)\n      (by rwa [hsumY])\n    have hkl : x1406_6738_klDiv (μ ∘ e.symm) (ν ∘ e.symm) = x1406_6738_klDiv μ ν := by\n      unfold x1406_6738_klDiv\n      exact Equiv.sum_comp e.symm (fun x => if μ x = 0 then 0 else μ x * Real.log (μ x / ν x))\n    rwa [hkl, hsumY] at h\n  · intro hB X _ μ ν Y hμ0 hν0 hμ1 hsupp hac hνY\n    let Y' : Finset (ULift X) := Y.map Equiv.ulift.symm.toEmbedding\n    have hsumY : ∑ i ∈ Y', (ν ∘ ULift.down) i = ∑ x ∈ Y, ν x := by\n      simp [Y', Function.comp]\n    have h := hB (X := ULift X) (μ ∘ ULift.down) (ν ∘ ULift.down) Y'\n      (fun i => hμ0 _) (fun i => hν0 _)\n      (by simpa [Function.comp] using (Equiv.sum_comp Equiv.ulift μ).trans hμ1)\n      (fun i hi => hsupp i.down (fun hmem => hi (Finset.mem_map.mpr ⟨i.down, hmem, rfl⟩)))\n      (fun i hi => hac _ hi)\n      (by rwa [hsumY])\n    have hkl : x1406_6738_klDiv (μ ∘ ULift.down) (ν ∘ ULift.down) = x1406_6738_klDiv μ ν := by\n      unfold x1406_6738_klDiv\n      exact Equiv.sum_comp Equiv.ulift (fun x => if μ x = 0 then 0 else μ x * Real.log (μ x / ν x))\n    rwa [hkl, hsumY] at h\n",
+        "note": "通过：命题匹配，公理合规",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Eq. (2) Sidorenko's conjecture (combinatorial form)",
+      "name": "x1406_6738_sidorenko",
+      "original": "For every bipartite graph H and finite graph G, t(H, G) ≥ t(e, G)^{|E(H)|}.",
+      "lean": "(k : ℕ) (H : SimpleGraph (Fin k)) [DecidableRel H.Adj] (hbip : Nonempty (H.Coloring (Fin 2))) (n : ℕ) (hn : 1 ≤ n) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] : (((2 * G.edgeFinset.card : ℝ) / (n : ℝ) ^ 2) ^ H.edgeFinset.card) ≤ ((Finset.univ.filter (fun f : Fin k → Fin n => ∀ u v, H.Adj u v → G.Adj (f u) (f v))).card : ℝ) / (n : ℝ) ^ k",
+      "notes": "Combinatorial formulation of Sidorenko's conjecture (Sec. 1, eq. (2)).",
+      "fidelity": {
+        "twin": "(k : ℕ) (H : SimpleGraph (Fin k)) [DecidableRel H.Adj] (hbip : Nonempty (H.Coloring (Fin 2))) (n : ℕ) (hn : 1 ≤ n) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] : (((2 * G.edgeFinset.card : ℝ) / (n : ℝ) ^ 2) ^ H.edgeFinset.card) ≤ ((Finset.univ.filter (fun f : Fin k → Fin n => ∀ u v, H.Adj u v → G.Adj (f u) (f v))).card : ℝ) / (n : ℝ) ^ k",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

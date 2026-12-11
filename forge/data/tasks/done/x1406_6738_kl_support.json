@@ -1,0 +1,17 @@
+{
+  "name": "x1406_6738_kl_support",
+  "statement": "(X : Type) [Fintype X] (μ ν : X → ℝ) (Y : Finset X) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hsupp : ∀ x, x ∉ Y → μ x = 0) (hac : ∀ x, ν x = 0 → μ x = 0) (hνY : 0 < ∑ x ∈ Y, ν x) : -Real.log (∑ x ∈ Y, ν x) ≤ x1406_6738_klDiv μ ν",
+  "closed": "∀ (X : Type) [Fintype X] (μ ν : X → ℝ) (Y : Finset X) (hμ0 : ∀ x, 0 ≤ μ x) (hν0 : ∀ x, 0 ≤ ν x) (hμ1 : ∑ x : X, μ x = 1) (hsupp : ∀ x, x ∉ Y → μ x = 0) (hac : ∀ x, ν x = 0 → μ x = 0) (hνY : 0 < ∑ x ∈ Y, ν x), -Real.log (∑ x ∈ Y, ν x) ≤ x1406_6738_klDiv μ ν",
+  "informal": "Support concentration lower bound (Sec. 2, eq. (3)).",
+  "origin": "conjecture",
+  "source": "arxiv:1406.6738",
+  "original": "Assume μ is concentrated on Y ⊆ X. Then D(μ ‖ ν) ≥ -log(ν(Y)).",
+  "proposed_by": "audit-batch7",
+  "hash": "627876483",
+  "type": "∀ (X : Type) [inst : Fintype X] (μ ν : X → ℝ) (Y : Finset X), (∀ (x : X), 0 ≤ μ x) → (∀ (x : X), 0 ≤ ν x) → ∑ x, μ x = 1 → (∀ x ∉ Y, μ x = 0) → (∀ (x : X), ν x = 0 → μ x = 0) → 0 < ∑ x ∈ Y, ν x → -Real.log (∑ x ∈ Y, ν x) ≤ Mathlib2.x1406_6738_klDiv μ ν",
+  "attempts": [],
+  "created_at": "2026-12-11T08:06:17-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T08:43:21-0600"
+}

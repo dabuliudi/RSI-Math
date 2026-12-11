@@ -1,0 +1,54 @@
+{
+  "arxiv": "1105.3220",
+  "title": "Arithmetic matroids, Tutte polynomial and toric arrangements",
+  "url": "https://arxiv.org/abs/1105.3220",
+  "auditor": "audit-batch7",
+  "definitions": [
+    {
+      "name": "x1105_3220_isMatroid",
+      "lean": "def x1105_3220_isMatroid {n : ℕ} (I : Finset (Finset (Fin n))) : Prop :=\n  ∅ ∈ I ∧ (∀ A ∈ I, ∀ B, B ⊆ A → B ∈ I) ∧ (∀ A ∈ I, ∀ B ∈ I, B.card < A.card → ∃ a ∈ A \\ B, insert a B ∈ I)",
+      "notes": "Classical matroid independence axioms (Sec. 1.2)."
+    }
+  ],
+  "statements": [
+    {
+      "label": "Sec. 1.2 all bases have the same cardinality",
+      "name": "x1105_3220_basis_equicard",
+      "original": "The exchange axiom implies that all bases of a matroid have the same cardinality.",
+      "lean": "(n : ℕ) (I : Finset (Finset (Fin n))) (hM : x1105_3220_isMatroid I) (B1 B2 : Finset (Fin n)) (h1 : B1 ∈ I ∧ ∀ C ∈ I, B1 ⊆ C → C = B1) (h2 : B2 ∈ I ∧ ∀ C ∈ I, B2 ⊆ C → C = B2) : B1.card = B2.card",
+      "notes": "Equicardinality of matroid bases (Sec. 1.2, line 227).",
+      "fidelity": {
+        "twin": "(n : ℕ) (I : Finset (Finset (Fin n))) (hM : x1105_3220_isMatroid I) (B1 B2 : Finset (Fin n)) (hB1 : B1 ∈ I ∧ ∀ C ∈ I, B1 ⊆ C → C = B1) (hB2 : B2 ∈ I ∧ ∀ C ∈ I, B2 ⊆ C → C = B2) : B1.card = B2.card",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1.2 uniform matroid U_{k,n}",
+      "name": "x1105_3220_uniform_matroid",
+      "original": "For any k ≤ n, the collection of all subsets of Fin n of size at most k forms a matroid.",
+      "lean": "(n k : ℕ) : x1105_3220_isMatroid ((Finset.univ : Finset (Finset (Fin n))).filter (fun A => A.card ≤ k))",
+      "notes": "Canonical uniform matroid example.",
+      "fidelity": {
+        "twin": "(n k : ℕ) : x1105_3220_isMatroid ((Finset.univ : Finset (Finset (Fin n))).filter (fun A => A.card ≤ k))",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1.2 rank function submodularity",
+      "name": "x1105_3220_rank_submodular",
+      "original": "The rank function rk(A) = max { |J| : J ⊆ A, J ∈ I } of a matroid is submodular.",
+      "lean": "(n : ℕ) (I : Finset (Finset (Fin n))) (hM : x1105_3220_isMatroid I) (A B : Finset (Fin n)) : ((I.filter (fun J => J ⊆ A ∪ B)).sup Finset.card) + ((I.filter (fun J => J ⊆ A ∩ B)).sup Finset.card) ≤ ((I.filter (fun J => J ⊆ A)).sup Finset.card) + ((I.filter (fun J => J ⊆ B)).sup Finset.card)",
+      "notes": "Submodularity of the matroid rank function (Sec. 1.2).",
+      "fidelity": {
+        "twin": "(n : ℕ) (I : Finset (Finset (Fin n))) (hM : x1105_3220_isMatroid I) (A B : Finset (Fin n)) : ((I.filter (fun J => J ⊆ A ∪ B)).sup Finset.card) + ((I.filter (fun J => J ⊆ A ∩ B)).sup Finset.card) ≤ ((I.filter (fun J => J ⊆ A)).sup Finset.card) + ((I.filter (fun J => J ⊆ B)).sup Finset.card)",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "x1910_08265_block_count",
+  "statement": "(v t k lam : ℕ) (htk : t ≤ k) (hkv : k ≤ v) (B : Finset (Finset (Fin v))) (hD : x1910_08265_isTDesign B t k lam) : B.card * k.choose t = lam * v.choose t",
+  "closed": "∀ (v t k lam : ℕ) (htk : t ≤ k) (hkv : k ≤ v) (B : Finset (Finset (Fin v))) (hD : x1910_08265_isTDesign B t k lam), B.card * k.choose t = lam * v.choose t",
+  "informal": "Special case s = 0 of eq. (1) giving the total number of blocks b.",
+  "origin": "conjecture",
+  "source": "arxiv:1910.08265",
+  "original": "In a t-(v, k, λ) design, the number of blocks b satisfies b C(k, t) = λ C(v, t).",
+  "proposed_by": "audit-batch7",
+  "hash": "402766061",
+  "type": "∀ (v t k lam : ℕ), t ≤ k → k ≤ v → ∀ (B : Finset (Finset (Fin v))), Mathlib2.x1910_08265_isTDesign B t k lam → B.card * k.choose t = lam * v.choose t",
+  "attempts": [],
+  "created_at": "2026-12-11T08:16:20-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T08:47:27-0600"
+}

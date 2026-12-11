@@ -1,0 +1,16 @@
+{
+  "name": "x1401_1745_hasPST",
+  "statement": "def x1401_1745_hasPST {n : ℕ} (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (u v : Fin n) (τ : ℝ) : Prop :=\n  u ≠ v ∧ ∃ lam : ℂ, (U τ).mulVec (Pi.single u 1) = lam • Pi.single v 1",
+  "informal": "Perfect state transfer from vertex u to vertex v at time τ for a quantum walk U(t) (Coutinho-Godsil-Guo-Vanhove 1401.1745, Sec. 2).",
+  "origin": "definition",
+  "source": "arxiv:1401.1745",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T07:48:08-0600",
+  "status": "defined",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T07:49:31-0600",
+  "type": "{n : ℕ} → (ℝ → Matrix (Fin n) (Fin n) ℂ) → Fin n → Fin n → ℝ → Prop"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "x1910_08265_isTDesign",
+  "statement": "def x1910_08265_isTDesign {v : ℕ} (B : Finset (Finset (Fin v))) (t k lam : ℕ) : Prop :=\n  (∀ b ∈ B, b.card = k) ∧ ∀ T : Finset (Fin v), T.card = t → (B.filter (fun b => T ⊆ b)).card = lam",
+  "informal": "Simple t-(v, k, λ) combinatorial design on Fin v (Ding-Tang 1910.08265, Sec. 1).",
+  "origin": "definition",
+  "source": "arxiv:1910.08265",
+  "original": "",
+  "hash": null,
+  "tier": "definition",
+  "attempts": [],
+  "created_at": "2026-12-11T07:44:31-0600",
+  "status": "defined",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T07:46:07-0600",
+  "type": "{v : ℕ} → Finset (Finset (Fin v)) → ℕ → ℕ → ℕ → Prop"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "x1406_6738_sidorenko",
+  "statement": "(k : ℕ) (H : SimpleGraph (Fin k)) [DecidableRel H.Adj] (hbip : Nonempty (H.Coloring (Fin 2))) (n : ℕ) (hn : 1 ≤ n) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] : (((2 * G.edgeFinset.card : ℝ) / (n : ℝ) ^ 2) ^ H.edgeFinset.card) ≤ ((Finset.univ.filter (fun f : Fin k → Fin n => ∀ u v, H.Adj u v → G.Adj (f u) (f v))).card : ℝ) / (n : ℝ) ^ k",
+  "closed": "∀ (k : ℕ) (H : SimpleGraph (Fin k)) [DecidableRel H.Adj] (hbip : Nonempty (H.Coloring (Fin 2))) (n : ℕ) (hn : 1 ≤ n) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj], (((2 * G.edgeFinset.card : ℝ) / (n : ℝ) ^ 2) ^ H.edgeFinset.card) ≤ ((Finset.univ.filter (fun f : Fin k → Fin n => ∀ u v, H.Adj u v → G.Adj (f u) (f v))).card : ℝ) / (n : ℝ) ^ k",
+  "informal": "Combinatorial formulation of Sidorenko's conjecture (Sec. 1, eq. (2)).",
+  "origin": "conjecture",
+  "source": "arxiv:1406.6738",
+  "original": "For every bipartite graph H and finite graph G, t(H, G) ≥ t(e, G)^{|E(H)|}.",
+  "proposed_by": "audit-batch7",
+  "hash": "3350323635",
+  "type": "∀ (k : ℕ) (H : SimpleGraph (Fin k)) [inst : DecidableRel H.Adj], Nonempty (H.Coloring (Fin 2)) → ∀ (n : ℕ), 1 ≤ n → ∀ (G : SimpleGraph (Fin n)) [inst_1 : DecidableRel G.Adj], (2 * ↑G.edgeFinset.card / ↑n ^ 2) ^ H.edgeFinset.card ≤ ↑{f | ∀ (u v : Fin k), H.Adj u v → G.Adj (f u) (f v)}.card / ↑n ^ k",
+  "attempts": [],
+  "created_at": "2026-12-11T08:09:16-0600",
+  "status": "open"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "x1007_1378_greedy_bound",
+  "statement": "(n d : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hdeg : ∀ v : Fin n, G.degree v ≤ d) : ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ n ≤ (d + 1) * I.card",
+  "closed": "∀ (n d : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hdeg : ∀ v : Fin n, G.degree v ≤ d), ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ n ≤ (d + 1) * I.card",
+  "informal": "Fundamental lower bound on inclusion-maximal / greedy independent sets.",
+  "origin": "conjecture",
+  "source": "arxiv:1007.1378",
+  "original": "Every finite graph on n vertices with maximum degree at most d has an independent set of size at least n / (d + 1).",
+  "proposed_by": "audit-batch7",
+  "hash": "4274616281",
+  "type": "∀ (n d : ℕ) (G : SimpleGraph (Fin n)) [inst : DecidableRel G.Adj], (∀ (v : Fin n), G.degree v ≤ d) → ∃ I, G.IsIndepSet ↑I ∧ n ≤ (d + 1) * I.card",
+  "attempts": [],
+  "created_at": "2026-12-11T08:28:05-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T09:04:12-0600"
+}

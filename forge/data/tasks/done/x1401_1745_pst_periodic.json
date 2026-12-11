@@ -1,0 +1,17 @@
+{
+  "name": "x1401_1745_pst_periodic",
+  "statement": "(n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (τ : ℝ) (h2 : U (2 * τ) = U τ * U τ) (hsym : (U τ).transpose = U τ) (huni : (U τ).conjTranspose * U τ = 1) (u v : Fin n) (hpst : x1401_1745_hasPST U u v τ) : ∃ μ : ℂ, ‖μ‖ = 1 ∧ (U (2 * τ)).mulVec (Pi.single u 1) = μ • Pi.single u 1",
+  "closed": "∀ (n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (τ : ℝ) (h2 : U (2 * τ) = U τ * U τ) (hsym : (U τ).transpose = U τ) (huni : (U τ).conjTranspose * U τ = 1) (u v : Fin n) (hpst : x1401_1745_hasPST U u v τ), ∃ μ : ℂ, ‖μ‖ = 1 ∧ (U (2 * τ)).mulVec (Pi.single u 1) = μ • Pi.single u 1",
+  "informal": "Periodicity at time 2τ induced by uv-PST at time τ (Sec. 2, line 82).",
+  "origin": "conjecture",
+  "source": "arxiv:1401.1745",
+  "original": "If X admits uv-pst at time τ, then X is periodic at u at time 2τ.",
+  "proposed_by": "audit-batch7",
+  "hash": "2509760189",
+  "type": "∀ (n : ℕ) (U : ℝ → Matrix (Fin n) (Fin n) ℂ) (τ : ℝ), U (2 * τ) = U τ * U τ → (U τ).transpose = U τ → (U τ).conjTranspose * U τ = 1 → ∀ (u v : Fin n), Mathlib2.x1401_1745_hasPST U u v τ → ∃ μ, ‖μ‖ = 1 ∧ (U (2 * τ)).mulVec (Pi.single u 1) = μ • Pi.single u 1",
+  "attempts": [],
+  "created_at": "2026-12-11T08:23:01-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T09:00:52-0600"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "x1105_3220_basis_equicard",
+  "statement": "(n : ℕ) (I : Finset (Finset (Fin n))) (hM : x1105_3220_isMatroid I) (B1 B2 : Finset (Fin n)) (h1 : B1 ∈ I ∧ ∀ C ∈ I, B1 ⊆ C → C = B1) (h2 : B2 ∈ I ∧ ∀ C ∈ I, B2 ⊆ C → C = B2) : B1.card = B2.card",
+  "closed": "∀ (n : ℕ) (I : Finset (Finset (Fin n))) (hM : x1105_3220_isMatroid I) (B1 B2 : Finset (Fin n)) (h1 : B1 ∈ I ∧ ∀ C ∈ I, B1 ⊆ C → C = B1) (h2 : B2 ∈ I ∧ ∀ C ∈ I, B2 ⊆ C → C = B2), B1.card = B2.card",
+  "informal": "Equicardinality of matroid bases (Sec. 1.2, line 227).",
+  "origin": "conjecture",
+  "source": "arxiv:1105.3220",
+  "original": "The exchange axiom implies that all bases of a matroid have the same cardinality.",
+  "proposed_by": "audit-batch7",
+  "hash": "1526374749",
+  "type": "∀ (n : ℕ) (I : Finset (Finset (Fin n))), Mathlib2.x1105_3220_isMatroid I → ∀ (B1 B2 : Finset (Fin n)), (B1 ∈ I ∧ ∀ C ∈ I, B1 ⊆ C → C = B1) → (B2 ∈ I ∧ ∀ C ∈ I, B2 ⊆ C → C = B2) → B1.card = B2.card",
+  "attempts": [],
+  "created_at": "2026-12-11T08:33:13-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T08:54:37-0600"
+}

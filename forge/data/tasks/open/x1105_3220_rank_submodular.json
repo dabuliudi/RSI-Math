@@ -1,0 +1,15 @@
+{
+  "name": "x1105_3220_rank_submodular",
+  "statement": "(n : ℕ) (I : Finset (Finset (Fin n))) (hM : x1105_3220_isMatroid I) (A B : Finset (Fin n)) : ((I.filter (fun J => J ⊆ A ∪ B)).sup Finset.card) + ((I.filter (fun J => J ⊆ A ∩ B)).sup Finset.card) ≤ ((I.filter (fun J => J ⊆ A)).sup Finset.card) + ((I.filter (fun J => J ⊆ B)).sup Finset.card)",
+  "closed": "∀ (n : ℕ) (I : Finset (Finset (Fin n))) (hM : x1105_3220_isMatroid I) (A B : Finset (Fin n)), ((I.filter (fun J => J ⊆ A ∪ B)).sup Finset.card) + ((I.filter (fun J => J ⊆ A ∩ B)).sup Finset.card) ≤ ((I.filter (fun J => J ⊆ A)).sup Finset.card) + ((I.filter (fun J => J ⊆ B)).sup Finset.card)",
+  "informal": "Submodularity of the matroid rank function (Sec. 1.2).",
+  "origin": "conjecture",
+  "source": "arxiv:1105.3220",
+  "original": "The rank function rk(A) = max { |J| : J ⊆ A, J ∈ I } of a matroid is submodular.",
+  "proposed_by": "audit-batch7",
+  "hash": "272153919",
+  "type": "∀ (n : ℕ) (I : Finset (Finset (Fin n))), Mathlib2.x1105_3220_isMatroid I → ∀ (A B : Finset (Fin n)), {J ∈ I | J ⊆ A ∪ B}.sup Finset.card + {J ∈ I | J ⊆ A ∩ B}.sup Finset.card ≤ {J ∈ I | J ⊆ A}.sup Finset.card + {J ∈ I | J ⊆ B}.sup Finset.card",
+  "attempts": [],
+  "created_at": "2026-12-11T08:38:09-0600",
+  "status": "open"
+}

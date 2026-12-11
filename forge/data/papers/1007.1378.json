@@ -1,0 +1,48 @@
+{
+  "arxiv": "1007.1378",
+  "title": "On independent sets in random graphs",
+  "url": "https://arxiv.org/abs/1007.1378",
+  "auditor": "audit-batch7",
+  "definitions": [],
+  "statements": [
+    {
+      "label": "Sec. 1.1 existence of inclusion-maximal independent sets",
+      "name": "x1007_1378_maximal_indep_exists",
+      "original": "Every finite graph admits an inclusion-maximal independent set.",
+      "lean": "(n : ℕ) (G : SimpleGraph (Fin n)) : ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ ∀ v : Fin n, v ∉ I → ¬ G.IsIndepSet ((insert v I : Finset (Fin n)) : Set (Fin n))",
+      "notes": "Greedy inclusion-maximal independent set construction (Sec. 1.1, line 81).",
+      "fidelity": {
+        "twin": "(n : ℕ) (G : SimpleGraph (Fin n)) : ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ ∀ v : Fin n, v ∉ I → ¬ G.IsIndepSet ((insert v I : Finset (Fin n)) : Set (Fin n))",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1.1 greedy independent set degree bound",
+      "name": "x1007_1378_greedy_bound",
+      "original": "Every finite graph on n vertices with maximum degree at most d has an independent set of size at least n / (d + 1).",
+      "lean": "(n d : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hdeg : ∀ v : Fin n, G.degree v ≤ d) : ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ n ≤ (d + 1) * I.card",
+      "notes": "Fundamental lower bound on inclusion-maximal / greedy independent sets.",
+      "fidelity": {
+        "twin": "(n d : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hdeg : ∀ v, G.degree v ≤ d) : ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ n ≤ (d + 1) * I.card",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    },
+    {
+      "label": "Sec. 1.1 Caro-Wei independent set bound",
+      "name": "x1007_1378_caro_wei",
+      "original": "Every finite graph G has an independent set of size at least ∑_{v ∈ V(G)} 1 / (deg(v) + 1).",
+      "lean": "(n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] : ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ ∑ v : Fin n, (1 : ℝ) / ((G.degree v : ℝ) + 1) ≤ (I.card : ℝ)",
+      "notes": "Caro-Wei refinement of the greedy independent set bound.",
+      "fidelity": {
+        "twin": "(n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] : ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ ∑ v : Fin n, (1 : ℝ) / ((G.degree v : ℝ) + 1) ≤ (I.card : ℝ)",
+        "twin_by": "twin-batch7",
+        "verdict": "defeq",
+        "queued": "open"
+      }
+    }
+  ]
+}

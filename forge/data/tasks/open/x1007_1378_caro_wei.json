@@ -1,0 +1,15 @@
+{
+  "name": "x1007_1378_caro_wei",
+  "statement": "(n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] : ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ ∑ v : Fin n, (1 : ℝ) / ((G.degree v : ℝ) + 1) ≤ (I.card : ℝ)",
+  "closed": "∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj], ∃ I : Finset (Fin n), G.IsIndepSet (I : Set (Fin n)) ∧ ∑ v : Fin n, (1 : ℝ) / ((G.degree v : ℝ) + 1) ≤ (I.card : ℝ)",
+  "informal": "Caro-Wei refinement of the greedy independent set bound.",
+  "origin": "conjecture",
+  "source": "arxiv:1007.1378",
+  "original": "Every finite graph G has an independent set of size at least ∑_{v ∈ V(G)} 1 / (deg(v) + 1).",
+  "proposed_by": "audit-batch7",
+  "hash": "4041881328",
+  "type": "∀ (n : ℕ) (G : SimpleGraph (Fin n)) [inst : DecidableRel G.Adj], ∃ I, G.IsIndepSet ↑I ∧ ∑ v, 1 / (↑(G.degree v) + 1) ≤ ↑I.card",
+  "attempts": [],
+  "created_at": "2026-12-11T08:30:24-0600",
+  "status": "open"
+}

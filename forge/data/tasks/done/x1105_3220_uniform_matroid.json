@@ -1,0 +1,17 @@
+{
+  "name": "x1105_3220_uniform_matroid",
+  "statement": "(n k : ℕ) : x1105_3220_isMatroid ((Finset.univ : Finset (Finset (Fin n))).filter (fun A => A.card ≤ k))",
+  "closed": "∀ (n k : ℕ), x1105_3220_isMatroid ((Finset.univ : Finset (Finset (Fin n))).filter (fun A => A.card ≤ k))",
+  "informal": "Canonical uniform matroid example.",
+  "origin": "conjecture",
+  "source": "arxiv:1105.3220",
+  "original": "For any k ≤ n, the collection of all subsets of Fin n of size at most k forms a matroid.",
+  "proposed_by": "audit-batch7",
+  "hash": "3927813280",
+  "type": "∀ (n k : ℕ), Mathlib2.x1105_3220_isMatroid {A | A.card ≤ k}",
+  "attempts": [],
+  "created_at": "2026-12-11T08:35:35-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T08:55:57-0600"
+}

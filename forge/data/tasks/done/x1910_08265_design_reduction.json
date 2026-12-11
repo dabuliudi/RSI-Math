@@ -1,0 +1,17 @@
+{
+  "name": "x1910_08265_design_reduction",
+  "statement": "(v t k lam s : ℕ) (hst : s ≤ t) (htk : t ≤ k) (hkv : k ≤ v) (B : Finset (Finset (Fin v))) (hD : x1910_08265_isTDesign B t k lam) (S : Finset (Fin v)) (hS : S.card = s) : (B.filter (fun b => S ⊆ b)).card * (k - s).choose (t - s) = lam * (v - s).choose (t - s)",
+  "closed": "∀ (v t k lam s : ℕ) (hst : s ≤ t) (htk : t ≤ k) (hkv : k ≤ v) (B : Finset (Finset (Fin v))) (hD : x1910_08265_isTDesign B t k lam) (S : Finset (Fin v)) (hS : S.card = s), (B.filter (fun b => S ⊆ b)).card * (k - s).choose (t - s) = lam * (v - s).choose (t - s)",
+  "informal": "Fundamental double-counting identity of t-designs (Sec. 1, eq. (1)).",
+  "origin": "conjecture",
+  "source": "arxiv:1910.08265",
+  "original": "A t-(v, k, λ) design is also an s-(v, k, λ_s) design with λ_s C(k - s, t - s) = λ C(v - s, t - s) for all 0 ≤ s ≤ t.",
+  "proposed_by": "audit-batch7",
+  "hash": "1855684357",
+  "type": "∀ (v t k lam s : ℕ), s ≤ t → t ≤ k → k ≤ v → ∀ (B : Finset (Finset (Fin v))), Mathlib2.x1910_08265_isTDesign B t k lam → ∀ (S : Finset (Fin v)), S.card = s → {b ∈ B | S ⊆ b}.card * (k - s).choose (t - s) = lam * (v - s).choose (t - s)",
+  "attempts": [],
+  "created_at": "2026-12-11T08:14:05-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T08:45:53-0600"
+}

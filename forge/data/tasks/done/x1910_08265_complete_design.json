@@ -1,0 +1,17 @@
+{
+  "name": "x1910_08265_complete_design",
+  "statement": "(v k : ℕ) : x1910_08265_isTDesign (Finset.powersetCard k (Finset.univ : Finset (Fin v))) k k 1",
+  "closed": "∀ (v k : ℕ), x1910_08265_isTDesign (Finset.powersetCard k (Finset.univ : Finset (Fin v))) k k 1",
+  "informal": "Complete design example in Sec. 1 (line 65).",
+  "origin": "conjecture",
+  "source": "arxiv:1910.08265",
+  "original": "(P, C(P, k)) is a k-(v, k, 1) design, called a complete design.",
+  "proposed_by": "audit-batch7",
+  "hash": "2536762376",
+  "type": "∀ (v k : ℕ), Mathlib2.x1910_08265_isTDesign (Finset.powersetCard k Finset.univ) k k 1",
+  "attempts": [],
+  "created_at": "2026-12-11T08:11:42-0600",
+  "status": "proved",
+  "closed_by": "audit-batch7",
+  "finished_at": "2026-12-11T08:58:39-0600"
+}
