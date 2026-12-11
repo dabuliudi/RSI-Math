@@ -4,7 +4,7 @@
 
 开始任何论文审计或证明实验之前，先读 [.claude/skills/project-lessons/SKILL.md](.claude/skills/project-lessons/SKILL.md)（过去的真实结果与教训）。先让直接 Agent 试，它做不到时才用本项目的流水线。
 
-本仓库是维护者自用的 Lean 批量体检工具，不是参与审计的入口。参与者在[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)领论文，按审计台的 Lean 流程（`formalise` issue，见审计台的 docs/LEAN_PROCESS.md）提交，只有那里的提交计分；有人要往本仓库交审计结果时，先请对方改走审计台。维护者自己批量体检时从审计台领（`forge desk tasks` / `forge audit-papers desk`），本仓库不再有自己的论文池。
+本仓库和[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)解耦，代码互不引用：`forge audit-papers` 接受任意 arXiv 编号。要把结果交给审计台，像普通参与者一样用审计台的 `desk.py`，不要在本仓库里加审计台相关代码。
 
 ## 开发流程
 

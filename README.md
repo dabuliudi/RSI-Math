@@ -15,9 +15,11 @@
 我们让 AI 把每条结论翻译成计算机能检查的语言（Lean 4），再让计算机一步步核对：
 对的放进定理库以后直接复用，错的给出反例。最后得到一份“体检报告”。
 
-## 目标（项目负责人原话，2026-12-07，不得改写）
+## 目标（项目负责人原话，2026-12-11 修订，不得改写）
 
-用 lean4去审计中国所有的 Math Paper 和所有能用 lean 验证的 computer science Paper。
+用 lean4 去审计国内外还没有人审计过的 Math Paper 和能用 lean 验证的 computer science Paper，按影响力排。
+
+> 2026-12-11 修订，负责人原话：「不只中国的，只要国内外没有人审计过的就可以，按影响力排」。此前（2026-12-07）是：用 lean4去审计中国所有的 Math Paper 和所有能用 lean 验证的 computer science Paper。
 
 ### 原则（原话）
 
@@ -78,20 +80,13 @@ Windows 用 `forge.cmd` 代替 `./forge.sh`，步骤见 [forge/WINDOWS.md](forge
 | `./forge.sh run --run 名字 --workers 3` | 让 Codex 清队列（需要本机装好并登录 Codex） |
 | `./forge.sh audit --replay` | 用 Lean 内核把整个库从头检查一遍 |
 | `./forge.sh regress` | 跑事故回归集 |
-| `./forge.sh desk tasks` | 论文审计台上没人审过的论文，按引用数排（知名论文优先） |
-| `./forge.sh desk claim` | 在审计台领最知名的一篇（也可以 `desk claim 2611.07141` 指定一篇） |
-| `./forge.sh audit-papers desk --run 名字` | 从审计台领没人审过的论文（先做自己领着的，每人同时最多 3 篇），用 Lean 体检 |
+| `./forge.sh audit-papers 2611.07141 --run 名字` | 用 Lean 体检论文（arXiv 编号逗号分隔，或每行一个编号的文件）；本地已有体检结果的默认跳过，加 `--force` 才重跑或续跑 |
 
-## 和论文审计台的分工
+## 论文从哪里来
 
-[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)（仓库 [lizaixi01/paper-audit-desk](https://github.com/lizaixi01/paper-audit-desk)）是 AI 数学论文审计的入口：论文池、推荐论文、领取、Lean 形式化与检查、计分、展示和定理库浏览都在那里。
+本仓库不依赖任何外部项目：给 `audit-papers` 任意 arXiv 编号即可，论文可以来自任何地方。开跑前按 `.claude/skills/project-lessons/SKILL.md` 查别处有没有人做过。
 
-**想参与审计，直接去审计台，不需要安装本仓库。** 审计台的 Lean 流程（开 `formalise <arXiv 编号>` 的 issue，CI 在沙箱里检查）就是提交入口，只有在那里提交才计分；往本仓库开的审计结果 PR 不计分。
-
-本仓库是维护者自用的 Lean 批量体检工具：从审计台领论文，两个 agent 独立形式化、内核判定两版是否等价、证明或证伪，结果进 Mathlib2。和审计台只剩两处联系：定理库由审计台仓库的 `tools/export_library.py` 导出到站点；审计台交叉一致线索的 Lean 核实（见审计台的 AUDIT_STANDARD.md）。
-
-- 想推荐论文：在审计台开标题为 `add <arXiv 编号>` 的 issue，不要往本仓库加。
-- 领取走审计台的机器人（`claim <编号>` issue），规则和参与者一样：每人同时最多 3 篇，24 小时没交就释放。
+[论文审计台](https://lizaixi01.github.io/paper-audit-desk/)是独立的项目，本仓库的代码不读也不写它（审计台那边对应的解耦改动在 lizaixi01/paper-audit-desk#1683）。想把结果贡献给审计台，就像普通参与者一样用审计台自己的命令行 `desk.py` 提交。
 
 ## 目录
 
